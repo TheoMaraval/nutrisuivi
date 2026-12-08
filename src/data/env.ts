@@ -35,16 +35,30 @@ export function readSupabaseEnv(env: SupabaseEnvSource): SupabaseEnv {
   try {
     parsed = new URL(url);
   } catch {
-    throw new Error(`VITE_SUPABASE_URL invalide : « ${url} ».`);
+    throw new Error('VITE_SUPABASE_URL invalide.');
   }
-  const local = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  const local =
+    parsed.hostname === 'localhost' ||
+    parsed.hostname === '127.0.0.1' ||
+    parsed.hostname === '[::1]';
   if (parsed.protocol !== 'https:' && !(local && parsed.protocol === 'http:')) {
     throw new Error('VITE_SUPABASE_URL doit être en https.');
+  }
+  if (
+    parsed.username ||
+    parsed.password ||
+    parsed.search ||
+    parsed.hash ||
+    parsed.pathname !== '/'
+  ) {
+    throw new Error(
+      'VITE_SUPABASE_URL doit être une origine seule (https://xxx.supabase.co), sans identifiants, chemin, requête ni fragment.',
+    );
   }
   if (publishableKey.startsWith('sb_secret_') || jwtRole(publishableKey) === 'service_role') {
     throw new Error(
       'Clé secrète détectée dans VITE_SUPABASE_PUBLISHABLE_KEY : seule la clé publishable va dans le front.',
     );
   }
-  return { url: url.replace(/\/+$/, ''), publishableKey };
+  return { url: parsed.origin, publishableKey };
 }

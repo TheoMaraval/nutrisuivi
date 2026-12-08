@@ -46,6 +46,34 @@ describe('readSupabaseEnv', () => {
       /https/,
     );
   });
+  it('ne répète jamais la valeur de l’URL dans l’erreur', () => {
+    expect(() => readSupabaseEnv({ ...VALID, VITE_SUPABASE_URL: 'sb_secret_abc' })).toThrow(
+      /VITE_SUPABASE_URL invalide/,
+    );
+    try {
+      readSupabaseEnv({ ...VALID, VITE_SUPABASE_URL: 'sb_secret_abc' });
+    } catch (error) {
+      expect((error as Error).message).not.toContain('sb_secret_abc');
+    }
+  });
+  it.each([
+    ['des identifiants', 'https://u:p@x.supabase.co'],
+    ['un chemin', 'https://x.supabase.co/rest/v1'],
+    ['une requête', 'https://x.supabase.co?x=1'],
+    ['un fragment', 'https://x.supabase.co#h'],
+  ])('refuse une URL avec %s', (_label, value) => {
+    expect(() => readSupabaseEnv({ ...VALID, VITE_SUPABASE_URL: value })).toThrow(/origine/);
+    try {
+      readSupabaseEnv({ ...VALID, VITE_SUPABASE_URL: value });
+    } catch (error) {
+      expect((error as Error).message).not.toContain(value);
+    }
+  });
+  it('accepte http pour une boucle locale IPv6', () => {
+    expect(readSupabaseEnv({ ...VALID, VITE_SUPABASE_URL: 'http://[::1]:54321' }).url).toBe(
+      'http://[::1]:54321',
+    );
+  });
   it('accepte http pour un Supabase local', () => {
     expect(readSupabaseEnv({ ...VALID, VITE_SUPABASE_URL: 'http://localhost:54321' }).url).toBe(
       'http://localhost:54321',

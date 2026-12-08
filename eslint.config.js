@@ -67,6 +67,8 @@ export default tseslint.config(
               group: [
                 '@supabase/*',
                 '@tanstack/*',
+                'react-router',
+                'react-router/*',
                 '**/data',
                 '**/data/**',
                 '**/features',
