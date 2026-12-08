@@ -19,3 +19,13 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 - **Avant le plan 6** :
   - ton nom d'utilisateur GitHub et un dépôt public créé (nom par défaut : `nutriSuivi`) ;
   - un compte Brevo pour le SMTP.
+
+## Points reportés lors des revues du plan 1
+
+- **Plan 4 (Bilan)** : `evaluateDays` laisse `goal` à `null` les jours vides. Le graphique « kcal par jour vs objectif » doit retrouver l'objectif de ces jours avec `goalForDate`. `currentStreak` ne compte que dans la fenêtre fournie : charger environ 60 jours.
+- **Plan 2 (données)** : valider chaque date reçue de Supabase avec `isIsoDate` dans les mappers des repositories.
+- **Plan 6 (PWA / déploiement)** :
+  - séparer `tsconfig` en app (`vite/client`) et node (`vite.config.ts`), pour que les types Node ne fuient pas dans `src/` ;
+  - n'importer que le sous-ensemble `latin` des polices, ou restreindre `globPatterns` du précache PWA ;
+  - définir `VITE_BASE=/<dépôt>/` avec les deux barres obliques.
+- **Accessibilité (tous les plans UI)** : la couleur des anneaux et des statuts ne doit jamais être le seul indicateur ; toujours un libellé à côté.
