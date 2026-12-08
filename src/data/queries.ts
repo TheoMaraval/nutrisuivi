@@ -4,7 +4,10 @@ import type { Nutrients } from '../domain/nutrients';
 import type { IsoDate } from '../domain/period';
 import { getRepos } from './repos';
 
-/** Le cache est vidé à la déconnexion (AuthProvider) : les clés n'ont pas besoin de l'id utilisateur. */
+/**
+ * AuthProvider vide le cache à chaque changement d'utilisateur (déconnexion, connexion, bascule
+ * d'un compte à l'autre) : les clés n'ont pas besoin de l'id utilisateur.
+ */
 export const queryKeys = {
   profile: ['profile'] as const,
   goals: ['goals'] as const,

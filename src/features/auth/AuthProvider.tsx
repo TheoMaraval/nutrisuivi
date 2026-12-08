@@ -1,6 +1,15 @@
 import type { Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { getRepos } from '../../data/repos';
 
 export interface AuthContextValue {
@@ -14,6 +23,26 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** Mémorise le mode récupération pour l'onglet : un rechargement garde l'écran « nouveau mot de passe ». */
+const RECOVERY_KEY = 'nutrisuivi.recovering';
+
+function readRecovering(): boolean {
+  try {
+    return sessionStorage.getItem(RECOVERY_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeRecovering(value: boolean): void {
+  try {
+    if (value) sessionStorage.setItem(RECOVERY_KEY, '1');
+    else sessionStorage.removeItem(RECOVERY_KEY);
+  } catch {
+    // sessionStorage indisponible (navigation privée stricte…) : l'état reste en mémoire.
+  }
+}
+
 /** Retire `?code=` de l'URL une fois l'échange PKCE fait par supabase-js. */
 function clearAuthCodeFromUrl(): void {
   const url = new URL(window.location.href);
@@ -26,26 +55,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-  const [recovering, setRecovering] = useState(false);
+  const [recovering, setRecoveringState] = useState(readRecovering);
+  const userIdRef = useRef<string | null>(null);
 
-  useEffect(
-    () =>
-      getRepos().auth.onAuthChange((event, nextSession) => {
-        if (event === 'SIGNED_OUT') {
-          queryClient.clear();
-          setRecovering(false);
-        }
-        if (event === 'PASSWORD_RECOVERY') setRecovering(true);
-        clearAuthCodeFromUrl();
-        setSession(nextSession);
+  const setRecovering = useCallback((value: boolean) => {
+    writeRecovering(value);
+    setRecoveringState(value);
+  }, []);
+
+  useEffect(() => {
+    let loadingTimer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = getRepos().auth.onAuthChange((event, nextSession) => {
+      // Les clés de cache ne contiennent pas l'id utilisateur : tout changement d'utilisateur
+      // (A→rien, rien→B, A→B) vide le cache, y compris des requêtes relancées sans session.
+      const userId = nextSession?.user.id ?? null;
+      if (userId !== userIdRef.current || event === 'SIGNED_OUT') {
+        userIdRef.current = userId;
+        queryClient.clear();
+      }
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true);
+      else if (!nextSession) setRecovering(false);
+      clearAuthCodeFromUrl();
+      setSession(nextSession);
+      if (event === 'INITIAL_SESSION') {
+        // Lien de récupération PKCE : auth-js (GoTrueClient._initialize) programme
+        // PASSWORD_RECOVERY dans un setTimeout(0) AVANT que initializePromise ne se résolve,
+        // donc avant INITIAL_SESSION. Un setTimeout(0) programmé ici passe après le sien
+        // (même délai → ordre FIFO) : les gardes ne voient jamais la session sans le mode récupération.
+        clearTimeout(loadingTimer);
+        loadingTimer = setTimeout(() => setLoading(false), 0);
+      } else {
         setLoading(false);
-      }),
-    [queryClient],
-  );
+      }
+    });
+    return () => {
+      clearTimeout(loadingTimer);
+      unsubscribe();
+    };
+  }, [queryClient, setRecovering]);
 
+  const endRecovery = useCallback(() => setRecovering(false), [setRecovering]);
   const value = useMemo<AuthContextValue>(
-    () => ({ session, loading, recovering, endRecovery: () => setRecovering(false) }),
-    [session, loading, recovering],
+    () => ({ session, loading, recovering, endRecovery }),
+    [session, loading, recovering, endRecovery],
   );
   return <AuthContext value={value}>{children}</AuthContext>;
 }

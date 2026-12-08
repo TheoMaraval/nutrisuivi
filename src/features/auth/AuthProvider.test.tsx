@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthListener } from '../../data/authRepo';
 import { createQueryClient } from '../../data/queries';
 import { AuthProvider, useAuth } from './AuthProvider';
@@ -20,9 +20,12 @@ vi.mock('../../data/repos', () => ({
 }));
 
 const SESSION = { user: { id: 'u1' } } as Session;
+const SESSION_B = { user: { id: 'u2' } } as Session;
+const RECOVERY_KEY = 'nutrisuivi.recovering';
 
-function Probe() {
+function Probe({ onRender }: { onRender?: (state: string) => void }) {
   const { session, loading, recovering, endRecovery } = useAuth();
+  onRender?.(`${loading ? 'chargement' : 'prêt'}|${session ? 'session' : 'aucune'}|${recovering}`);
   return (
     <div>
       <p>{loading ? 'chargement' : session ? `connecté:${session.user.id}` : 'anonyme'}</p>
@@ -32,11 +35,11 @@ function Probe() {
   );
 }
 
-function renderProvider(client = createQueryClient()) {
+function renderProvider(client = createQueryClient(), onRender?: (state: string) => void) {
   const view = render(
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <Probe />
+        <Probe onRender={onRender} />
       </AuthProvider>
     </QueryClientProvider>,
   );
@@ -47,14 +50,78 @@ beforeEach(() => {
   listeners.current = null;
   unsubscribe.mockClear();
   window.history.replaceState(null, '', '/');
+  sessionStorage.clear();
 });
+afterEach(() => vi.useRealTimers());
 
 describe('AuthProvider', () => {
   it('reste en chargement jusqu’au premier événement', () => {
+    vi.useFakeTimers();
     renderProvider();
     expect(screen.getByText('chargement')).toBeInTheDocument();
     act(() => listeners.current?.('INITIAL_SESSION', null));
+    act(() => vi.runAllTimers());
     expect(screen.getByText('anonyme')).toBeInTheDocument();
+  });
+  it('attend un PASSWORD_RECOVERY émis juste après INITIAL_SESSION avant de finir le chargement', () => {
+    vi.useFakeTimers();
+    const states: string[] = [];
+    renderProvider(createQueryClient(), (state) => states.push(state));
+    // auth-js programme PASSWORD_RECOVERY (setTimeout 0) avant d'émettre INITIAL_SESSION.
+    setTimeout(() => listeners.current?.('PASSWORD_RECOVERY', SESSION), 0);
+    act(() => listeners.current?.('INITIAL_SESSION', SESSION));
+    act(() => vi.advanceTimersToNextTimer());
+    act(() => vi.advanceTimersToNextTimer());
+    expect(states).not.toContain('prêt|session|false');
+    expect(states.at(-1)).toBe('prêt|session|true');
+  });
+  it('annule la fin de chargement différée au démontage', () => {
+    vi.useFakeTimers();
+    const { unmount } = renderProvider();
+    act(() => listeners.current?.('INITIAL_SESSION', null));
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('conserve le mode récupération après un rechargement', () => {
+    sessionStorage.setItem(RECOVERY_KEY, '1');
+    renderProvider();
+    expect(screen.getByText('récupération')).toBeInTheDocument();
+    act(() => listeners.current?.('SIGNED_IN', SESSION));
+    expect(screen.getByText('récupération')).toBeInTheDocument();
+  });
+  it('oublie un mode récupération mémorisé si aucune session n’est restaurée', () => {
+    sessionStorage.setItem(RECOVERY_KEY, '1');
+    renderProvider();
+    act(() => listeners.current?.('INITIAL_SESSION', null));
+    expect(screen.getByText('normal')).toBeInTheDocument();
+    expect(sessionStorage.getItem(RECOVERY_KEY)).toBeNull();
+  });
+  it('mémorise le mode récupération et l’oublie à la fin', () => {
+    renderProvider();
+    act(() => listeners.current?.('PASSWORD_RECOVERY', SESSION));
+    expect(sessionStorage.getItem(RECOVERY_KEY)).toBe('1');
+    act(() => screen.getByRole('button', { name: 'fin' }).click());
+    expect(sessionStorage.getItem(RECOVERY_KEY)).toBeNull();
+  });
+  it('quitte le mode récupération à la déconnexion', () => {
+    renderProvider();
+    act(() => listeners.current?.('PASSWORD_RECOVERY', SESSION));
+    act(() => listeners.current?.('SIGNED_OUT', null));
+    expect(screen.getByText('normal')).toBeInTheDocument();
+    expect(sessionStorage.getItem(RECOVERY_KEY)).toBeNull();
+  });
+  it('fonctionne sans sessionStorage disponible', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('indisponible');
+    });
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('indisponible');
+    });
+    renderProvider();
+    act(() => listeners.current?.('PASSWORD_RECOVERY', SESSION));
+    expect(screen.getByText('récupération')).toBeInTheDocument();
+    getItem.mockRestore();
+    setItem.mockRestore();
   });
   it('suit la session', () => {
     renderProvider();
@@ -76,6 +143,29 @@ describe('AuthProvider', () => {
     client.setQueryData(['goals'], [1]);
     act(() => listeners.current?.('SIGNED_OUT', null));
     expect(client.getQueryData(['goals'])).toBeUndefined();
+  });
+  it('vide le cache quand un autre utilisateur se connecte sans déconnexion', () => {
+    const { client } = renderProvider();
+    act(() => listeners.current?.('SIGNED_IN', SESSION));
+    client.setQueryData(['goals'], ['de u1']);
+    act(() => listeners.current?.('SIGNED_IN', SESSION_B));
+    expect(client.getQueryData(['goals'])).toBeUndefined();
+  });
+  it('revide le cache à la connexion suivante après une déconnexion', () => {
+    const { client } = renderProvider();
+    act(() => listeners.current?.('SIGNED_IN', SESSION));
+    act(() => listeners.current?.('SIGNED_OUT', null));
+    // Requête relancée sans session après la déconnexion : la RLS renvoie [].
+    client.setQueryData(['goals'], []);
+    act(() => listeners.current?.('SIGNED_IN', SESSION_B));
+    expect(client.getQueryData(['goals'])).toBeUndefined();
+  });
+  it('garde le cache quand le jeton du même utilisateur est rafraîchi', () => {
+    const { client } = renderProvider();
+    act(() => listeners.current?.('SIGNED_IN', SESSION));
+    client.setQueryData(['goals'], ['de u1']);
+    act(() => listeners.current?.('TOKEN_REFRESHED', SESSION));
+    expect(client.getQueryData(['goals'])).toEqual(['de u1']);
   });
   it('se désabonne au démontage', () => {
     const { unmount } = renderProvider();
