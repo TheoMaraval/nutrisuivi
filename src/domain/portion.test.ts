@@ -116,6 +116,8 @@ describe('PortionLine', () => {
       values: { ...computePortion(OATS, 60), fiber: null },
       overridden: ['fiber' as const],
     };
-    expect(changeQuantity(line, OATS, 100).values.fiber).toBe(10);
+    const next = changeQuantity(line, OATS, 100);
+    expect(next.values.fiber).toBe(10);
+    expect(next.overridden).toEqual([]);
   });
 });

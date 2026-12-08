@@ -51,11 +51,15 @@ export function changeQuantity(
   quantityG: number,
 ): PortionLine {
   let values = computePortion(per100g, quantityG);
+  const overridden: NutrientKey[] = [];
   for (const key of line.overridden) {
     const kept = line.values[key];
-    if (typeof kept === 'number') values = withValue(values, key, kept);
+    if (typeof kept === 'number') {
+      values = withValue(values, key, kept);
+      overridden.push(key);
+    }
   }
-  return { quantityG, values, overridden: [...line.overridden] };
+  return { quantityG, values, overridden };
 }
 
 export function resetValue(line: PortionLine, per100g: Nutrients, key: NutrientKey): PortionLine {
