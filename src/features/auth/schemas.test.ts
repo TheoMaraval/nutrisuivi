@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { forgotSchema, loginSchema, newPasswordSchema, signupSchema } from './schemas';
+
+function messages(result: { success: boolean; error?: { issues: { message: string }[] } }) {
+  return result.error?.issues.map((issue) => issue.message) ?? [];
+}
+
+describe('schémas des formulaires de compte', () => {
+  it('connexion : email nettoyé, champs obligatoires', () => {
+    expect(loginSchema.parse({ email: '  a@b.fr ', password: 'x' })).toEqual({
+      email: 'a@b.fr',
+      password: 'x',
+    });
+    expect(messages(loginSchema.safeParse({ email: '', password: '' }))).toEqual([
+      'Saisis ton email.',
+      'Saisis ton mot de passe.',
+    ]);
+    expect(messages(loginSchema.safeParse({ email: 'pas-un-email', password: 'x' }))).toEqual([
+      'Adresse email invalide.',
+    ]);
+  });
+  it('inscription : mot de passe de 8 caractères et consentement obligatoire', () => {
+    const valid = { displayName: ' Théo ', email: 'a@b.fr', password: '12345678', consent: true };
+    expect(signupSchema.parse(valid).displayName).toBe('Théo');
+    expect(messages(signupSchema.safeParse({ ...valid, password: '1234567' }))).toEqual([
+      '8 caractères minimum.',
+    ]);
+    expect(messages(signupSchema.safeParse({ ...valid, consent: false }))).toEqual([
+      'Ton consentement est nécessaire pour créer un compte.',
+    ]);
+    expect(messages(signupSchema.safeParse({ ...valid, displayName: 'x'.repeat(81) }))).toEqual([
+      '80 caractères maximum.',
+    ]);
+  });
+  it('nouveau mot de passe : confirmation identique', () => {
+    expect(
+      messages(newPasswordSchema.safeParse({ password: '12345678', confirm: '12345679' })),
+    ).toEqual(['Les mots de passe ne correspondent pas.']);
+    expect(newPasswordSchema.safeParse({ password: '12345678', confirm: '12345678' }).success).toBe(
+      true,
+    );
+  });
+  it('mot de passe oublié : email valide', () => {
+    expect(forgotSchema.safeParse({ email: 'a@b.fr' }).success).toBe(true);
+    expect(messages(forgotSchema.safeParse({ email: 'a@' }))).toEqual(['Adresse email invalide.']);
+  });
+});

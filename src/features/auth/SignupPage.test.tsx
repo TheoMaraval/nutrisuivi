@@ -1,0 +1,61 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DataError, NOT_ALLOWED_ERROR } from '../../data/errors';
+import { SignupPage } from './SignupPage';
+
+const auth = vi.hoisted(() => ({ signUp: vi.fn() }));
+vi.mock('../../data/repos', () => ({ getRepos: () => ({ auth }) }));
+
+function renderPage() {
+  render(
+    <MemoryRouter>
+      <SignupPage />
+    </MemoryRouter>,
+  );
+}
+
+async function fill({ consent = true } = {}) {
+  await userEvent.type(screen.getByLabelText('Prénom (facultatif)'), 'Théo');
+  await userEvent.type(screen.getByLabelText('Email'), 'theo@exemple.fr');
+  await userEvent.type(screen.getByLabelText('Mot de passe'), 'secret123');
+  if (consent) await userEvent.click(screen.getByRole('checkbox'));
+  await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
+}
+
+beforeEach(() => auth.signUp.mockReset().mockResolvedValue(undefined));
+
+describe('SignupPage', () => {
+  it('exige le consentement, case non précochée', async () => {
+    renderPage();
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    await fill({ consent: false });
+    expect(
+      await screen.findByText('Ton consentement est nécessaire pour créer un compte.'),
+    ).toBeInTheDocument();
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+  it('crée le compte avec le prénom', async () => {
+    renderPage();
+    await fill();
+    expect(auth.signUp).toHaveBeenCalledWith({
+      displayName: 'Théo',
+      email: 'theo@exemple.fr',
+      password: 'secret123',
+    });
+  });
+  it('explique un email non autorisé', async () => {
+    auth.signUp.mockRejectedValueOnce(new DataError(NOT_ALLOWED_ERROR));
+    renderPage();
+    await fill();
+    expect(await screen.findByRole('alert')).toHaveTextContent('n’est pas autorisé');
+  });
+  it('relie le consentement à la page Confidentialité', () => {
+    renderPage();
+    expect(screen.getByRole('link', { name: 'En savoir plus' })).toHaveAttribute(
+      'href',
+      '/confidentialite',
+    );
+  });
+});

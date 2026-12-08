@@ -1,3 +1,102 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useId, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { Link } from 'react-router';
+import { userMessage } from '../../data/errors';
+import { getRepos } from '../../data/repos';
+import { AuthLayout, LINK_CLASS } from '../../ui/AuthLayout';
+import { Button } from '../../ui/Button';
+import { FormAlert } from '../../ui/FormAlert';
+import { TextField } from '../../ui/TextField';
+import { signupSchema, type SignupInput, type SignupOutput } from './schemas';
+
 export function SignupPage() {
-  return <h1>Créer un compte</h1>;
+  const consentErrorId = useId();
+  const [formError, setFormError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<SignupInput, unknown, SignupOutput>({
+    resolver: zodResolver(signupSchema),
+    defaultValues: { displayName: '', email: '', password: '', consent: false },
+  });
+
+  // Avec la confirmation d'email désactivée, l'inscription ouvre directement la session.
+  const onSubmit = handleSubmit(async ({ displayName, email, password }) => {
+    setFormError(null);
+    try {
+      await getRepos().auth.signUp({ displayName, email, password });
+    } catch (error) {
+      setFormError(userMessage(error));
+    }
+  });
+
+  return (
+    <AuthLayout
+      title="Créer un compte"
+      subtitle="Réservé aux emails autorisés par le propriétaire de l’app."
+      footer={
+        <p>
+          Déjà un compte ?{' '}
+          <Link to="/connexion" className={LINK_CLASS}>
+            Se connecter
+          </Link>
+        </p>
+      }
+    >
+      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+        {formError && <FormAlert tone="error">{formError}</FormAlert>}
+        <TextField
+          label="Prénom (facultatif)"
+          autoComplete="given-name"
+          error={errors.displayName?.message}
+          {...register('displayName')}
+        />
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          autoCapitalize="none"
+          error={errors.email?.message}
+          {...register('email')}
+        />
+        <TextField
+          label="Mot de passe"
+          type="password"
+          autoComplete="new-password"
+          hint="8 caractères minimum"
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        <div>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-brand-to"
+              aria-invalid={errors.consent ? true : undefined}
+              aria-describedby={errors.consent ? consentErrorId : undefined}
+              {...register('consent')}
+            />
+            <span>
+              J’accepte que mes données nutritionnelles, qui sont des données de santé, soient
+              conservées pour suivre mes objectifs.{' '}
+              <Link to="/confidentialite" className={LINK_CLASS}>
+                En savoir plus
+              </Link>
+            </span>
+          </label>
+          {errors.consent && (
+            <p id={consentErrorId} className="mt-1 text-sm font-semibold text-status-bad-ink">
+              {errors.consent.message}
+            </p>
+          )}
+        </div>
+        <Button type="submit" loading={isSubmitting}>
+          Créer mon compte
+        </Button>
+      </form>
+    </AuthLayout>
+  );
 }
