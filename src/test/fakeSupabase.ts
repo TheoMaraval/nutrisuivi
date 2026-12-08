@@ -1,7 +1,10 @@
 import { vi } from 'vitest';
 import type { AppSupabaseClient } from '../data/supabaseClient';
 
-export type QueryResult = { data: unknown; error: unknown };
+export type QueryResult = {
+  data: unknown;
+  error: { code?: string; message: string; details?: string | null; hint?: string | null } | null;
+};
 
 /**
  * Faux constructeur de requête PostgREST : chaque méthode chaînée est enregistrée dans `calls`,

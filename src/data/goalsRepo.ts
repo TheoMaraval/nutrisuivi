@@ -45,7 +45,7 @@ export function createGoalsRepo(client: AppSupabaseClient) {
       if (!isIsoDate(effectiveFrom)) {
         throw new RangeError(`Date d'effet invalide : « ${effectiveFrom} »`);
       }
-      const row = unwrap<GoalRow>(
+      const row = unwrap(
         await client
           .from('goals')
           .upsert(

@@ -20,8 +20,10 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-function fail(error: AuthErrorLike): never {
-  throw new DataError(authErrorMessage(error), { cause: error });
+const MAX_DISPLAY_NAME = 80;
+
+function fail(error: AuthErrorLike, context?: { signUp?: boolean }): never {
+  throw new DataError(authErrorMessage(error, context), { cause: error });
 }
 
 export function createAuthRepo(client: AppSupabaseClient) {
@@ -42,18 +44,25 @@ export function createAuthRepo(client: AppSupabaseClient) {
 
     /** Le consentement est exigé par le trigger `handle_new_user` : l'interface l'a déjà recueilli. */
     async signUp({ email, password, displayName }: SignUpInput): Promise<void> {
+      const name = displayName.trim();
+      if (name.length > MAX_DISPLAY_NAME) {
+        throw new DataError(`Le prénom ne doit pas dépasser ${MAX_DISPLAY_NAME} caractères.`);
+      }
       const { data, error } = await client.auth.signUp({
         email: normalizeEmail(email),
         password,
-        options: { data: { consent: true, display_name: displayName.trim() } },
+        options: { data: { consent: true, display_name: name } },
       });
-      if (error) fail(error);
+      if (error) fail(error, { signUp: true });
       if (!data.session) throw new DataError(NO_SESSION_AFTER_SIGNUP);
     },
 
     async signOut(): Promise<void> {
       const { error } = await client.auth.signOut();
-      if (error) fail(error);
+      if (!error) return;
+      // Révocation côté serveur impossible (réseau…) : on garantit au moins la session locale.
+      const local = await client.auth.signOut({ scope: 'local' });
+      if (local.error) fail(local.error);
     },
 
     async requestPasswordReset(email: string, redirectTo: string): Promise<void> {

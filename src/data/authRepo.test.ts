@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAuthRepo } from './authRepo';
-import { DataError, NOT_ALLOWED_ERROR } from './errors';
+import { DataError, GENERIC_ERROR, NOT_ALLOWED_ERROR } from './errors';
 import type { AppSupabaseClient } from './supabaseClient';
 
 function setup() {
@@ -55,6 +55,15 @@ describe('authRepo', () => {
       repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }),
     ).rejects.toEqual(new DataError(NOT_ALLOWED_ERROR));
   });
+  it('refuse un prénom de plus de 80 caractères sans appeler Supabase', async () => {
+    const { auth, repo } = setup();
+    await expect(
+      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: ` ${'a'.repeat(81)} ` }),
+    ).rejects.toEqual(new DataError('Le prénom ne doit pas dépasser 80 caractères.'));
+    expect(auth.signUp).not.toHaveBeenCalled();
+    await repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: 'a'.repeat(80) });
+    expect(auth.signUp).toHaveBeenCalledTimes(1);
+  });
   it('signale une inscription sans session (confirmation d’email active)', async () => {
     const { auth, repo } = setup();
     auth.signUp.mockResolvedValueOnce({ data: { user: {}, session: null }, error: null });
@@ -67,9 +76,17 @@ describe('authRepo', () => {
     await repo.signOut();
     expect(auth.signOut).toHaveBeenCalled();
   });
-  it('propage une erreur de déconnexion', async () => {
+  it('se déconnecte localement si la déconnexion globale échoue', async () => {
     const { auth, repo } = setup();
-    auth.signOut.mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError' } });
+    auth.signOut
+      .mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError' } })
+      .mockResolvedValueOnce({ error: null });
+    await expect(repo.signOut()).resolves.toBeUndefined();
+    expect(auth.signOut).toHaveBeenLastCalledWith({ scope: 'local' });
+  });
+  it('propage l’erreur si la déconnexion locale échoue aussi', async () => {
+    const { auth, repo } = setup();
+    auth.signOut.mockResolvedValue({ error: { name: 'AuthRetryableFetchError' } });
     await expect(repo.signOut()).rejects.toThrow('Connexion impossible. Vérifie ton réseau.');
   });
   it('demande un email de réinitialisation avec l’URL de retour', async () => {
@@ -84,6 +101,16 @@ describe('authRepo', () => {
     auth.resetPasswordForEmail.mockResolvedValueOnce({ data: null, error: { status: 429 } });
     await expect(repo.requestPasswordReset('a@b.fr', 'http://x/')).rejects.toThrow(
       /Trop de tentatives/,
+    );
+  });
+  it('traite unexpected_failure hors inscription comme une erreur générique', async () => {
+    const { auth, repo } = setup();
+    auth.resetPasswordForEmail.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'unexpected_failure', status: 500, message: 'Error sending recovery email' },
+    });
+    await expect(repo.requestPasswordReset('a@b.fr', 'http://x/')).rejects.toEqual(
+      new DataError(GENERIC_ERROR),
     );
   });
   it('change le mot de passe', async () => {
