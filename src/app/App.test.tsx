@@ -8,7 +8,7 @@ describe('App (aperçu)', () => {
     expect(screen.getByRole('heading', { name: 'Aujourd’hui' })).toBeInTheDocument();
     // 60 g de flocons (220 kcal) + déjeuner (618 kcal) = 838 kcal
     expect(
-      screen.getByRole('img', { name: /^Énergie : 838 sur 1[\s\u2022f]650 kcal/ }),
+      screen.getByRole('img', { name: /^Énergie : 838 sur 1[\s\u202f]650 kcal/ }),
     ).toBeInTheDocument();
     expect(screen.getByText('812')).toBeInTheDocument(); // kcal restantes
     expect(screen.getByText(/En cours/)).toBeInTheDocument();
