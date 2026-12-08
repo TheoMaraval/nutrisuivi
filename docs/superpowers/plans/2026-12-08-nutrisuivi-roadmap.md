@@ -19,3 +19,32 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 - **Avant le plan 6** :
   - ton nom d'utilisateur GitHub et un dépôt public créé (nom par défaut : `nutriSuivi`) ;
   - un compte Brevo pour le SMTP.
+
+## Points reportés lors des revues du plan 1
+
+- **Plan 4 (Bilan)** : `evaluateDays` laisse `goal` à `null` les jours vides. Le graphique « kcal par jour vs objectif » doit retrouver l'objectif de ces jours avec `goalForDate`. `currentStreak` ne compte que dans la fenêtre fournie : charger environ 60 jours.
+- **Plan 2 (données)** : valider chaque date reçue de Supabase avec `isIsoDate` dans les mappers des repositories.
+- **Plan 6 (PWA / déploiement)** :
+  - séparer `tsconfig` en app (`vite/client`) et node (`vite.config.ts`), pour que les types Node ne fuient pas dans `src/` ;
+  - n'importer que le sous-ensemble `latin` des polices, ou restreindre `globPatterns` du précache PWA ;
+  - définir `VITE_BASE=/<dépôt>/` avec les deux barres obliques.
+- **Accessibilité (tous les plans UI)** : la couleur des anneaux et des statuts ne doit jamais être le seul indicateur ; toujours un libellé à côté.
+- **Plan 3 (réutilisation de `Rings`)** :
+  - le libellé accessible doit utiliser les mêmes décimales que les tuiles (`formatNutrient`) ;
+  - couleurs néon et opacité de piste à 0,22 en mode sombre, via des variables CSS `--ring-*` ;
+  - transition `stroke-dashoffset` de 300 ms pour les mises à jour en direct (coupée si réduction des animations) ;
+  - aucun point visible à 0 % de progression ;
+  - option `decorative` et `className` ;
+  - `key` limitée à `NutrientKey` ;
+  - test d'unicité des identifiants de dégradé ;
+  - test vérifiant que chaque `DayStatus` a un libellé non vide.
+- **Plan 2 (revue finale du plan 1)** :
+  - Objectif des jours antérieurs au premier objectif : `daily_summaries` doit appliquer la même règle que `goalForDate` (premier objectif). Sinon, une jointure naïve `effective_from <= day` renvoie NULL et casse le type `DaySummary.goal`.
+    - Soit le SQL reproduit la règle, avec un test qui compare son résultat à `goalForDate`.
+    - Soit la fonction ne renvoie que les totaux et le client résout l'objectif avec `goalForDate`.
+  - Envisager un type marqué `IsoDate` (`string & { __iso: true }`) pour que `isIsoDate` restreigne vraiment le type, avant que le plan 2 ne fasse circuler des chaînes brutes.
+- **Plan 3 (tuiles)** :
+  - Afficher les objectifs en grammes avec `formatNutrient` (les objectifs sont en `numeric(7,1)`).
+  - Calculer la progression avec `ringProgress` plutôt qu'une division sans garde.
+  - Prévoir des couleurs, ou une couleur neutre de repli, pour les nutriments supplémentaires : `NUTRIENT_COLORS` ne couvre que les 4 nutriments de base.
+- **Plan 4 (bilan)** : `averageNutrients` transforme une valeur supplémentaire absente partout en 0. Il faut conserver `null`, ou filtrer selon `profile.extra_nutrients`, pour ne pas afficher « / 0 g ».
