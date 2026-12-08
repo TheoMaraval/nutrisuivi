@@ -73,8 +73,7 @@ export function App() {
               </p>
               <p className="mt-1.5 font-head text-xl font-bold tabular-nums">
                 {formatNutrient(key, totals[key])}
-                <span className="font-body text-xs font-semibold text-mut">
-                  {' '}
+                <span className="block whitespace-nowrap font-body text-xs font-semibold text-mut">
                   / {formatNumber(GOAL[key])} g
                 </span>
               </p>
