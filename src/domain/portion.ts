@@ -1,0 +1,57 @@
+import {
+  ALL_NUTRIENTS,
+  type NutrientKey,
+  type Nutrients,
+  roundNutrient,
+  withValue,
+} from './nutrients';
+
+/** Une ligne de repas issue d'un aliment : quantité, valeurs finales et nutriments corrigés à la main. */
+export interface PortionLine {
+  quantityG: number;
+  values: Nutrients;
+  overridden: NutrientKey[];
+}
+
+/** Valeurs pour `quantityG` grammes d'un aliment décrit pour 100 g. */
+export function computePortion(per100g: Nutrients, quantityG: number): Nutrients {
+  const result: Partial<Record<NutrientKey, number | null>> = {};
+  for (const key of ALL_NUTRIENTS) {
+    const value = per100g[key];
+    if (value === undefined) continue;
+    result[key] = value === null ? null : roundNutrient(key, (value * quantityG) / 100);
+  }
+  return result as Nutrients;
+}
+
+export function createPortionLine(per100g: Nutrients, quantityG: number): PortionLine {
+  return { quantityG, values: computePortion(per100g, quantityG), overridden: [] };
+}
+
+export function overrideValue(line: PortionLine, key: NutrientKey, value: number): PortionLine {
+  return {
+    quantityG: line.quantityG,
+    values: withValue(line.values, key, roundNutrient(key, value)),
+    overridden: line.overridden.includes(key) ? [...line.overridden] : [...line.overridden, key],
+  };
+}
+
+export function changeQuantity(
+  line: PortionLine,
+  per100g: Nutrients,
+  quantityG: number,
+): PortionLine {
+  let values = computePortion(per100g, quantityG);
+  // Une valeur corrigée est toujours un nombre (posée par overrideValue).
+  for (const key of line.overridden) values = withValue(values, key, line.values[key] as number);
+  return { quantityG, values, overridden: [...line.overridden] };
+}
+
+export function resetValue(line: PortionLine, per100g: Nutrients, key: NutrientKey): PortionLine {
+  const computed = computePortion(per100g, line.quantityG);
+  return {
+    quantityG: line.quantityG,
+    values: withValue(line.values, key, computed[key] ?? null),
+    overridden: line.overridden.filter((k) => k !== key),
+  };
+}
