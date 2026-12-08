@@ -1,0 +1,110 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createAuthRepo } from './authRepo';
+import { DataError, NOT_ALLOWED_ERROR } from './errors';
+import type { AppSupabaseClient } from './supabaseClient';
+
+function setup() {
+  const unsubscribe = vi.fn();
+  const auth = {
+    signInWithPassword: vi.fn().mockResolvedValue({ data: { session: {} }, error: null }),
+    signUp: vi.fn().mockResolvedValue({ data: { session: {} }, error: null }),
+    signOut: vi.fn().mockResolvedValue({ error: null }),
+    resetPasswordForEmail: vi.fn().mockResolvedValue({ data: {}, error: null }),
+    updateUser: vi.fn().mockResolvedValue({ data: { user: {} }, error: null }),
+    onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe } } }),
+  };
+  const repo = createAuthRepo({ auth } as unknown as AppSupabaseClient);
+  return { auth, repo, unsubscribe };
+}
+
+describe('authRepo', () => {
+  it('se connecte avec un email normalisé', async () => {
+    const { auth, repo } = setup();
+    await repo.signIn({ email: '  Theo@Exemple.FR ', password: 'secret123' });
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'theo@exemple.fr',
+      password: 'secret123',
+    });
+  });
+  it('traduit une erreur de connexion en DataError', async () => {
+    const { auth, repo } = setup();
+    auth.signInWithPassword.mockResolvedValueOnce({
+      data: { session: null },
+      error: { code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' },
+    });
+    await expect(repo.signIn({ email: 'a@b.fr', password: 'x' })).rejects.toEqual(
+      new DataError('Email ou mot de passe incorrect.'),
+    );
+  });
+  it('inscrit avec le consentement et le prénom dans les métadonnées', async () => {
+    const { auth, repo } = setup();
+    await repo.signUp({ email: 'Theo@exemple.fr', password: 'secret123', displayName: ' Théo ' });
+    expect(auth.signUp).toHaveBeenCalledWith({
+      email: 'theo@exemple.fr',
+      password: 'secret123',
+      options: { data: { consent: true, display_name: 'Théo' } },
+    });
+  });
+  it('signale un email non autorisé', async () => {
+    const { auth, repo } = setup();
+    auth.signUp.mockResolvedValueOnce({
+      data: { user: null, session: null },
+      error: { code: 'unexpected_failure', status: 500, message: 'Database error saving new user' },
+    });
+    await expect(
+      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }),
+    ).rejects.toEqual(new DataError(NOT_ALLOWED_ERROR));
+  });
+  it('signale une inscription sans session (confirmation d’email active)', async () => {
+    const { auth, repo } = setup();
+    auth.signUp.mockResolvedValueOnce({ data: { user: {}, session: null }, error: null });
+    await expect(
+      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }),
+    ).rejects.toThrow(/confirmation par email/);
+  });
+  it('se déconnecte', async () => {
+    const { auth, repo } = setup();
+    await repo.signOut();
+    expect(auth.signOut).toHaveBeenCalled();
+  });
+  it('propage une erreur de déconnexion', async () => {
+    const { auth, repo } = setup();
+    auth.signOut.mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError' } });
+    await expect(repo.signOut()).rejects.toThrow('Connexion impossible. Vérifie ton réseau.');
+  });
+  it('demande un email de réinitialisation avec l’URL de retour', async () => {
+    const { auth, repo } = setup();
+    await repo.requestPasswordReset(' Theo@exemple.fr', 'http://localhost:5173/');
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('theo@exemple.fr', {
+      redirectTo: 'http://localhost:5173/',
+    });
+  });
+  it('propage une erreur de réinitialisation', async () => {
+    const { auth, repo } = setup();
+    auth.resetPasswordForEmail.mockResolvedValueOnce({ data: null, error: { status: 429 } });
+    await expect(repo.requestPasswordReset('a@b.fr', 'http://x/')).rejects.toThrow(
+      /Trop de tentatives/,
+    );
+  });
+  it('change le mot de passe', async () => {
+    const { auth, repo } = setup();
+    await repo.updatePassword('nouveau123');
+    expect(auth.updateUser).toHaveBeenCalledWith({ password: 'nouveau123' });
+  });
+  it('propage une erreur de changement de mot de passe', async () => {
+    const { auth, repo } = setup();
+    auth.updateUser.mockResolvedValueOnce({
+      data: { user: null },
+      error: { code: 'same_password' },
+    });
+    await expect(repo.updatePassword('x')).rejects.toThrow(/différent/);
+  });
+  it('s’abonne aux changements de session et renvoie la désinscription', () => {
+    const { auth, repo, unsubscribe } = setup();
+    const listener = vi.fn();
+    const stop = repo.onAuthChange(listener);
+    expect(auth.onAuthStateChange).toHaveBeenCalledWith(listener);
+    stop();
+    expect(unsubscribe).toHaveBeenCalled();
+  });
+});
