@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { addDaysIso, daysOf, monthOf, periodOf, shiftPeriod, toIsoDate, weekOf } from './period';
+import {
+  addDaysIso,
+  daysOf,
+  fromIsoDate,
+  isIsoDate,
+  monthOf,
+  periodOf,
+  shiftPeriod,
+  toIsoDate,
+  weekOf,
+} from './period';
 
 describe('dates ISO', () => {
   it('formate une date locale en yyyy-MM-dd', () => {
@@ -8,6 +18,27 @@ describe('dates ISO', () => {
   it('ajoute ou retire des jours en traversant les mois', () => {
     expect(addDaysIso('2026-12-01', -1)).toBe('2026-11-30');
     expect(addDaysIso('2026-12-31', 1)).toBe('2027-01-01');
+  });
+});
+
+describe('isIsoDate', () => {
+  it('accepte une date calendaire yyyy-MM-dd', () => {
+    expect(isIsoDate('2026-12-08')).toBe(true);
+  });
+  it.each(['2026-13-01', '2026-02-30', '', '20261208', '2026-12-08T10:00:00Z'])(
+    'refuse « %s »',
+    (value) => {
+      expect(isIsoDate(value)).toBe(false);
+    },
+  );
+});
+
+describe('validation des dates ISO', () => {
+  it('fromIsoDate refuse une date inexistante', () => {
+    expect(() => fromIsoDate('2026-02-30')).toThrow(RangeError);
+  });
+  it('addDaysIso refuse une date mal formée', () => {
+    expect(() => addDaysIso('nope', 1)).toThrow(RangeError);
   });
 });
 

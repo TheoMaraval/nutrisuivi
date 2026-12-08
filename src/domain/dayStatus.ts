@@ -9,11 +9,16 @@ export interface Tolerances {
   macroPct: number;
 }
 
-export const DEFAULT_TOLERANCES: Tolerances = { kcalPct: 10, macroPct: 15 };
+export const DEFAULT_TOLERANCES: Readonly<Tolerances> = Object.freeze({
+  kcalPct: 10,
+  macroPct: 15,
+});
 
 const MACROS = ['protein', 'fat', 'carbs'] as const;
+// En points de pourcentage : absorbe le bruit binaire des totaux arrondis à 0,1 g (erreur observée ~1e-14).
 const EPSILON = 1e-9;
 
+/** Écart relatif en % ; un objectif ≤ 0 donne 0 si la valeur est 0, sinon Infinity (les objectifs sont toujours > 0 en pratique). */
 export function deviationPct(actual: number, target: number): number {
   if (target <= 0) return actual === 0 ? 0 : Number.POSITIVE_INFINITY;
   return (Math.abs(actual - target) * 100) / target;
@@ -24,7 +29,7 @@ export function dayStatus(
   totals: Nutrients,
   goal: Nutrients,
   entriesCount: number,
-  tolerances: Tolerances = DEFAULT_TOLERANCES,
+  tolerances: Readonly<Tolerances> = DEFAULT_TOLERANCES,
 ): DayStatus {
   if (entriesCount === 0) return 'empty';
   const within = (factor: number) =>

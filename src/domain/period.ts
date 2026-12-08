@@ -26,7 +26,17 @@ export function toIsoDate(date: Date): IsoDate {
   return format(date, 'yyyy-MM-dd');
 }
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Vrai si `value` est une date calendaire valide au format strict yyyy-MM-dd. */
+export function isIsoDate(value: string): value is IsoDate {
+  if (!ISO_DATE.test(value)) return false;
+  const parsed = parseISO(value);
+  return !Number.isNaN(parsed.getTime()) && toIsoDate(parsed) === value;
+}
+
 export function fromIsoDate(date: IsoDate): Date {
+  if (!isIsoDate(date)) throw new RangeError(`Date ISO invalide : « ${date} »`);
   return parseISO(date);
 }
 

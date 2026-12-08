@@ -39,6 +39,11 @@ describe('dayStatus', () => {
   it('utilise des tolérances personnalisées', () => {
     expect(dayStatus(day({ kcal: 1733 }), GOAL, 3, { kcalPct: 5, macroPct: 5 })).toBe('close');
   });
+  it('absorbe le bruit flottant aux bornes', () => {
+    const goal = { ...GOAL, fat: 22 };
+    expect(dayStatus({ ...goal, fat: 25.3 }, goal, 3)).toBe('on_target');
+    expect(dayStatus({ ...goal, fat: 18.7 }, goal, 3)).toBe('on_target');
+  });
   it('ignore les nutriments supplémentaires', () => {
     expect(dayStatus(day({ fiber: 0 }), { ...GOAL, fiber: 30 }, 3)).toBe('on_target');
   });
