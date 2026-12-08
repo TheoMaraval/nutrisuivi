@@ -110,8 +110,7 @@ src/
   styles/            tokens.css (clair + sombre), fonts
   app/               App.tsx, routes, providers, garde d'authentification
 supabase/
-  migrations/        SQL versionné (schéma, RLS, fonctions, triggers)
-  seed/              food_catalog.sql (aliments de départ)
+  migrations/        SQL versionné (schéma, RLS, triggers, fonctions, catalogue d'aliments de départ)
 scripts/
   verify-rls.ts      vérification d'isolation entre deux utilisateurs de test
 ```
@@ -141,11 +140,9 @@ Toutes les tables applicatives ont `user_id uuid not null references auth.users 
 
 - `enforce_allowed_email()` — trigger `before insert on auth.users` : rejette l'inscription si `lower(new.email)` n'est pas dans `allowed_emails`.
 - `handle_new_user()` — trigger `after insert on auth.users` : crée le `profile` et copie `food_catalog` dans `foods` pour ce nouvel utilisateur.
-- `daily_summaries(p_from date, p_to date)` — `security invoker`, renvoie une ligne par jour **saisi** :
-  - `day`, sommes des nutriments, `entries_count` ;
-  - l'objectif en vigueur ce jour-là, avec ses colonnes.
+- `daily_summaries(p_from date, p_to date)` — `security invoker`, renvoie une ligne par jour **saisi** : `day`, sommes des nutriments, `entries_count`.
 
-  Le statut du jour n'est **pas** calculé en SQL : il l'est dans `domain/dayStatus.ts`, source unique des règles.
+  Ni l'objectif en vigueur ni le statut du jour ne sont calculés en SQL. Le client résout l'objectif avec `domain/goals.ts` (`goalForDate`) et le statut avec `domain/dayStatus.ts` : chaque règle n'existe qu'à un seul endroit.
 - `delete_my_account()` — `security definer`, supprime `auth.users` où `id = auth.uid()` (cascade sur toutes les tables).
 - `ping()` — exécutable par `anon`, renvoie `1`. Sert uniquement au maintien en activité du projet.
 
@@ -231,7 +228,7 @@ Référence visuelle : `docs/design/maquettes.html`.
 
   Le statut n'est jamais signalé par la couleur seule : il y a toujours aussi un libellé ou une icône.
 - **Couleurs de marque** :
-  - action principale en dégradé émeraude `#34D399 → #0D9488` ;
+  - action principale en dégradé émeraude `#34D399 → #10B981` avec un texte foncé `#052E26` (contraste ≥ 5,6:1) ;
   - encre `#0B1B17`, texte secondaire `#5B6B66`, bordures `#E3ECE8`, fond `#F3F7F5` avec halos menthe et pêche.
 - **Mode sombre** : fond `#05080F`, cartes `#111827`, anneaux en version néon, halos émeraude et rose. Bascule automatique via `prefers-color-scheme`.
 - **Formes** :
@@ -262,7 +259,7 @@ Les données nutritionnelles d'une personne identifiée sont traitées comme des
   - **export** de toutes ses données (profil, objectifs, aliments, repas, favoris) en JSON et en CSV (un fichier par table, regroupés dans un zip) ;
   - **suppression** définitive du compte via `delete_my_account()`, après une double confirmation.
 - **Aucun traceur** : pas d'analytics ni de cookies tiers ; polices et icônes embarquées.
-- **Secrets** : seules l'URL du projet et la clé publishable sont injectées au build (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, variables GitHub Actions). La clé `service_role` n'est utilisée que localement par `scripts/verify-rls.ts`, via un `.env.local` ignoré par git.
+- **Secrets** : seules l'URL du projet et la clé publishable sont injectées au build (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, variables GitHub Actions). La clé secrète (`SUPABASE_SECRET_KEY`, qui remplace l'ancienne clé `service_role`) n'est utilisée que localement par `scripts/verify-rls.ts`, via un `.env.local` ignoré par git ; sans préfixe `VITE_`, elle n'entre jamais dans le build.
 
 ## 9. Gestion des erreurs
 
