@@ -49,6 +49,11 @@
   --font-body: 'Manrope Variable', system-ui, sans-serif;
   --color-brand-from: #34d399;
   --color-brand-to: #0d9488;
+
+  /* Bouton principal : dégradé émeraude clair + texte foncé (contraste ≥ 5,6:1). */
+  --color-cta-from: #34d399;
+  --color-cta-to: #10b981;
+  --color-on-cta: #052e26;
   --color-status-ok: #10b981;
   --color-status-mid: #f59e0b;
   --color-status-bad: #ff3d6e;
