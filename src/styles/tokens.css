@@ -19,6 +19,7 @@
   --status-none-ink: #5b6b66;
   --halo-a: #d9f7ea;
   --halo-b: #ffe7dd;
+  --card-shadow: 0 1px 2px rgb(11 27 23 / 0.05), 0 8px 24px -12px rgb(11 27 23 / 0.12);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -39,6 +40,7 @@
     --status-none-ink: #8c9aa6;
     --halo-a: rgb(16 185 129 / 0.22);
     --halo-b: rgb(255 61 110 / 0.18);
+    --card-shadow: 0 0 0 1px rgb(255 255 255 / 0.06);
   }
 }
 
@@ -54,10 +56,10 @@
   --radius-card: 24px;
   --radius-tile: 20px;
   --radius-control: 14px;
-  --shadow-card: 0 1px 2px rgb(11 27 23 / 0.05), 0 8px 24px -12px rgb(11 27 23 / 0.12);
 }
 
 @theme inline {
+  --shadow-card: var(--card-shadow);
   --color-ink: var(--ink);
   --color-mut: var(--mut);
   --color-line: var(--line);
@@ -81,18 +83,12 @@ body {
     radial-gradient(90% 50% at 100% 10%, var(--halo-b) 0%, transparent 55%), var(--bg);
   background-attachment: fixed;
   color: var(--ink);
-  font-family: 'Manrope Variable', system-ui, sans-serif;
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
-@media (prefers-color-scheme: dark) {
-  .shadow-card {
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06);
-  }
-}
-
-/* Anneaux : tracé animé, coupé si l'utilisateur réduit les animations */
+/* Anneaux : chaque arc doit définir --c (sa circonférence) avec stroke-dasharray ; le tracé est animé de --c vers son offset final, et coupé si l'utilisateur réduit les animations. */
 .ring-arc {
   animation: ring-draw 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }

@@ -251,14 +251,14 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/domain/**/*.ts'],
+    files: ['src/domain/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              group: ['react', 'react-dom', '@supabase/*', '../data/*', '../features/*', '../ui/*', '../app/*'],
+              group: ['react', 'react-dom', 'react/*', 'react-dom/*', '@supabase/*', '**/data', '**/data/**', '**/features', '**/features/**', '**/ui', '**/ui/**', '**/app', '**/app/**'],
               message: 'src/domain doit rester pur : aucune dépendance au framework, aux données ou à l’UI.',
             },
           ],

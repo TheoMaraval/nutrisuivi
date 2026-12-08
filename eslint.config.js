@@ -16,7 +16,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/domain/**/*.ts'],
+    files: ['src/domain/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -26,11 +26,17 @@ export default tseslint.config(
               group: [
                 'react',
                 'react-dom',
+                'react/*',
+                'react-dom/*',
                 '@supabase/*',
-                '../data/*',
-                '../features/*',
-                '../ui/*',
-                '../app/*',
+                '**/data',
+                '**/data/**',
+                '**/features',
+                '**/features/**',
+                '**/ui',
+                '**/ui/**',
+                '**/app',
+                '**/app/**',
               ],
               message:
                 'src/domain doit rester pur : aucune dépendance au framework, aux données ou à l’UI.',
