@@ -43,4 +43,17 @@ describe('TodayPreview', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
     expect(mocks.signOut).toHaveBeenCalled();
   });
+  it('affiche un message d’erreur si la déconnexion échoue', async () => {
+    mocks.signOut.mockRejectedValue(new Error('boom'));
+    render(<TodayPreview />);
+    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Une erreur est survenue');
+  });
+  it('ne déconnecte qu’une fois en cas de double clic', async () => {
+    mocks.signOut.mockReturnValue(new Promise(() => {}));
+    render(<TodayPreview />);
+    const button = screen.getByRole('button', { name: 'Se déconnecter' });
+    await userEvent.dblClick(button);
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+  });
 });

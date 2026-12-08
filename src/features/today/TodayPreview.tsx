@@ -1,9 +1,13 @@
 import { LogOut } from 'lucide-react';
+import { useState } from 'react';
+import { userMessage } from '../../data/errors';
 import { useProfile } from '../../data/queries';
 import { getRepos } from '../../data/repos';
 import { dayStatus } from '../../domain/dayStatus';
 import { NUTRIENT_LABELS, sumNutrients, type Nutrients } from '../../domain/nutrients';
 import { computePortion } from '../../domain/portion';
+import { Button } from '../../ui/Button';
+import { FormAlert } from '../../ui/FormAlert';
 import { formatNumber, formatNutrient } from '../../ui/format';
 import { NUTRIENT_COLORS } from '../../ui/nutrientColors';
 import { Rings, type RingDatum } from '../../ui/Rings';
@@ -15,14 +19,23 @@ const OATS_PER_100G: Nutrients = { kcal: 367, protein: 13.5, fat: 7, carbs: 59 }
 const LUNCH: Nutrients = { kcal: 618, protein: 52, fat: 14, carbs: 60 };
 const MACROS = ['protein', 'fat', 'carbs'] as const;
 
-function signOut(): void {
-  getRepos()
-    .auth.signOut()
-    .catch((error: unknown) => console.error(error));
-}
-
 export function TodayPreview() {
   const displayName = useProfile().data?.displayName;
+  const [pending, setPending] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  async function signOut() {
+    setPending(true);
+    setSignOutError(null);
+    try {
+      await getRepos().auth.signOut();
+    } catch (error) {
+      console.error(error);
+      setSignOutError(userMessage(error));
+      setPending(false);
+    }
+  }
+
   const totals = sumNutrients([computePortion(OATS_PER_100G, 60), LUNCH]);
   const status = STATUS_STYLE[dayStatus(totals, GOAL, 2)];
   const remaining = Math.max(GOAL.kcal - totals.kcal, 0);
@@ -54,15 +67,18 @@ export function TodayPreview() {
           </p>
           <h1 className="font-head text-3xl font-extrabold tracking-tight">Aujourd’hui</h1>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           aria-label="Se déconnecter"
-          onClick={signOut}
-          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-control border border-line bg-card text-mut transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to"
+          loading={pending}
+          onClick={() => void signOut()}
+          className="size-11 min-h-0! shrink-0 px-0! text-mut hover:text-ink"
         >
           <LogOut aria-hidden className="size-5" />
-        </button>
+        </Button>
       </header>
+
+      {signOutError && <FormAlert tone="error">{signOutError}</FormAlert>}
 
       <section className="flex items-center gap-4 rounded-card bg-card p-4 shadow-card">
         <Rings data={rings} size={150} />

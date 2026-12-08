@@ -6,6 +6,13 @@ import { Button } from '../ui/Button';
 import { Splash } from '../ui/Splash';
 
 const NEW_PASSWORD_PATH = '/nouveau-mot-de-passe';
+/** Pages où l'on ne revient pas après la connexion : mot de passe en cours de changement, pages invités. */
+const NO_RETURN_PATHS = new Set([
+  NEW_PASSWORD_PATH,
+  '/connexion',
+  '/inscription',
+  '/mot-de-passe-oublie',
+]);
 
 /** Après un lien « mot de passe oublié », toute navigation mène au choix du nouveau mot de passe. */
 export function RecoveryRedirect() {
@@ -24,7 +31,8 @@ export function GuestOnly() {
   if (loading) return <Splash />;
   if (session) {
     const from = (location.state as { from?: Location } | null)?.from;
-    return <Navigate to={from ?? '/'} replace />;
+    const usable = from && !NO_RETURN_PATHS.has(from.pathname);
+    return <Navigate to={usable ? from : '/'} replace />;
   }
   return <Outlet />;
 }
@@ -37,23 +45,39 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
-/** L'app n'a de sens qu'avec des objectifs : sans objectif, on passe par le premier lancement. */
+function GoalsError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  return (
+    <div role="alert" className="grid min-h-dvh place-items-center px-5 text-center">
+      <div>
+        <p className="font-head text-xl font-bold">Impossible de charger tes objectifs.</p>
+        <p className="mt-1 text-mut">{userMessage(error)}</p>
+        <Button className="mt-4" onClick={onRetry}>
+          Réessayer
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * L'app n'a de sens qu'avec des objectifs : sans objectif, on passe par le premier lancement.
+ * Un rafraîchissement raté garde les données en cache : on ne montre l'erreur que sans données.
+ */
 export function RequireGoals() {
   const goals = useGoals();
-  if (goals.isPending) return <Splash />;
-  if (goals.isError) {
-    return (
-      <div role="alert" className="grid min-h-dvh place-items-center px-5 text-center">
-        <div>
-          <p className="font-head text-xl font-bold">Impossible de charger tes objectifs.</p>
-          <p className="mt-1 text-mut">{userMessage(goals.error)}</p>
-          <Button className="mt-4" onClick={() => void goals.refetch()}>
-            Réessayer
-          </Button>
-        </div>
-      </div>
-    );
+  if (goals.data) {
+    return goals.data.length === 0 ? <Navigate to="/bienvenue" replace /> : <Outlet />;
   }
-  if (goals.data.length === 0) return <Navigate to="/bienvenue" replace />;
-  return <Outlet />;
+  if (goals.isError) return <GoalsError error={goals.error} onRetry={() => void goals.refetch()} />;
+  return <Splash />;
+}
+
+/** Le premier lancement n'est réservé qu'aux comptes sans objectif. */
+export function RequireNoGoals() {
+  const goals = useGoals();
+  if (goals.data) {
+    return goals.data.length === 0 ? <Outlet /> : <Navigate to="/" replace />;
+  }
+  if (goals.isError) return <GoalsError error={goals.error} onRetry={() => void goals.refetch()} />;
+  return <Splash />;
 }

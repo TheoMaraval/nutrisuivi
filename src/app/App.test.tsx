@@ -47,4 +47,25 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Aujourd’hui' })).toBeInTheDocument();
     expect(await screen.findByText('Bonjour Théo')).toBeInTheDocument();
   });
+  it('la politique de confidentialité est accessible déconnecté comme connecté', async () => {
+    window.location.hash = '#/confidentialite';
+    const { unmount } = render(<App />);
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    const title = screen.getByRole('heading', { level: 1 }).textContent;
+    unmount();
+    mocks.session = { user: { id: 'u1' } };
+    render(<App />);
+    expect(await screen.findByRole('heading', { level: 1, name: title ?? '' })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#/confidentialite');
+  });
+  it('une adresse inconnue redirige vers l’accueil', async () => {
+    mocks.session = { user: { id: 'u1' } };
+    mocks.goals = [
+      { effectiveFrom: '2026-12-08', values: { kcal: 1650, protein: 100, fat: 55, carbs: 180 } },
+    ];
+    window.location.hash = '#/n-importe-quoi';
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Aujourd’hui' })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#/');
+  });
 });
