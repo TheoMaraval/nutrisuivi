@@ -72,6 +72,21 @@ describe('evaluateDays', () => {
     });
     expect(evals[0].status).toBe('close');
   });
+  it('traite un résumé sans saisie comme un jour vide', () => {
+    const evals = evaluateDays(
+      ['2026-12-01'],
+      [{ ...summary('2026-12-01', 1650), entriesCount: 0 }],
+      '2026-12-08',
+    );
+    expect(evals[0]).toEqual({
+      day: '2026-12-01',
+      status: 'empty',
+      inProgress: false,
+      future: false,
+      totals: null,
+      goal: null,
+    });
+  });
 });
 
 describe('summarizePeriod', () => {
@@ -85,6 +100,22 @@ describe('summarizePeriod', () => {
     expect(stats.realSplit).toEqual({ protein: 25, fat: 31, carbs: 44 });
     expect(stats.targetSplit).toEqual({ protein: 25, fat: 31, carbs: 44 });
     expect(stats.bestStreak).toBe(2);
+  });
+  it('moyenne l’objectif à travers un changement d’objectif en cours de période', () => {
+    const goalA: Nutrients = { kcal: 1650, protein: 100, fat: 55, carbs: 180 };
+    const goalB: Nutrients = { kcal: 1800, protein: 110, fat: 60, carbs: 200 };
+    const stats = summarizePeriod(
+      evaluateDays(
+        ['2026-12-01', '2026-12-02'],
+        [
+          { day: '2026-12-01', totals: goalA, entriesCount: 3, goal: goalA },
+          { day: '2026-12-02', totals: goalB, entriesCount: 3, goal: goalB },
+        ],
+        '2026-12-08',
+      ),
+    );
+    expect(stats.averageGoal).toMatchObject({ kcal: 1725, protein: 105, fat: 57.5, carbs: 190 });
+    expect(stats.onTargetDays).toBe(2);
   });
   it('exclut le jour en cours et les jours futurs', () => {
     const evals = evaluateDays(
@@ -121,6 +152,14 @@ describe('séries', () => {
     );
     expect(bestStreak(evals)).toBe(1);
   });
+  it('bestStreak s’interrompt à un jour absent du calendrier', () => {
+    const evals = evaluateDays(
+      ['2026-12-01', '2026-12-03'],
+      [summary('2026-12-01', 1650), summary('2026-12-03', 1650)],
+      '2026-12-08',
+    );
+    expect(bestStreak(evals)).toBe(1);
+  });
   it('currentStreak compte les jours verts consécutifs jusqu’à hier', () => {
     const evals = evaluateDays(PAST_WEEK, PAST_SUMMARIES, '2026-12-08');
     expect(currentStreak(evals, '2026-12-07')).toBe(1); // 6 déc. vert, 5 déc. vide
@@ -135,5 +174,17 @@ describe('energySplit', () => {
   });
   it('renvoie null sans énergie', () => {
     expect(energySplit({ kcal: 0, protein: 0, fat: 0, carbs: 0 })).toBeNull();
+  });
+  it('ne renvoie jamais de pourcentage négatif et totalise 100', () => {
+    const n = (protein: number, fat: number, carbs: number): Nutrients => ({
+      kcal: 0,
+      protein,
+      fat,
+      carbs,
+    });
+    expect(energySplit(n(6.5, 6, 0))).toEqual({ protein: 33, fat: 67, carbs: 0 });
+    expect(energySplit(n(10, 0, 0))).toEqual({ protein: 100, fat: 0, carbs: 0 });
+    expect(energySplit(n(0, 10, 0))).toEqual({ protein: 0, fat: 100, carbs: 0 });
+    expect(energySplit(n(0, 0, 10))).toEqual({ protein: 0, fat: 0, carbs: 100 });
   });
 });

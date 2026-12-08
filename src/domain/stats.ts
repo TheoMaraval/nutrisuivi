@@ -36,6 +36,7 @@ export interface PeriodStats {
   bestStreak: number;
 }
 
+/** `days` : jours uniques de la période ; si deux résumés portent sur le même jour, le dernier l'emporte. */
 export function evaluateDays(
   days: readonly IsoDate[],
   summaries: readonly DaySummary[],
@@ -44,47 +45,65 @@ export function evaluateDays(
 ): DayEvaluation[] {
   const byDay = new Map(summaries.map((s) => [s.day, s]));
   return days.map((day) => {
-    const s = byDay.get(day);
+    const found = byDay.get(day);
+    const summary = found && found.entriesCount > 0 ? found : undefined;
     return {
       day,
-      status: s ? dayStatus(s.totals, s.goal, s.entriesCount, tolerances) : 'empty',
+      status: summary
+        ? dayStatus(summary.totals, summary.goal, summary.entriesCount, tolerances)
+        : 'empty',
       inProgress: day === today,
       future: day > today,
-      totals: s?.totals ?? null,
-      goal: s?.goal ?? null,
+      totals: summary?.totals ?? null,
+      goal: summary?.goal ?? null,
     };
   });
 }
 
-function isCounted(e: DayEvaluation): boolean {
-  return e.status !== 'empty' && !e.inProgress && !e.future;
+type CountedDay = DayEvaluation & { totals: Nutrients; goal: Nutrients };
+
+function isCounted(e: DayEvaluation): e is CountedDay {
+  return e.status !== 'empty' && !e.inProgress && !e.future && e.totals !== null && e.goal !== null;
 }
 
-/** Part de l'énergie apportée par chaque macro (4/9/4 kcal/g), en % arrondis dont la somme fait 100. */
+/** Part de l'énergie de chaque macro (4/9/4 kcal/g), en % entiers ≥ 0 dont la somme fait 100 (méthode du plus fort reste). */
 export function energySplit(values: Nutrients): EnergySplit | null {
   const p = values.protein * 4;
   const f = values.fat * 9;
   const c = values.carbs * 4;
   const total = p + f + c;
   if (total <= 0) return null;
-  const protein = Math.round((p * 100) / total);
-  const fat = Math.round((f * 100) / total);
-  return { protein, fat, carbs: 100 - protein - fat };
+  const exact = [p, f, c].map((v) => (v * 100) / total);
+  const shares = exact.map(Math.floor);
+  let missing = 100 - shares.reduce((sum, v) => sum + v, 0);
+  const byRemainder = [0, 1, 2].sort((a, b) => exact[b] - shares[b] - (exact[a] - shares[a]));
+  for (const i of byRemainder) {
+    if (missing <= 0) break;
+    shares[i] += 1;
+    missing -= 1;
+  }
+  return { protein: shares[0], fat: shares[1], carbs: shares[2] };
 }
 
 export function bestStreak(evaluations: readonly DayEvaluation[]): number {
   const sorted = [...evaluations].sort((a, b) => a.day.localeCompare(b.day));
   let best = 0;
   let run = 0;
+  let previous: IsoDate | null = null;
   for (const e of sorted) {
     if (e.inProgress || e.future) continue;
-    run = e.status === 'on_target' ? run + 1 : 0;
+    const contiguous = previous !== null && e.day === addDaysIso(previous, 1);
+    run = e.status === 'on_target' ? (contiguous ? run + 1 : 1) : 0;
     best = Math.max(best, run);
+    previous = e.day;
   }
   return best;
 }
 
-/** Jours verts consécutifs jusqu'à hier inclus ; un jour absent ou non vert arrête la série. */
+/**
+ * Jours verts consécutifs jusqu'à hier inclus ; un jour absent ou non vert arrête la série.
+ * Limitée aux évaluations fournies : passer une fenêtre assez longue (ex. 60 jours).
+ */
 export function currentStreak(evaluations: readonly DayEvaluation[], today: IsoDate): number {
   const byDay = new Map(evaluations.map((e) => [e.day, e]));
   let count = 0;
@@ -99,8 +118,8 @@ export function currentStreak(evaluations: readonly DayEvaluation[], today: IsoD
 export function summarizePeriod(evaluations: readonly DayEvaluation[]): PeriodStats {
   const counted = evaluations.filter(isCounted);
   const onTargetDays = counted.filter((e) => e.status === 'on_target').length;
-  const averages = averageNutrients(counted.map((e) => e.totals as Nutrients));
-  const averageGoal = averageNutrients(counted.map((e) => e.goal as Nutrients));
+  const averages = averageNutrients(counted.map((e) => e.totals));
+  const averageGoal = averageNutrients(counted.map((e) => e.goal));
   return {
     loggedDays: counted.length,
     onTargetDays,
