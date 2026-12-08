@@ -17,7 +17,14 @@ export default tseslint.config(
   },
   {
     files: ['src/domain/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.es2021 },
     rules: {
+      'no-restricted-globals': [
+        'error',
+        ...['window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'fetch'].map(
+          (name) => ({ name, message: 'src/domain doit rester pur : aucune API du navigateur.' }),
+        ),
+      ],
       'no-restricted-imports': [
         'error',
         {
@@ -37,6 +44,9 @@ export default tseslint.config(
                 '**/ui/**',
                 '**/app',
                 '**/app/**',
+                '**/styles/**',
+                '*.css',
+                '**/*.css',
               ],
               message:
                 'src/domain doit rester pur : aucune dépendance au framework, aux données ou à l’UI.',

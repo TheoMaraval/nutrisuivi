@@ -38,3 +38,13 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
   - `key` limitée à `NutrientKey` ;
   - test d'unicité des identifiants de dégradé ;
   - test vérifiant que chaque `DayStatus` a un libellé non vide.
+- **Plan 2 (revue finale du plan 1)** :
+  - Objectif des jours antérieurs au premier objectif : `daily_summaries` doit appliquer la même règle que `goalForDate` (premier objectif). Sinon, une jointure naïve `effective_from <= day` renvoie NULL et casse le type `DaySummary.goal`.
+    - Soit le SQL reproduit la règle, avec un test qui compare son résultat à `goalForDate`.
+    - Soit la fonction ne renvoie que les totaux et le client résout l'objectif avec `goalForDate`.
+  - Envisager un type marqué `IsoDate` (`string & { __iso: true }`) pour que `isIsoDate` restreigne vraiment le type, avant que le plan 2 ne fasse circuler des chaînes brutes.
+- **Plan 3 (tuiles)** :
+  - Afficher les objectifs en grammes avec `formatNutrient` (les objectifs sont en `numeric(7,1)`).
+  - Calculer la progression avec `ringProgress` plutôt qu'une division sans garde.
+  - Prévoir des couleurs, ou une couleur neutre de repli, pour les nutriments supplémentaires : `NUTRIENT_COLORS` ne couvre que les 4 nutriments de base.
+- **Plan 4 (bilan)** : `averageNutrients` transforme une valeur supplémentaire absente partout en 0. Il faut conserver `null`, ou filtrer selon `profile.extra_nutrients`, pour ne pas afficher « / 0 g ».

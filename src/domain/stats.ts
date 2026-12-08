@@ -28,6 +28,7 @@ export interface EnergySplit {
 export interface PeriodStats {
   loggedDays: number;
   onTargetDays: number;
+  /** Fraction 0–1 (pas un pourcentage) des jours comptés tenus ; `null` si aucun jour compté. */
   rate: number | null;
   averages: Nutrients | null;
   averageGoal: Nutrients | null;
@@ -41,7 +42,7 @@ export function evaluateDays(
   days: readonly IsoDate[],
   summaries: readonly DaySummary[],
   today: IsoDate,
-  tolerances: Tolerances = DEFAULT_TOLERANCES,
+  tolerances: Readonly<Tolerances> = DEFAULT_TOLERANCES,
 ): DayEvaluation[] {
   const byDay = new Map(summaries.map((s) => [s.day, s]));
   return days.map((day) => {
