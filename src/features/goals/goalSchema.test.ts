@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_GOAL_INPUT, goalSchema } from './goalSchema';
+
+function firstMessage(input: Record<string, string>) {
+  const result = goalSchema.safeParse({ ...DEFAULT_GOAL_INPUT, ...input });
+  return result.success ? null : result.error.issues[0].message;
+}
+
+describe('goalSchema', () => {
+  it('convertit les valeurs par défaut en nombres', () => {
+    expect(goalSchema.parse(DEFAULT_GOAL_INPUT)).toEqual({
+      kcal: 1650,
+      protein: 100,
+      fat: 55,
+      carbs: 180,
+    });
+  });
+  it('accepte la virgule décimale française', () => {
+    expect(goalSchema.parse({ ...DEFAULT_GOAL_INPUT, protein: '100,5' }).protein).toBe(100.5);
+  });
+  it('exige chaque valeur', () => {
+    expect(firstMessage({ protein: ' ' })).toBe('Saisis les protéines.');
+  });
+  it('exige des kcal entières', () => {
+    expect(firstMessage({ kcal: '1650,5' })).toBe('Nombre entier attendu.');
+  });
+  it('refuse zéro, le texte et les valeurs démesurées', () => {
+    expect(firstMessage({ fat: '0' })).toBe('Doit être supérieur à 0.');
+    expect(firstMessage({ carbs: 'beaucoup' })).toBe('Nombre invalide.');
+    expect(firstMessage({ kcal: '10000' })).toBe('9 999 maximum.');
+  });
+});
