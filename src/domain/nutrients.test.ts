@@ -3,6 +3,7 @@ import {
   ALL_NUTRIENTS,
   averageNutrients,
   emptyNutrients,
+  isExtraNutrient,
   NUTRIENT_LABELS,
   roundNutrient,
   sumNutrients,
@@ -18,6 +19,17 @@ describe('roundNutrient', () => {
     expect(roundNutrient('protein', 8.100000000000001)).toBe(8.1);
     expect(roundNutrient('fat', 4.25)).toBe(4.3);
     expect(roundNutrient('salt', 1.04)).toBe(1);
+  });
+  it('absorbe le bruit binaire au-delà de 1 (ex. 2,3 × 350 / 100)', () => {
+    expect(roundNutrient('protein', (2.3 * 350) / 100)).toBe(8.1);
+    expect(roundNutrient('kcal', 72.49999999999999)).toBe(73);
+  });
+});
+
+describe('isExtraNutrient', () => {
+  it('distingue les suppléments des nutriments de base', () => {
+    expect(isExtraNutrient('fiber')).toBe(true);
+    expect(isExtraNutrient('kcal')).toBe(false);
   });
 });
 
@@ -88,6 +100,14 @@ describe('withValue', () => {
     const next = withValue(base, 'protein', 9);
     expect(next).toEqual({ kcal: 100, protein: 9, fat: 2, carbs: 3 });
     expect(base.protein).toBe(1);
+  });
+  it('refuse une valeur inconnue pour un nutriment de base', () => {
+    const base = { kcal: 1, protein: 1, fat: 1, carbs: 1 };
+    expect(() => withValue(base, 'kcal', null)).toThrow(TypeError);
+  });
+  it('accepte une valeur inconnue pour un supplément', () => {
+    const base = { kcal: 1, protein: 1, fat: 1, carbs: 1 };
+    expect(withValue(base, 'salt', null).salt).toBeNull();
   });
 });
 

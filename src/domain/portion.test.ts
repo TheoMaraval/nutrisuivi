@@ -29,6 +29,13 @@ describe('computePortion', () => {
       carbs: 0,
     });
   });
+  it('arrondit correctement malgré le bruit flottant (4,6 g pour 375 g)', () => {
+    expect(computePortion({ kcal: 0, protein: 4.6, fat: 0, carbs: 0 }, 375).protein).toBe(17.3);
+  });
+  it('refuse une quantité négative, non finie', () => {
+    expect(() => computePortion(OATS, NaN)).toThrow(RangeError);
+    expect(() => computePortion(OATS, -1)).toThrow(RangeError);
+  });
 });
 
 describe('PortionLine', () => {
@@ -71,5 +78,44 @@ describe('PortionLine', () => {
     const food: Nutrients = { kcal: 100, protein: 1, fat: 1, carbs: 1 };
     const corrected = overrideValue(createPortionLine(food, 100), 'salt', 2);
     expect(resetValue(corrected, food, 'salt').values.salt).toBeNull();
+  });
+
+  it('remplace une correction existante par la nouvelle valeur, sans doublon', () => {
+    const line = overrideValue(
+      overrideValue(createPortionLine(OATS, 60), 'protein', 9),
+      'protein',
+      10,
+    );
+    expect(line.values.protein).toBe(10);
+    expect(line.overridden).toEqual(['protein']);
+  });
+
+  it('refuse une correction négative ou non finie', () => {
+    expect(() => overrideValue(createPortionLine(OATS, 60), 'protein', -2)).toThrow(RangeError);
+  });
+
+  it('rétablir une valeur garde les autres corrections', () => {
+    const line = overrideValue(overrideValue(createPortionLine(OATS, 60), 'protein', 9), 'fat', 5);
+    const reset = resetValue(line, OATS, 'protein');
+    expect(reset.overridden).toEqual(['fat']);
+    expect(reset.values.fat).toBe(5);
+    expect(reset.values.protein).toBe(8.1);
+  });
+
+  it('garde une correction de supplément absent de l’aliment au changement de quantité', () => {
+    const food: Nutrients = { kcal: 100, protein: 1, fat: 1, carbs: 1 };
+    const corrected = overrideValue(createPortionLine(food, 100), 'salt', 2);
+    const next = changeQuantity(corrected, food, 50);
+    expect(next.values.salt).toBe(2);
+    expect(next.values.kcal).toBe(50);
+  });
+
+  it('recalcule une correction restaurée sans valeur', () => {
+    const line = {
+      quantityG: 60,
+      values: { ...computePortion(OATS, 60), fiber: null },
+      overridden: ['fiber' as const],
+    };
+    expect(changeQuantity(line, OATS, 100).values.fiber).toBe(10);
   });
 });

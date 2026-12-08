@@ -13,8 +13,16 @@ export interface PortionLine {
   overridden: NutrientKey[];
 }
 
-/** Valeurs pour `quantityG` grammes d'un aliment décrit pour 100 g. */
+function assertAmount(value: number, label: string): void {
+  if (!Number.isFinite(value) || value < 0) throw new RangeError(`${label} invalide : ${value}`);
+}
+
+/**
+ * Valeurs pour `quantityG` grammes d'un aliment décrit pour 100 g.
+ * @throws RangeError si la quantité n'est pas un nombre fini ≥ 0.
+ */
 export function computePortion(per100g: Nutrients, quantityG: number): Nutrients {
+  assertAmount(quantityG, 'Quantité');
   const result: Partial<Record<NutrientKey, number | null>> = {};
   for (const key of ALL_NUTRIENTS) {
     const value = per100g[key];
@@ -29,6 +37,7 @@ export function createPortionLine(per100g: Nutrients, quantityG: number): Portio
 }
 
 export function overrideValue(line: PortionLine, key: NutrientKey, value: number): PortionLine {
+  assertAmount(value, 'Valeur');
   return {
     quantityG: line.quantityG,
     values: withValue(line.values, key, roundNutrient(key, value)),
@@ -42,8 +51,10 @@ export function changeQuantity(
   quantityG: number,
 ): PortionLine {
   let values = computePortion(per100g, quantityG);
-  // Une valeur corrigée est toujours un nombre (posée par overrideValue).
-  for (const key of line.overridden) values = withValue(values, key, line.values[key] as number);
+  for (const key of line.overridden) {
+    const kept = line.values[key];
+    if (typeof kept === 'number') values = withValue(values, key, kept);
+  }
   return { quantityG, values, overridden: [...line.overridden] };
 }
 
