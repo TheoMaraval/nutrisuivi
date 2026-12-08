@@ -1,17 +1,27 @@
 import { z } from 'zod';
 
+/** Chiffres, avec éventuellement une partie décimale : ni signe, ni exposant, ni hexadécimal. */
+const DECIMAL = /^\d+([.,]\d+)?$/;
+const INTEGER = /^\d+$/;
+/** Une décimale au plus : la base stocke numeric(7, 1), un arrondi ne doit pas sortir des bornes. */
+const ONE_DECIMAL = /^\d+([.,]\d)?$/;
+
+/**
+ * Le format est vérifié sur le texte saisi, avant conversion : la valeur validée est exactement
+ * celle que la base enregistrera (kcal entières de 1 à 9 999, grammes > 0 et ≤ 9 999).
+ */
 function positive(label: string, { integer = false } = {}) {
-  const number = z.number({ error: 'Nombre invalide.' });
   return z
     .string()
     .trim()
     .min(1, `Saisis ${label}.`)
+    .regex(DECIMAL, 'Nombre invalide.')
+    .regex(
+      integer ? INTEGER : ONE_DECIMAL,
+      integer ? 'Nombre entier attendu.' : 'Une décimale maximum.',
+    )
     .transform((value) => Number(value.replace(',', '.')))
-    .pipe(
-      (integer ? number.int('Nombre entier attendu.') : number)
-        .gt(0, 'Doit être supérieur à 0.')
-        .max(9999, '9 999 maximum.'),
-    );
+    .pipe(z.number().gt(0, 'Doit être supérieur à 0.').max(9999, '9 999 maximum.'));
 }
 
 /** Saisie d'objectifs : chaînes du formulaire (virgule acceptée) → nombres. */

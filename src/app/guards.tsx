@@ -24,6 +24,17 @@ export function RecoveryRedirect() {
   return <Outlet />;
 }
 
+/**
+ * Le choix d'un nouveau mot de passe n'est ouvert qu'après un lien de récupération :
+ * sans lui, un appareil resté connecté suffirait à changer le mot de passe.
+ * À placer sous RequireAuth (qui renvoie un visiteur déconnecté vers la connexion).
+ */
+export function RequireRecovery() {
+  const { recovering } = useAuth();
+  if (!recovering) return <Navigate to="/" replace />;
+  return <Outlet />;
+}
+
 /** Pages réservées aux visiteurs non connectés : une fois connecté, retour à la page demandée. */
 export function GuestOnly() {
   const { session, loading } = useAuth();

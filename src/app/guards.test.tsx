@@ -2,7 +2,14 @@ import type { Session } from '@supabase/supabase-js';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GuestOnly, RecoveryRedirect, RequireAuth, RequireGoals, RequireNoGoals } from './guards';
+import {
+  GuestOnly,
+  RecoveryRedirect,
+  RequireAuth,
+  RequireGoals,
+  RequireNoGoals,
+  RequireRecovery,
+} from './guards';
 
 const state = vi.hoisted(() => ({
   auth: { session: null as unknown, loading: false, recovering: false, endRecovery: () => {} },
@@ -28,7 +35,9 @@ function renderAt(path: string) {
             <Route path="/connexion" element={<p>page connexion</p>} />
           </Route>
           <Route element={<RequireAuth />}>
-            <Route path="/nouveau-mot-de-passe" element={<p>page nouveau mot de passe</p>} />
+            <Route element={<RequireRecovery />}>
+              <Route path="/nouveau-mot-de-passe" element={<p>page nouveau mot de passe</p>} />
+            </Route>
             <Route element={<RequireNoGoals />}>
               <Route path="/bienvenue" element={<p>page bienvenue</p>} />
             </Route>
@@ -186,5 +195,15 @@ describe('gardes de navigation', () => {
     state.goals.data = [{}];
     renderAt('/');
     expect(screen.getByText('page nouveau mot de passe')).toBeInTheDocument();
+  });
+  it('refuse le nouveau mot de passe à un utilisateur connecté hors récupération', () => {
+    state.auth.session = SESSION;
+    state.goals.data = [{}];
+    renderAt('/nouveau-mot-de-passe');
+    expect(screen.getByText('page accueil')).toBeInTheDocument();
+  });
+  it('renvoie vers la connexion un visiteur déconnecté sur le nouveau mot de passe', () => {
+    renderAt('/nouveau-mot-de-passe');
+    expect(screen.getByText('page connexion')).toBeInTheDocument();
   });
 });

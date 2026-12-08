@@ -44,4 +44,22 @@ describe('schémas des formulaires de compte', () => {
     expect(forgotSchema.safeParse({ email: 'a@b.fr' }).success).toBe(true);
     expect(messages(forgotSchema.safeParse({ email: 'a@' }))).toEqual(['Adresse email invalide.']);
   });
+  it('mot de passe : 72 octets maximum, les lettres accentuées comptant double', () => {
+    const valid = { displayName: '', email: 'a@b.fr', consent: true };
+    const tooLong =
+      'Mot de passe trop long : 72 octets maximum (une lettre accentuée en compte 2).';
+    expect(signupSchema.safeParse({ ...valid, password: 'a'.repeat(72) }).success).toBe(true);
+    expect(messages(signupSchema.safeParse({ ...valid, password: 'a'.repeat(73) }))).toEqual([
+      tooLong,
+    ]);
+    // 36 « é » = 72 octets en UTF-8 ; 37 « é » = 74 octets pour seulement 37 caractères.
+    expect(signupSchema.safeParse({ ...valid, password: 'é'.repeat(36) }).success).toBe(true);
+    expect(messages(signupSchema.safeParse({ ...valid, password: 'é'.repeat(37) }))).toEqual([
+      tooLong,
+    ]);
+    const password = 'é'.repeat(37);
+    expect(messages(newPasswordSchema.safeParse({ password, confirm: password }))).toEqual([
+      tooLong,
+    ]);
+  });
 });

@@ -82,8 +82,9 @@ export function SignupPage() {
             <span>
               J’accepte que mes données nutritionnelles, qui sont des données de santé, soient
               conservées pour suivre mes objectifs.{' '}
-              <Link to="/confidentialite" className={LINK_CLASS}>
-                En savoir plus
+              {/* Nouvel onglet : la saisie en cours n'est pas perdue. */}
+              <Link to="/confidentialite" target="_blank" rel="noopener" className={LINK_CLASS}>
+                En savoir plus<span className="sr-only"> (nouvel onglet)</span>
               </Link>
             </span>
           </label>

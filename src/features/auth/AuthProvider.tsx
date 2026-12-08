@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { getRepos } from '../../data/repos';
+import { hasAuthCode, pkceFailureMessage } from './authLinkError';
 
 export interface AuthContextValue {
   session: Session | null;
@@ -19,6 +20,9 @@ export interface AuthContextValue {
   /** Vrai après l'ouverture d'un lien « mot de passe oublié » : l'app doit demander un nouveau mot de passe. */
   recovering: boolean;
   endRecovery: () => void;
+  /** Échec d'un lien d'email (expiré, autre navigateur…) à expliquer sur la page de connexion. */
+  linkError: string | null;
+  clearLinkError: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -51,11 +55,21 @@ function clearAuthCodeFromUrl(): void {
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({
+  children,
+  initialLinkError = null,
+}: {
+  children: ReactNode;
+  /** Erreur de lien lue et retirée de l'URL au démarrage (voir `consumeAuthLinkError`, main.tsx). */
+  initialLinkError?: string | null;
+}) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [recovering, setRecoveringState] = useState(readRecovering);
+  const [linkError, setLinkError] = useState(initialLinkError);
+  // Lu au premier rendu, avant que supabase-js (créé dans l'effet) ou clearAuthCodeFromUrl ne retire le code.
+  const [hadAuthCode] = useState(() => hasAuthCode(window.location.href));
   const userIdRef = useRef<string | null>(null);
 
   const setRecovering = useCallback((value: boolean) => {
@@ -77,6 +91,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       else if (!nextSession) setRecovering(false);
       clearAuthCodeFromUrl();
       setSession(nextSession);
+      if (event === 'INITIAL_SESSION' && !nextSession && hadAuthCode) {
+        // Code PKCE présent mais aucune session : l'échange a échoué (lien ouvert dans un autre
+        // navigateur, flux expiré…). auth-js ne le signale que par un log de débogage.
+        setLinkError((current) => current ?? pkceFailureMessage());
+      }
       if (event === 'INITIAL_SESSION') {
         // Lien de récupération PKCE : auth-js (GoTrueClient._initialize) programme
         // PASSWORD_RECOVERY dans un setTimeout(0) AVANT que initializePromise ne se résolve,
@@ -92,12 +111,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearTimeout(loadingTimer);
       unsubscribe();
     };
-  }, [queryClient, setRecovering]);
+  }, [queryClient, setRecovering, hadAuthCode]);
 
   const endRecovery = useCallback(() => setRecovering(false), [setRecovering]);
+  const clearLinkError = useCallback(() => setLinkError(null), []);
   const value = useMemo<AuthContextValue>(
-    () => ({ session, loading, recovering, endRecovery }),
-    [session, loading, recovering, endRecovery],
+    () => ({ session, loading, recovering, endRecovery, linkError, clearLinkError }),
+    [session, loading, recovering, endRecovery, linkError, clearLinkError],
   );
   return <AuthContext value={value}>{children}</AuthContext>;
 }

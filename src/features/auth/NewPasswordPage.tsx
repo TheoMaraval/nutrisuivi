@@ -15,6 +15,7 @@ export function NewPasswordPage() {
   const navigate = useNavigate();
   const { endRecovery } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const {
     register,
     handleSubmit,
@@ -34,6 +35,20 @@ export function NewPasswordPage() {
       setFormError(userMessage(error));
     }
   });
+
+  // Mot de passe retrouvé : on referme la session ouverte par le lien. La déconnexion passe avant
+  // endRecovery, sinon RequireRecovery ouvrirait l'app avec cette session le temps de la requête.
+  async function cancel() {
+    setFormError(null);
+    setCancelling(true);
+    try {
+      await getRepos().auth.signOut();
+      endRecovery();
+    } catch (error) {
+      setFormError(userMessage(error));
+      setCancelling(false);
+    }
+  }
 
   return (
     <AuthLayout
@@ -57,8 +72,16 @@ export function NewPasswordPage() {
           error={errors.confirm?.message}
           {...register('confirm')}
         />
-        <Button type="submit" loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting} disabled={cancelling}>
           Enregistrer
+        </Button>
+        <Button
+          variant="ghost"
+          loading={cancelling}
+          disabled={isSubmitting}
+          onClick={() => void cancel()}
+        >
+          Annuler
         </Button>
       </form>
     </AuthLayout>

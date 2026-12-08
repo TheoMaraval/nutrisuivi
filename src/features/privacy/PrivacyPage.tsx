@@ -1,10 +1,10 @@
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { LINK_CLASS } from '../../ui/AuthLayout';
 
 const SECTIONS = [
   {
     title: 'Données conservées',
-    body: 'Ton email, ton prénom si tu le donnes, tes objectifs, tes aliments, tes repas et tes favoris, ainsi que la date de ton consentement. Ce sont des données de santé.',
+    body: 'Ton email et ton profil (prénom si tu le donnes, tolérances, nutriments suivis en plus, date de ton consentement), tes objectifs, tes aliments personnels, tes repas et leurs aliments, et tes repas favoris. Ce sont des données de santé. Supabase Auth garde aussi des journaux techniques de connexion (adresse IP, dates de connexion).',
   },
   {
     title: 'Pourquoi',
@@ -20,14 +20,25 @@ const SECTIONS = [
   },
   {
     title: 'Tes droits',
-    body: 'Tu peux à tout moment retirer ton consentement en supprimant ton compte, exporter toutes tes données ou les supprimer depuis Réglages › Compte, ou en écrivant au propriétaire de l’app.',
+    body: 'La suppression de ton compte, qui retire ton consentement, et l’export de tes données seront disponibles dans les réglages de l’app. En attendant, tu peux demander l’un ou l’autre au propriétaire de l’app.',
   },
 ] as const;
 
 export function PrivacyPage() {
+  const navigate = useNavigate();
+  // `default` : page ouverte directement (nouvel onglet, lien externe) — rien à quoi revenir dans l'app.
+  const hasHistory = useLocation().key !== 'default';
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 pb-10 pt-[max(env(safe-area-inset-top),2rem)]">
-      <Link to="/" className={`self-start text-sm ${LINK_CLASS}`}>
+      <Link
+        to="/"
+        className={`self-start text-sm ${LINK_CLASS}`}
+        onClick={(event) => {
+          if (!hasHistory) return;
+          event.preventDefault();
+          void navigate(-1);
+        }}
+      >
         Retour
       </Link>
       <h1 className="font-head text-3xl font-extrabold tracking-tight">Confidentialité</h1>

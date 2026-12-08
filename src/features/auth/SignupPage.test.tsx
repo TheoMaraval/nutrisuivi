@@ -51,11 +51,13 @@ describe('SignupPage', () => {
     await fill();
     expect(await screen.findByRole('alert')).toHaveTextContent('n’est pas autorisé');
   });
-  it('relie le consentement à la page Confidentialité', () => {
+  it('relie le consentement à la page Confidentialité, dans un nouvel onglet', () => {
     renderPage();
-    expect(screen.getByRole('link', { name: 'En savoir plus' })).toHaveAttribute(
-      'href',
-      '/confidentialite',
-    );
+    // jsdom retire l'espace de tête du texte masqué ; un navigateur lit « En savoir plus (nouvel onglet) ».
+    const link = screen.getByRole('link', { name: /^En savoir plus ?\(nouvel onglet\)$/ });
+    expect(link).toHaveAttribute('href', '/confidentialite');
+    // Nouvel onglet : la saisie en cours n'est pas perdue.
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
   });
 });

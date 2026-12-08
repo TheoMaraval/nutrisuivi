@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataError } from '../../data/errors';
 import { NewPasswordPage } from './NewPasswordPage';
 
-const auth = vi.hoisted(() => ({ updatePassword: vi.fn() }));
+const auth = vi.hoisted(() => ({ updatePassword: vi.fn(), signOut: vi.fn() }));
 const endRecovery = vi.hoisted(() => vi.fn());
 vi.mock('../../data/repos', () => ({ getRepos: () => ({ auth }) }));
 vi.mock('./AuthProvider', () => ({ useAuth: () => ({ endRecovery }) }));
@@ -29,6 +29,7 @@ async function submit(password: string, confirm: string) {
 
 beforeEach(() => {
   auth.updatePassword.mockReset().mockResolvedValue(undefined);
+  auth.signOut.mockReset().mockResolvedValue(undefined);
   endRecovery.mockReset();
 });
 
@@ -54,5 +55,18 @@ describe('NewPasswordPage', () => {
     await submit('nouveau123', 'nouveau123');
     expect(await screen.findByRole('alert')).toHaveTextContent('différent');
     expect(endRecovery).not.toHaveBeenCalled();
+  });
+  it('« Annuler » déconnecte et quitte le mode récupération sans changer le mot de passe', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(auth.signOut).toHaveBeenCalled();
+    expect(endRecovery).toHaveBeenCalled();
+    expect(auth.updatePassword).not.toHaveBeenCalled();
+  });
+  it('« Annuler » affiche l’erreur si la déconnexion échoue', async () => {
+    auth.signOut.mockRejectedValueOnce(new DataError('Connexion impossible. Vérifie ton réseau.'));
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Connexion impossible');
   });
 });

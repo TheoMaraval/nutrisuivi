@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthListener } from '../data/authRepo';
+import { consumeAuthLinkError } from '../features/auth/authLinkError';
 import { App } from './App';
 
 const mocks = vi.hoisted(() => ({
@@ -67,5 +68,18 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Aujourd’hui' })).toBeInTheDocument();
     expect(window.location.hash).toBe('#/');
+  });
+  it('un lien expiré revenant avec l’erreur dans le hash mène à la connexion avec l’explication', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid',
+    );
+    // Comme main.tsx : l'URL est lue et nettoyée avant le montage de HashRouter.
+    const linkError = consumeAuthLinkError(window.location, window.history);
+    render(<App linkError={linkError} />);
+    expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Ce lien a expiré');
+    expect(window.location.hash).toBe('#/connexion');
   });
 });

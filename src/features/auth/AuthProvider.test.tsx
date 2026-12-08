@@ -24,21 +24,27 @@ const SESSION_B = { user: { id: 'u2' } } as Session;
 const RECOVERY_KEY = 'nutrisuivi.recovering';
 
 function Probe({ onRender }: { onRender?: (state: string) => void }) {
-  const { session, loading, recovering, endRecovery } = useAuth();
+  const { session, loading, recovering, endRecovery, linkError, clearLinkError } = useAuth();
   onRender?.(`${loading ? 'chargement' : 'prêt'}|${session ? 'session' : 'aucune'}|${recovering}`);
   return (
     <div>
       <p>{loading ? 'chargement' : session ? `connecté:${session.user.id}` : 'anonyme'}</p>
       <p>{recovering ? 'récupération' : 'normal'}</p>
       <button onClick={endRecovery}>fin</button>
+      <p>lien:{linkError ?? 'aucun'}</p>
+      <button onClick={clearLinkError}>oublier</button>
     </div>
   );
 }
 
-function renderProvider(client = createQueryClient(), onRender?: (state: string) => void) {
+function renderProvider(
+  client = createQueryClient(),
+  onRender?: (state: string) => void,
+  initialLinkError: string | null = null,
+) {
   const view = render(
     <QueryClientProvider client={client}>
-      <AuthProvider>
+      <AuthProvider initialLinkError={initialLinkError}>
         <Probe onRender={onRender} />
       </AuthProvider>
     </QueryClientProvider>,
@@ -166,6 +172,36 @@ describe('AuthProvider', () => {
     client.setQueryData(['goals'], ['de u1']);
     act(() => listeners.current?.('TOKEN_REFRESHED', SESSION));
     expect(client.getQueryData(['goals'])).toEqual(['de u1']);
+  });
+  it('expose l’erreur de lien lue au démarrage et permet de l’oublier', () => {
+    renderProvider(createQueryClient(), undefined, 'Ce lien a expiré.');
+    expect(screen.getByText('lien:Ce lien a expiré.')).toBeInTheDocument();
+    act(() => screen.getByRole('button', { name: 'oublier' }).click());
+    expect(screen.getByText('lien:aucun')).toBeInTheDocument();
+  });
+  it('signale un échange PKCE raté : code dans l’URL mais aucune session', () => {
+    window.history.replaceState(null, '', '/?code=abc#/');
+    renderProvider();
+    act(() => listeners.current?.('INITIAL_SESSION', null));
+    expect(screen.getByText(/lien:Ouvre le lien dans le navigateur/)).toBeInTheDocument();
+    expect(window.location.search).toBe('');
+  });
+  it('garde l’erreur lue dans l’URL plutôt que celle de l’échange PKCE', () => {
+    window.history.replaceState(null, '', '/?code=abc#/');
+    renderProvider(createQueryClient(), undefined, 'Ce lien a expiré.');
+    act(() => listeners.current?.('INITIAL_SESSION', null));
+    expect(screen.getByText('lien:Ce lien a expiré.')).toBeInTheDocument();
+  });
+  it('ne signale rien quand le code a ouvert une session', () => {
+    window.history.replaceState(null, '', '/?code=abc#/');
+    renderProvider();
+    act(() => listeners.current?.('INITIAL_SESSION', SESSION));
+    expect(screen.getByText('lien:aucun')).toBeInTheDocument();
+  });
+  it('ne signale rien sans code dans l’URL', () => {
+    renderProvider();
+    act(() => listeners.current?.('INITIAL_SESSION', null));
+    expect(screen.getByText('lien:aucun')).toBeInTheDocument();
   });
   it('se désabonne au démontage', () => {
     const { unmount } = renderProvider();

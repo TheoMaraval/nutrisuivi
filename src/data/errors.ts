@@ -11,7 +11,7 @@ export const NOT_ALLOWED_ERROR =
   'Cet email n’est pas autorisé à créer un compte. Demande au propriétaire de l’app de t’ajouter.';
 const RATE_LIMITED = 'Trop de tentatives. Réessaie dans quelques minutes.';
 const NETWORK = 'Connexion impossible. Vérifie ton réseau.';
-const LINK_EXPIRED = 'Ce lien a expiré ou a déjà servi. Redemande un email.';
+export const LINK_EXPIRED = 'Ce lien a expiré ou a déjà servi. Redemande un email.';
 const ALREADY_EXISTS = 'Un compte existe déjà avec cet email. Connecte-toi.';
 const OTHER_BROWSER =
   'Ouvre le lien dans le navigateur où tu as demandé l’email, ou redemande-en un.';

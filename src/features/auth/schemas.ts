@@ -6,7 +6,16 @@ const email = z
   .min(1, 'Saisis ton email.')
   .pipe(z.email('Adresse email invalide.'));
 
-const newPassword = z.string().min(8, '8 caractères minimum.').max(72, '72 caractères maximum.');
+/** Supabase Auth (bcrypt) limite le mot de passe à 72 octets en UTF-8, pas à 72 caractères. */
+const MAX_PASSWORD_BYTES = 72;
+
+const newPassword = z
+  .string()
+  .min(8, '8 caractères minimum.')
+  .refine(
+    (password) => new TextEncoder().encode(password).length <= MAX_PASSWORD_BYTES,
+    'Mot de passe trop long : 72 octets maximum (une lettre accentuée en compte 2).',
+  );
 
 export const loginSchema = z.object({
   email,

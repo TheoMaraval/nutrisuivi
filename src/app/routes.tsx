@@ -6,7 +6,14 @@ import { SignupPage } from '../features/auth/SignupPage';
 import { OnboardingPage } from '../features/onboarding/OnboardingPage';
 import { PrivacyPage } from '../features/privacy/PrivacyPage';
 import { TodayPreview } from '../features/today/TodayPreview';
-import { GuestOnly, RecoveryRedirect, RequireAuth, RequireGoals, RequireNoGoals } from './guards';
+import {
+  GuestOnly,
+  RecoveryRedirect,
+  RequireAuth,
+  RequireGoals,
+  RequireNoGoals,
+  RequireRecovery,
+} from './guards';
 
 export function AppRoutes() {
   return (
@@ -19,7 +26,9 @@ export function AppRoutes() {
         </Route>
         <Route path="/confidentialite" element={<PrivacyPage />} />
         <Route element={<RequireAuth />}>
-          <Route path="/nouveau-mot-de-passe" element={<NewPasswordPage />} />
+          <Route element={<RequireRecovery />}>
+            <Route path="/nouveau-mot-de-passe" element={<NewPasswordPage />} />
+          </Route>
           <Route element={<RequireNoGoals />}>
             <Route path="/bienvenue" element={<OnboardingPage />} />
           </Route>

@@ -8,9 +8,11 @@ import { AuthLayout, LINK_CLASS } from '../../ui/AuthLayout';
 import { Button } from '../../ui/Button';
 import { FormAlert } from '../../ui/FormAlert';
 import { TextField } from '../../ui/TextField';
+import { useAuth } from './AuthProvider';
 import { loginSchema, type LoginInput, type LoginOutput } from './schemas';
 
 export function LoginPage() {
+  const { linkError, clearLinkError } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -24,6 +26,7 @@ export function LoginPage() {
   // En cas de succès, AuthProvider reçoit SIGNED_IN et la garde GuestOnly redirige.
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
+    clearLinkError();
     try {
       await getRepos().auth.signIn(values);
     } catch (error) {
@@ -45,6 +48,14 @@ export function LoginPage() {
       }
     >
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+        {linkError && (
+          <FormAlert tone="error">
+            {linkError}{' '}
+            <Link to="/mot-de-passe-oublie" className={LINK_CLASS} onClick={clearLinkError}>
+              Redemander un lien
+            </Link>
+          </FormAlert>
+        )}
         {formError && <FormAlert tone="error">{formError}</FormAlert>}
         <TextField
           label="Email"
