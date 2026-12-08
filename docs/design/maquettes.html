@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NutriSuivi — maquettes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<style>
+:root{
+  --head:'Bricolage Grotesque',sans-serif; --body:'Manrope',sans-serif;
+  --ink:#0B1B17; --mut:#5B6B66; --line:#E3ECE8; --card:#FFFFFF; --bg:#F3F7F5;
+  --em1:#34D399; --em2:#0D9488;
+  --k1:#FF8A5B; --k2:#FF3D6E; --p1:#B79BFF; --p2:#7C3AED; --l1:#FFD166; --l2:#F59E0B; --g1:#5EDBFF; --g2:#0EA5E9;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--body);background:#E9EEF0;color:var(--ink);padding:32px 24px 64px}
+header.top{max-width:1640px;margin:0 auto 28px;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+header.top h1{font-family:var(--head);font-size:34px;font-weight:800;letter-spacing:-.02em}
+header.top p{color:var(--mut);margin-top:4px}
+.fonts{display:flex;gap:8px;background:#fff;padding:6px;border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.fonts button{border:0;background:transparent;padding:10px 14px;border-radius:12px;cursor:pointer;font:600 14px var(--body);color:var(--mut)}
+.fonts button.on{background:var(--ink);color:#fff}
+.row{max-width:1640px;margin:0 auto;display:flex;flex-wrap:wrap;gap:28px;justify-content:center}
+.cap{font:600 13px var(--body);color:var(--mut);text-align:center;margin-top:12px}
+
+/* Phone */
+.phone{width:375px;height:800px;border-radius:48px;padding:10px;background:#0B0F14;box-shadow:0 30px 60px -20px rgba(11,27,23,.35),0 0 0 1px rgba(0,0,0,.2)}
+.scr{position:relative;width:100%;height:100%;border-radius:40px;overflow:hidden;background:
+  radial-gradient(120% 60% at 0% 0%,#D9F7EA 0%,rgba(217,247,234,0) 60%),
+  radial-gradient(90% 50% at 100% 10%,#FFE7DD 0%,rgba(255,231,221,0) 55%),var(--bg);
+  padding:54px 18px 110px;display:flex;flex-direction:column;gap:14px}
+.scr>*{flex-shrink:0}
+.notch{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:110px;height:32px;border-radius:20px;background:#0B0F14}
+.sb{position:absolute;top:18px;left:30px;right:30px;display:flex;justify-content:space-between;font:600 14px var(--body)}
+.h{font-family:var(--head);font-weight:800;letter-spacing:-.02em}
+.m{color:var(--mut)}
+.card{background:var(--card);border-radius:24px;padding:16px;box-shadow:0 1px 2px rgba(11,27,23,.05),0 8px 24px -12px rgba(11,27,23,.12)}
+.num{font-family:var(--head);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+
+/* week strip */
+.week{display:flex;justify-content:space-between}
+.day{width:42px;padding:8px 0;border-radius:16px;text-align:center;font:600 12px var(--body);color:var(--mut)}
+.day b{display:block;font:700 16px var(--head);color:var(--ink);margin-top:2px}
+.day i{display:block;width:6px;height:6px;border-radius:50%;margin:5px auto 0}
+.day.sel{background:var(--ink);color:#B9C7C2}.day.sel b{color:#fff}
+
+/* macro tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{border-radius:20px;padding:12px;background:#fff;box-shadow:0 1px 2px rgba(11,27,23,.05)}
+.tile .lab{font:600 12px var(--body);color:var(--mut);display:flex;align-items:center;gap:6px}
+.tile .lab i{width:8px;height:8px;border-radius:50%}
+.tile .v{font-size:22px;margin-top:6px}
+.tile .v small{font:600 12px var(--body);color:var(--mut)}
+.bar{height:6px;border-radius:6px;background:#EEF3F1;margin-top:8px;overflow:hidden}
+.bar span{display:block;height:100%;border-radius:6px}
+
+/* meals */
+.meal{display:flex;align-items:center;gap:12px;padding:10px 4px}
+.meal+.meal{border-top:1px solid var(--line)}
+.ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none}
+.ic svg{width:22px;height:22px}
+.meal .t{flex:1;min-width:0}.meal .t b{font:700 15px var(--body);display:block}
+.meal .t span{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.meal .k{font-size:17px}
+.meal .k small{font:600 11px var(--body);color:var(--mut)}
+.add-dash{border:1.5px dashed #C9D6D1;border-radius:14px;padding:10px;text-align:center;font:600 13px var(--body);color:var(--mut)}
+
+/* tab bar */
+.tabs{position:absolute;left:14px;right:14px;bottom:16px;height:72px;border-radius:28px;background:rgba(255,255,255,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 30px -10px rgba(11,27,23,.25),0 0 0 1px rgba(11,27,23,.05);display:flex;align-items:center;justify-content:space-around;padding:0 8px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11px var(--body);color:#8A9A95;width:58px}
+.tab svg{width:22px;height:22px}.tab.on{color:var(--ink)}
+.fab{width:58px;height:58px;border-radius:20px;background:linear-gradient(135deg,var(--em1),var(--em2));display:grid;place-items:center;color:#fff;box-shadow:0 10px 20px -6px rgba(13,148,136,.6);margin-top:-30px}
+.fab svg{width:28px;height:28px}
+
+/* segmented */
+.seg{display:flex;background:#E6EEEB;border-radius:14px;padding:4px}
+.seg span{flex:1;text-align:center;padding:9px;border-radius:11px;font:700 13px var(--body);color:var(--mut)}
+.seg span.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(11,27,23,.12)}
+.chips{display:flex;gap:8px;overflow:hidden}
+.chip{padding:8px 13px;border-radius:999px;font:700 13px var(--body);background:#fff;color:var(--mut);box-shadow:0 0 0 1px var(--line);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.chip svg{width:15px;height:15px}
+.chip.on{background:var(--ink);color:#fff;box-shadow:none}
+.btn{border-radius:18px;padding:16px;text-align:center;font:800 15px var(--body);color:#fff;background:linear-gradient(135deg,var(--em1),var(--em2));box-shadow:0 12px 24px -10px rgba(13,148,136,.7)}
+
+/* dark */
+.dark .scr{--ink:#F2F6F5;--mut:#8C9AA6;--line:#1C2636;--card:#111827;--bg:#05080F;background:
+  radial-gradient(110% 55% at 0% 0%,rgba(16,185,129,.22) 0%,rgba(16,185,129,0) 60%),
+  radial-gradient(90% 50% at 100% 0%,rgba(255,61,110,.18) 0%,rgba(255,61,110,0) 55%),#05080F;color:var(--ink)}
+.dark .card,.dark .tile{background:rgba(17,24,39,.85);box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+.dark .bar{background:#1C2636}
+.dark .day.sel{background:#F2F6F5;color:#445}.dark .day.sel b{color:#05080F}
+.dark .tabs{background:rgba(17,24,39,.75);box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.dark .tab.on{color:#fff}
+@keyframes draw{from{stroke-dashoffset:var(--c)}}
+@media (prefers-reduced-motion:reduce){.arc{animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>NutriSuivi · maquettes</h1><p>Thème clair par défaut, sombre automatique. Choisis une typographie pour comparer.</p></div>
+  <div class="fonts" id="fonts">
+    <button class="on" data-h="'Bricolage Grotesque',sans-serif" data-b="'Manrope',sans-serif">1 · Bricolage + Manrope</button>
+    <button data-h="'Outfit',sans-serif" data-b="'Outfit',sans-serif">2 · Outfit</button>
+    <button data-h="'Sora',sans-serif" data-b="'Inter',sans-serif">3 · Sora + Inter</button>
+  </div>
+</header>
+
+<div class="row">
+
+<!-- ============ AUJOURD'HUI ============ -->
+<div>
+<div class="phone"><div class="scr">
+  <div class="notch"></div><div class="sb"><span>9:41</span><span>●●● 100%</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div><div class="m" style="font:600 13px var(--body)">Mardi 8 décembre</div><div class="h" style="font-size:28px">Aujourd'hui</div></div>
+    <div class="ic" style="background:#fff;box-shadow:0 0 0 1px var(--line);border-radius:50%"><i data-lucide="calendar-days"></i></div>
+  </div>
+  <div class="week" id="week1"></div>
+  <div class="card" style="display:flex;align-items:center;gap:14px;padding:14px">
+    <div class="ring" data-size="150" style="flex:none"></div>
+    <div style="flex:1">
+      <div class="m" style="font:600 12px var(--body)">Restant</div>
+      <div class="num" style="font-size:38px;line-height:1">460</div>
+      <div class="m" style="font:600 12px var(--body)">sur 1 650 kcal</div>
+      <div style="margin-top:10px;display:inline-flex;align-items:center;gap:6px;background:#DDF8EC;color:#047857;padding:5px 10px;border-radius:999px;font:700 12px var(--body)"><i data-lucide="trending-up" style="width:14px;height:14px"></i>Dans la cible</div>
+    </div>
+  </div>
+  <div class="tiles" id="tiles1"></div>
+  <div class="card" style="padding:8px 14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 2px"><span class="h" style="font-size:18px">Repas</span><span class="m" style="font:600 12px var(--body)">3 saisies</span></div>
+    <div class="meal"><div class="ic" style="background:#FFF1E2;color:#EA7A1A"><i data-lucide="sunrise"></i></div><div class="t"><b>Petit-déjeuner</b><span>Flocons d'avoine, lait, banane</span></div><div class="k num">412 <small>kcal</small></div></div>
+    <div class="meal"><div class="ic" style="background:#E3F6FF;color:#0284C7"><i data-lucide="sun"></i></div><div class="t"><b>Déjeuner</b><span>Poulet, riz basmati, brocolis</span></div><div class="k num">618 <small>kcal</small></div></div>
+    <div class="meal"><div class="ic" style="background:#F1EAFF;color:#7C3AED"><i data-lucide="apple"></i></div><div class="t"><b>Collation</b><span>Skyr nature, amandes</span></div><div class="k num">160 <small>kcal</small></div></div>
+  </div>
+  <div class="tabs"><div class="tab on"><i data-lucide="house"></i>Jour</div><div class="tab"><i data-lucide="calendar-range"></i>Historique</div><div class="fab"><i data-lucide="plus"></i></div><div class="tab"><i data-lucide="chart-no-axes-column"></i>Bilan</div><div class="tab"><i data-lucide="settings-2"></i>Réglages</div></div>
+</div></div>
+<p class="cap">Aujourd'hui · clair</p>
+</div>
+
+<!-- ============ AJOUT ============ -->
+<div>
+<div class="phone"><div class="scr" style="padding:0;background:#0B1B17">
+  <div style="position:absolute;inset:0;padding:54px 18px;opacity:.35;filter:blur(2px)">
+    <div class="h" style="font-size:28px;color:#fff">Aujourd'hui</div>
+  </div>
+  <div class="notch"></div><div class="sb" style="color:#fff"><span>9:41</span><span>●●● 100%</span></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;top:70px;background:var(--bg);border-radius:32px 32px 0 0;padding:10px 18px 22px;display:flex;flex-direction:column;gap:13px">
+    <div style="width:40px;height:5px;border-radius:3px;background:#C9D6D1;margin:0 auto 2px"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="h" style="font-size:24px">Ajouter</span><span class="ic" style="width:34px;height:34px;border-radius:50%;background:#E6EEEB"><i data-lucide="x" style="width:18px;height:18px"></i></span></div>
+    <div class="chips"><span class="chip on"><i data-lucide="sunrise"></i>Petit-déj</span><span class="chip"><i data-lucide="sun"></i>Déjeuner</span><span class="chip"><i data-lucide="moon"></i>Dîner</span></div>
+    <div class="seg"><span class="on">Aliments</span><span>Saisie rapide</span><span>Favoris</span></div>
+    <div class="card" style="padding:12px 14px;display:flex;align-items:center;gap:10px;border-radius:18px"><i data-lucide="search" style="width:18px;height:18px;color:var(--mut)"></i><span style="font-weight:600">flocons d'av</span><span style="width:2px;height:18px;background:var(--em2)"></span></div>
+    <div class="card" style="border-radius:22px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font:800 16px var(--body)">Flocons d'avoine</b><div class="m" style="font:600 12px var(--body)">367 kcal · 100 g</div></div><div class="ic" style="background:#FFF1E2;color:#EA7A1A;width:38px;height:38px;border-radius:12px"><i data-lucide="wheat"></i></div></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 10px">
+        <span class="ic" style="width:40px;height:40px;border-radius:12px;background:#EEF3F1"><i data-lucide="minus" style="width:18px"></i></span>
+        <span class="num" style="font-size:40px">60<span style="font-size:18px;color:var(--mut)"> g</span></span>
+        <span class="ic" style="width:40px;height:40px;border-radius:12px;background:#EEF3F1"><i data-lucide="plus" style="width:18px"></i></span>
+      </div>
+      <div class="chips" style="justify-content:center"><span class="chip">40 g</span><span class="chip on">60 g · portion</span><span class="chip">100 g</span></div>
+      <div id="nut" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px"></div>
+    </div>
+    <div class="card" style="border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:10px">
+      <div class="ic" style="background:#E3F6FF;color:#0284C7;width:36px;height:36px;border-radius:11px"><i data-lucide="milk" style="width:18px"></i></div>
+      <div style="flex:1"><b style="font:700 14px var(--body)">Lait demi-écrémé</b><div class="m" style="font:600 12px var(--body)">200 ml · 92 kcal</div></div>
+      <span style="background:#FFF4D6;color:#92400E;border-radius:999px;padding:3px 9px;font:700 11px var(--body)">corrigé</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font:600 13px var(--body)" class="m"><span>2 aliments</span><span><b class="num" style="color:var(--ink);font-size:15px">312</b> kcal · P 14,7 · L 7,4 · G 45,1</span></div>
+    <div class="btn" style="margin-top:auto">Ajouter au petit-déjeuner</div>
+  </div>
+</div></div>
+<p class="cap">Ajout · aliments avec calcul auto</p>
+</div>
+
+<!-- ============ BILAN ============ -->
+<div>
+<div class="phone"><div class="scr">
+  <div class="notch"></div><div class="sb"><span>9:41</span><span>●●● 100%</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:end"><div class="h" style="font-size:28px">Bilan</div><span class="m" style="font:600 13px var(--body)">30 nov. – 6 déc.</span></div>
+  <div class="seg"><span class="on">Semaine</span><span>Mois</span></div>
+  <div style="border-radius:26px;padding:18px;color:#fff;background:linear-gradient(135deg,#10B981 0%,#0D9488 60%,#0F766E 100%);box-shadow:0 16px 30px -14px rgba(13,148,136,.7);position:relative;overflow:hidden">
+    <div style="position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.12)"></div>
+    <div style="font:700 13px var(--body);opacity:.85">Jours dans l'objectif</div>
+    <div style="display:flex;align-items:end;gap:10px;margin-top:4px"><span class="num" style="font-size:52px;line-height:1">5</span><span class="num" style="font-size:24px;opacity:.75;padding-bottom:4px">/ 7</span>
+      <span style="margin-left:auto;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.2);padding:7px 11px;border-radius:999px;font:700 13px var(--body)"><i data-lucide="flame" style="width:16px;height:16px"></i>Série 3 j</span></div>
+    <div style="display:flex;gap:6px;margin-top:14px" id="dots"></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between"><b style="font:800 15px var(--body)">Calories</b><span class="m" style="font:600 12px var(--body)">moy. <b class="num" style="color:var(--ink)">1 615</b> kcal</span></div>
+    <div id="bars" style="position:relative;height:150px;display:flex;align-items:end;gap:10px;margin-top:12px"></div>
+  </div>
+  <div class="card" id="avg"></div>
+  <div class="tabs"><div class="tab"><i data-lucide="house"></i>Jour</div><div class="tab"><i data-lucide="calendar-range"></i>Historique</div><div class="fab"><i data-lucide="plus"></i></div><div class="tab on"><i data-lucide="chart-no-axes-column"></i>Bilan</div><div class="tab"><i data-lucide="settings-2"></i>Réglages</div></div>
+</div></div>
+<p class="cap">Bilan · semaine</p>
+</div>
+
+<!-- ============ HISTORIQUE ============ -->
+<div>
+<div class="phone"><div class="scr">
+  <div class="notch"></div><div class="sb"><span>9:41</span><span>●●● 100%</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><div class="h" style="font-size:28px">Historique</div>
+    <div style="display:flex;gap:8px"><span class="ic" style="width:36px;height:36px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--line)"><i data-lucide="chevron-left" style="width:18px"></i></span><span class="ic" style="width:36px;height:36px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--line)"><i data-lucide="chevron-right" style="width:18px"></i></span></div></div>
+  <div class="card">
+    <div class="h" style="font-size:18px;margin-bottom:10px">Décembre 2026</div>
+    <div id="cal" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center"></div>
+    <div style="display:flex;gap:12px;justify-content:center;margin-top:14px;font:600 11.5px var(--body)" class="m">
+      <span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#10B981"></i> Objectif tenu</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#F59E0B"></i> Proche</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#FF3D6E"></i> Écart</span>
+    </div>
+  </div>
+  <div class="tiles">
+    <div class="tile"><div class="lab">Taux</div><div class="num v">71<small> %</small></div></div>
+    <div class="tile"><div class="lab">Moy. kcal</div><div class="num v">1 632</div></div>
+    <div class="tile"><div class="lab">Meilleure série</div><div class="num v">4<small> j</small></div></div>
+  </div>
+  <div class="tabs"><div class="tab"><i data-lucide="house"></i>Jour</div><div class="tab on"><i data-lucide="calendar-range"></i>Historique</div><div class="fab"><i data-lucide="plus"></i></div><div class="tab"><i data-lucide="chart-no-axes-column"></i>Bilan</div><div class="tab"><i data-lucide="settings-2"></i>Réglages</div></div>
+</div></div>
+<p class="cap">Historique · mois</p>
+</div>
+
+<!-- ============ AUJOURD'HUI DARK ============ -->
+<div class="dark">
+<div class="phone"><div class="scr">
+  <div class="notch"></div><div class="sb"><span>9:41</span><span>●●● 100%</span></div>
+  <div><div class="m" style="font:600 13px var(--body)">Mardi 8 décembre</div><div class="h" style="font-size:28px">Aujourd'hui</div></div>
+  <div class="week" id="week2"></div>
+  <div style="display:flex;align-items:center;gap:16px;margin:2px 0">
+    <div class="ring" data-size="176" data-dark="1" style="flex:none"></div>
+    <div><div class="m" style="font:600 12px var(--body)">Restant</div><div class="num" style="font-size:44px;line-height:1">460</div><div class="m" style="font:600 12px var(--body)">sur 1 650 kcal</div>
+    <div style="margin-top:10px;display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,.18);color:#6EE7B7;padding:5px 10px;border-radius:999px;font:700 12px var(--body)"><i data-lucide="trending-up" style="width:14px;height:14px"></i>Dans la cible</div></div>
+  </div>
+  <div class="tiles" id="tiles2"></div>
+  <div class="card" style="padding:4px 14px">
+    <div class="meal"><div class="ic" style="background:rgba(234,122,26,.16);color:#FFB36B"><i data-lucide="sunrise"></i></div><div class="t"><b>Petit-déjeuner</b><span>Flocons d'avoine, lait, banane</span></div><div class="k num">412 <small>kcal</small></div></div>
+    <div class="meal"><div class="ic" style="background:rgba(14,165,233,.16);color:#7DD3FC"><i data-lucide="sun"></i></div><div class="t"><b>Déjeuner</b><span>Poulet, riz basmati, brocolis</span></div><div class="k num">618 <small>kcal</small></div></div>
+  </div>
+  <div class="tabs"><div class="tab on"><i data-lucide="house"></i>Jour</div><div class="tab"><i data-lucide="calendar-range"></i>Historique</div><div class="fab"><i data-lucide="plus"></i></div><div class="tab"><i data-lucide="chart-no-axes-column"></i>Bilan</div><div class="tab"><i data-lucide="settings-2"></i>Réglages</div></div>
+</div></div>
+<p class="cap">Aujourd'hui · sombre automatique</p>
+</div>
+
+</div>
+
+<script>
+const M=[
+ {n:'kcal',v:1190,g:1650,c:['--k1','--k2'],dc:['#FF9A6B','#FF3D6E']},
+ {n:'Protéines',v:86,g:100,c:['--p1','--p2'],dc:['#C4B0FF','#8B5CF6'],u:'g'},
+ {n:'Lipides',v:33,g:55,c:['--l1','--l2'],dc:['#FFE08A','#F5A70B'],u:'g'},
+ {n:'Glucides',v:95,g:180,c:['--g1','--g2'],dc:['#7FE6FF','#0EA5E9'],u:'g'}];
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let gid=0;
+document.querySelectorAll('.ring').forEach(el=>{
+  const S=+el.dataset.size, dark=el.dataset.dark, w=S*0.085, gap=S*0.022;
+  let s=`<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" role="img"><title>Progression des objectifs</title><defs>`;
+  M.forEach((m,i)=>{const [a,b]=dark?m.dc:m.c.map(css);s+=`<linearGradient id="g${gid}_${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`});
+  s+='</defs>';
+  M.forEach((m,i)=>{
+    const r=S/2-w/2-i*(w+gap), C=2*Math.PI*r, p=Math.min(m.v/m.g,1), col=dark?m.dc[1]:css(m.c[1]);
+    s+=`<circle cx="${S/2}" cy="${S/2}" r="${r}" fill="none" stroke="${col}" stroke-opacity="${dark?.22:.14}" stroke-width="${w}"/>`;
+    s+=`<circle class="arc" cx="${S/2}" cy="${S/2}" r="${r}" fill="none" stroke="url(#g${gid}_${i})" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C}" transform="rotate(-90 ${S/2} ${S/2})" style="--c:${C};stroke-dashoffset:${C*(1-p)};animation:draw 1.1s cubic-bezier(.2,.8,.2,1) ${i*0.12}s backwards"/>`;
+  });
+  el.innerHTML=s+'</svg>'; gid++;
+});
+
+function tiles(id){document.getElementById(id).innerHTML=M.slice(1).map(m=>`
+ <div class="tile"><div class="lab"><i style="background:linear-gradient(135deg,var(${m.c[0]}),var(${m.c[1]}))"></i>${m.n}</div>
+ <div class="num v">${m.v}<small> / ${m.g} g</small></div>
+ <div class="bar"><span style="width:${Math.round(m.v/m.g*100)}%;background:linear-gradient(90deg,var(${m.c[0]}),var(${m.c[1]}))"></span></div></div>`).join('')}
+tiles('tiles1');tiles('tiles2');
+
+const ST={ok:'#10B981',mid:'#F59E0B',bad:'#FF3D6E',none:'#C9D6D1'};
+function week(id){const d=['L','M','M','J','V','S','D'],n=[7,8,9,10,11,12,13],s=['ok','ok',null,null,null,null,null];
+ document.getElementById(id).innerHTML=d.map((x,i)=>`<div class="day ${i==1?'sel':''}">${x}<b>${n[i]}</b><i style="background:${s[i]?ST[s[i]]:'transparent'}"></i></div>`).join('')}
+week('week1');week('week2');
+
+document.getElementById('nut').innerHTML=[['220','kcal','#FFE9E1','#C2410C'],['8,1','P','#EFE7FF','#6D28D9'],['4,2','L','#FFF4D6','#B45309'],['35,4','G','#DFF5FF','#0369A1']]
+ .map(x=>`<div style="background:${x[2]};border-radius:14px;padding:8px 4px;text-align:center"><div class="num" style="font-size:17px;color:${x[3]}">${x[0]}</div><div style="font:700 11px var(--body);color:${x[3]};opacity:.8">${x[1]}</div></div>`).join('');
+
+const wk=[['L',1610,'ok'],['M',1720,'ok'],['M',1480,'mid'],['J',1655,'ok'],['V',2050,'bad'],['S',1590,'ok'],['D',1600,'ok']];
+document.getElementById('dots').innerHTML=wk.map(x=>`<div style="flex:1;text-align:center"><div style="height:8px;border-radius:4px;background:${x[2]=='ok'?'#fff':x[2]=='mid'?'#FCD34D':'#FFB4C4'};opacity:${x[2]=='ok'?1:.95}"></div><div style="font:700 11px var(--body);margin-top:5px;opacity:.8">${x[0]}</div></div>`).join('');
+const H=120,MX=2200;
+document.getElementById('bars').innerHTML=`<div style="position:absolute;left:0;right:0;bottom:${Math.round(1650/MX*H)+20}px;border-top:2px dashed #94A3A0"></div><span style="position:absolute;right:0;bottom:${Math.round(1650/MX*H)+24}px;font:700 10.5px var(--body);color:var(--mut)">1 650</span>`+
+ wk.map(x=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:100%;height:${Math.round(x[1]/MX*H)}px;border-radius:10px 10px 6px 6px;background:${x[2]=='ok'?'linear-gradient(180deg,#34D399,#0D9488)':x[2]=='mid'?'linear-gradient(180deg,#FCD34D,#F59E0B)':'linear-gradient(180deg,#FF8A9B,#FF3D6E)'}"></div><span style="font:700 11px var(--body);color:var(--mut)">${x[0]}</span></div>`).join('');
+
+document.getElementById('avg').innerHTML=`<b style="font:800 15px var(--body)">Moyennes vs objectif</b>`+[['Protéines',94,100,'--p1','--p2'],['Lipides',58,55,'--l1','--l2'],['Glucides',171,180,'--g1','--g2']].map(x=>`
+ <div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font:600 13px var(--body)"><span>${x[0]}</span><span><b class="num" style="font-size:14px">${x[1]}</b><span class="m"> / ${x[2]} g</span></span></div>
+ <div style="position:relative;height:10px;border-radius:6px;background:#EEF3F1;margin-top:6px"><div style="width:${Math.min(x[1]/x[2]/1.25,1)*100}%;height:100%;border-radius:6px;background:linear-gradient(90deg,var(${x[3]}),var(${x[4]}))"></div><div style="position:absolute;left:80%;top:-4px;width:3px;height:18px;border-radius:2px;background:var(--ink)"></div></div></div>`).join('');
+
+const cal=document.getElementById('cal');const days=['L','M','M','J','V','S','D'];
+let h=days.map(d=>`<div style="font:700 11px var(--body);color:var(--mut);padding-bottom:4px">${d}</div>`).join('');
+const stat=['ok','ok','mid','ok','bad','ok','ok','ok'];
+h+='<div></div>';
+for(let d=1;d<=31;d++){const s=stat[d-1];const today=d===8;
+ const bg=s?({ok:'#D6F5E8',mid:'#FFEFC7',bad:'#FFDCE4'})[s]:'transparent', fg=s?({ok:'#047857',mid:'#92400E',bad:'#BE123C'})[s]:(d>8?'#A8B5B1':'var(--ink)');
+ h+=`<div style="aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font:700 14px var(--head);background:${bg};color:${fg};${today?'box-shadow:0 0 0 2px var(--ink);':''}">${d}</div>`}
+cal.innerHTML=h;
+
+document.querySelectorAll('#fonts button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#fonts button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ document.documentElement.style.setProperty('--head',b.dataset.h);document.documentElement.style.setProperty('--body',b.dataset.b);});
+lucide.createIcons();
+</script>
+</body>
+</html>
