@@ -29,3 +29,12 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
   - n'importer que le sous-ensemble `latin` des polices, ou restreindre `globPatterns` du précache PWA ;
   - définir `VITE_BASE=/<dépôt>/` avec les deux barres obliques.
 - **Accessibilité (tous les plans UI)** : la couleur des anneaux et des statuts ne doit jamais être le seul indicateur ; toujours un libellé à côté.
+- **Plan 3 (réutilisation de `Rings`)** :
+  - le libellé accessible doit utiliser les mêmes décimales que les tuiles (`formatNutrient`) ;
+  - couleurs néon et opacité de piste à 0,22 en mode sombre, via des variables CSS `--ring-*` ;
+  - transition `stroke-dashoffset` de 300 ms pour les mises à jour en direct (coupée si réduction des animations) ;
+  - aucun point visible à 0 % de progression ;
+  - option `decorative` et `className` ;
+  - `key` limitée à `NutrientKey` ;
+  - test d'unicité des identifiants de dégradé ;
+  - test vérifiant que chaque `DayStatus` a un libellé non vide.
