@@ -28,6 +28,6 @@ export function moveEmailLinkToRoute(
   const params = new URLSearchParams({ token_hash: tokenHash });
   if (type !== null) params.set('type', type);
   url.hash = `#${EMAIL_LINK_PATH}?${params}`;
-  history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  history.replaceState(history.state, '', url.href);
   return true;
 }

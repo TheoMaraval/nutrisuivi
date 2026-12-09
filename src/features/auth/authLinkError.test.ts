@@ -58,6 +58,14 @@ describe('consumeAuthLinkError', () => {
     expect(window.location.search).toBe('?code=abc');
     expect(window.location.hash).toBe('#/connexion');
   });
+  it('survit à un chemin commençant par // (une URL relative serait lue comme un autre hôte)', () => {
+    window.history.replaceState(null, '', '/');
+    const href = `${window.location.origin}//evil.example/?error=access_denied&error_code=otp_expired`;
+    expect(() => consumeAuthLinkError({ href }, window.history)).not.toThrow();
+    expect(window.location.origin).toBe('http://localhost:3000');
+    expect(window.location.pathname).toBe('//evil.example/');
+    expect(window.location.search).toBe('');
+  });
 });
 
 describe('hasAuthCode', () => {

@@ -14,6 +14,9 @@ export default defineConfig(({ command, mode }) => {
   }
   return {
     base: publicBase(process.env.VITE_BASE),
+    // Les Redirect URLs de Supabase listent exactement http://localhost:5173/ : port fixe, sinon Vite
+    // passerait en silence sur 5174 et Supabase renverrait vers la production.
+    server: { port: 5173, strictPort: true },
     plugins: [
       react(),
       tailwindcss(),

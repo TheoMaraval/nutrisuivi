@@ -31,6 +31,14 @@ describe('moveEmailLinkToRoute', () => {
     expect(window.location.search).toBe('?code=xyz');
     expect(window.location.hash).toBe('#/jour/2026-12-01');
   });
+  it('survit à un chemin commençant par // (une URL relative serait lue comme un autre hôte)', () => {
+    window.history.replaceState(null, '', '/');
+    const href = `${window.location.origin}//evil.example/?token_hash=abc&type=email`;
+    expect(() => moveEmailLinkToRoute({ href }, window.history)).not.toThrow();
+    expect(window.location.origin).toBe('http://localhost:3000');
+    expect(window.location.pathname).toBe('//evil.example/');
+    expect(window.location.hash).toBe('#/lien?token_hash=abc&type=email');
+  });
 });
 
 describe('isEmailLinkType', () => {
