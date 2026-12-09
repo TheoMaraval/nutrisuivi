@@ -9,6 +9,7 @@ import {
   queryKeys,
   useCreateFavorite,
   useDaySummaries,
+  useDeleteGoal,
   useDeleteMeal,
   useFavorites,
   useFoods,
@@ -17,11 +18,12 @@ import {
   useProfile,
   useSaveGoal,
   useSaveMeal,
+  useUpdateProfile,
 } from './queries';
 
 const repos = vi.hoisted(() => ({
-  profile: { get: vi.fn() },
-  goals: { list: vi.fn(), save: vi.fn() },
+  profile: { get: vi.fn(), update: vi.fn() },
+  goals: { list: vi.fn(), save: vi.fn(), remove: vi.fn() },
   foods: { list: vi.fn() },
   favorites: { list: vi.fn(), create: vi.fn() },
   meals: { listBetween: vi.fn(), save: vi.fn(), remove: vi.fn() },
@@ -81,6 +83,51 @@ describe('queries', () => {
       result.current.mutateAsync({ effectiveFrom: updated.effectiveFrom, values: updated.values }),
     );
     expect(client.getQueryData(queryKeys.goals)).toEqual([updated]);
+  });
+});
+
+describe('useDeleteGoal', () => {
+  it('retire l’objectif du cache puis relit les objectifs', async () => {
+    repos.goals.remove.mockResolvedValue(undefined);
+    repos.goals.list.mockResolvedValue([GOAL_A]);
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.goals, [GOAL_A, GOAL_B]);
+    const { result } = renderHook(() => useDeleteGoal(), { wrapper });
+    await act(() => result.current.mutateAsync(GOAL_B.effectiveFrom));
+    expect(repos.goals.remove).toHaveBeenCalledWith(GOAL_B.effectiveFrom);
+    expect(client.getQueryData(queryKeys.goals)).toEqual([GOAL_A]);
+    expect(client.getQueryState(queryKeys.goals)?.isInvalidated).toBe(true);
+  });
+  it('laisse le cache intact si la suppression échoue', async () => {
+    repos.goals.remove.mockRejectedValue(new Error('boom'));
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.goals, [GOAL_A, GOAL_B]);
+    const { result } = renderHook(() => useDeleteGoal(), { wrapper });
+    await act(() => result.current.mutateAsync(GOAL_B.effectiveFrom).catch(() => undefined));
+    expect(client.getQueryData(queryKeys.goals)).toEqual([GOAL_A, GOAL_B]);
+  });
+});
+
+describe('useUpdateProfile', () => {
+  const PROFILE = {
+    userId: 'u1',
+    displayName: 'Théo',
+    tolerances: { kcalPct: 10, macroPct: 15 },
+    extraNutrients: [],
+    consentedAt: '2026-12-08T10:00:00+00:00',
+  };
+  it('remplace le profil en cache par le profil enregistré', async () => {
+    const saved = { ...PROFILE, tolerances: { kcalPct: 12, macroPct: 20 } };
+    repos.profile.update.mockResolvedValue(saved);
+    repos.profile.get.mockResolvedValue(saved);
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.profile, PROFILE);
+    const { result } = renderHook(() => useUpdateProfile(), { wrapper });
+    const patch = { tolerances: { kcalPct: 12, macroPct: 20 } };
+    await act(() => result.current.mutateAsync({ userId: 'u1', patch }));
+    expect(repos.profile.update).toHaveBeenCalledWith('u1', patch);
+    expect(client.getQueryData(queryKeys.profile)).toEqual(saved);
+    expect(client.getQueryState(queryKeys.profile)?.isInvalidated).toBe(true);
   });
 });
 

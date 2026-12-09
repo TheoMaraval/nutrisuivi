@@ -3,7 +3,7 @@ import type { Nutrients } from '../domain/nutrients';
 import { isIsoDate, type IsoDate } from '../domain/period';
 import { nutrientsFromColumns, nutrientsToColumns } from './columns';
 import type { Database } from './database.types';
-import { DataError, GENERIC_ERROR, unwrap } from './errors';
+import { DataError, ensureOk, GENERIC_ERROR, unwrap } from './errors';
 import type { AppSupabaseClient } from './supabaseClient';
 
 type GoalRow = Database['public']['Tables']['goals']['Row'];
@@ -43,6 +43,14 @@ export function createGoalsRepo(client: AppSupabaseClient) {
           .single(),
       );
       return toGoal(row);
+    },
+
+    /** Supprime l'objectif de cette date d'effet (l'écran garde toujours au moins un objectif). */
+    async remove(effectiveFrom: IsoDate): Promise<void> {
+      if (!isIsoDate(effectiveFrom)) {
+        throw new RangeError(`Date d'effet invalide : « ${effectiveFrom} »`);
+      }
+      ensureOk(await client.from('goals').delete().eq('effective_from', effectiveFrom));
     },
   };
 }

@@ -10,6 +10,7 @@ import type { Meal, MealInput } from '../domain/meals';
 import type { Nutrients } from '../domain/nutrients';
 import type { IsoDate } from '../domain/period';
 import type { FavoriteInput } from './favoritesRepo';
+import type { Profile, ProfileUpdate } from './profileRepo';
 import { getRepos } from './repos';
 
 /**
@@ -99,6 +100,36 @@ export function useSaveGoal() {
         ),
       );
       return queryClient.invalidateQueries({ queryKey: queryKeys.goals });
+    },
+  });
+}
+
+export function useDeleteGoal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (effectiveFrom: IsoDate) => getRepos().goals.remove(effectiveFrom),
+    onSuccess: (_, effectiveFrom) => {
+      queryClient.setQueryData<Goal[]>(queryKeys.goals, (old = []) =>
+        old.filter((goal) => goal.effectiveFrom !== effectiveFrom),
+      );
+      return queryClient.invalidateQueries({ queryKey: queryKeys.goals });
+    },
+  });
+}
+
+export interface UpdateProfileInput {
+  userId: string;
+  patch: ProfileUpdate;
+}
+
+/** Tolérances et nutriments suivis : calendrier, bandeau et bilan se recolorent aussitôt. */
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, patch }: UpdateProfileInput) => getRepos().profile.update(userId, patch),
+    onSuccess: (saved) => {
+      queryClient.setQueryData<Profile>(queryKeys.profile, saved);
+      return queryClient.invalidateQueries({ queryKey: queryKeys.profile });
     },
   });
 }

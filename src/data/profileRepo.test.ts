@@ -49,3 +49,36 @@ describe('profileRepo.get', () => {
     await expect(createProfileRepo(client).get()).rejects.toBeInstanceOf(DataError);
   });
 });
+
+describe('profileRepo.update', () => {
+  it('enregistre tolérances et nutriments suivis de cet utilisateur', async () => {
+    const query = fakeQuery({
+      data: { ...ROW, tolerance_kcal_pct: 12, tolerance_macro_pct: 20, extra_nutrients: ['fiber'] },
+      error: null,
+    });
+    const { client, from } = fakeTableClient(query);
+    const profile = await createProfileRepo(client).update('u1', {
+      tolerances: { kcalPct: 12, macroPct: 20 },
+      extraNutrients: ['fiber'],
+    });
+    expect(from).toHaveBeenCalledWith('profiles');
+    expect(query.calls).toEqual([
+      ['update', [{ tolerance_kcal_pct: 12, tolerance_macro_pct: 20, extra_nutrients: ['fiber'] }]],
+      ['eq', ['user_id', 'u1']],
+      ['select', []],
+      ['single', []],
+    ]);
+    expect(profile.tolerances).toEqual({ kcalPct: 12, macroPct: 20 });
+    expect(profile.extraNutrients).toEqual(['fiber']);
+  });
+  it('n’envoie que les champs fournis', async () => {
+    const query = fakeQuery({ data: ROW, error: null });
+    const { client } = fakeTableClient(query);
+    await createProfileRepo(client).update('u1', { extraNutrients: [] });
+    expect(query.calls[0]).toEqual(['update', [{ extra_nutrients: [] }]]);
+  });
+  it('lève une DataError si l’enregistrement échoue', async () => {
+    const { client } = fakeTableClient(fakeQuery({ data: null, error: { message: 'boom' } }));
+    await expect(createProfileRepo(client).update('u1', {})).rejects.toBeInstanceOf(DataError);
+  });
+});

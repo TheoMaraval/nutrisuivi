@@ -101,3 +101,25 @@ describe('goalsRepo.save', () => {
     expect(from).not.toHaveBeenCalled();
   });
 });
+
+describe('goalsRepo.remove', () => {
+  it('supprime l’objectif de cette date d’effet', async () => {
+    const query = fakeQuery({ data: null, error: null });
+    const { client, from } = fakeTableClient(query);
+    await createGoalsRepo(client).remove('2026-12-08');
+    expect(from).toHaveBeenCalledWith('goals');
+    expect(query.calls).toEqual([
+      ['delete', []],
+      ['eq', ['effective_from', '2026-12-08']],
+    ]);
+  });
+  it('refuse une date invalide sans appeler la base', async () => {
+    const { client, from } = fakeTableClient(fakeQuery({ data: null, error: null }));
+    await expect(createGoalsRepo(client).remove('2026-02-30')).rejects.toBeInstanceOf(RangeError);
+    expect(from).not.toHaveBeenCalled();
+  });
+  it('lève une DataError si la suppression échoue', async () => {
+    const { client } = fakeTableClient(fakeQuery({ data: null, error: { message: 'boom' } }));
+    await expect(createGoalsRepo(client).remove('2026-12-08')).rejects.toBeInstanceOf(DataError);
+  });
+});
