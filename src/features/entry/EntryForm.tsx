@@ -15,7 +15,7 @@ import { MAX_NAME_LENGTH } from '../../domain/limits';
 import type { Meal, MealInput } from '../../domain/meals';
 import type { ExtraNutrient } from '../../domain/nutrients';
 import type { IsoDate } from '../../domain/period';
-import { DAY_SLOTS, defaultSlotForTime, type MealSlot } from '../../domain/slots';
+import { DAY_SLOTS, defaultSlotForTime, SLOT_LABELS, type MealSlot } from '../../domain/slots';
 import { Button } from '../../ui/Button';
 import { ChipGroup } from '../../ui/Chip';
 import { FormAlert } from '../../ui/FormAlert';
@@ -60,6 +60,8 @@ const SLOT_OPTIONS = DAY_SLOTS.map((slot) => ({
 export function entryTitle(request: EntryRequest): string {
   return request.mode === 'add' ? 'Ajouter' : 'Modifier le repas';
 }
+
+const QUICK_PENDING = 'Ajoute ou efface la saisie rapide en cours.';
 
 function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
@@ -109,7 +111,9 @@ export function EntryForm({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [asFavorite, setAsFavorite] = useState(false);
   const [favoriteName, setFavoriteName] = useState('');
-  const [attempted, setAttempted] = useState(false);
+  // Tentatives d'enregistrement refusées : la clé de l'alerte change, pour qu'elle soit ré-annoncée.
+  const [attempts, setAttempts] = useState(0);
+  const [quickPending, setQuickPending] = useState(false);
   const [announcement, setAnnouncement] = useState('');
 
   // Focus à rendre après le prochain rendu : boutons « Modifier » des lignes refermées, champ de recherche.
@@ -126,15 +130,15 @@ export function EntryForm({
     (element ?? document.getElementById(tabId(idPrefix, tab)))?.focus();
   });
 
-  const problem = attempted ? draftError(lines) : null;
+  const problem = attempts === 0 ? null : quickPending ? QUICK_PENDING : draftError(lines);
   const totals = draftTotals(lines);
 
-  function addLines(added: DraftLine[], open: string | null = null) {
+  function addLines(added: DraftLine[], open: string | null = null, slotNote = '') {
     setLines((current) => [...current, ...added]);
     setOpenKey(open);
     // Sans ligne ouverte (saisie rapide, favori), le focus reste dans l'onglet : on annonce l'ajout.
     if (open === null) {
-      const text = added.length > 1 ? 'Lignes ajoutées au repas.' : 'Ligne ajoutée au repas.';
+      const text = `${added.length > 1 ? 'Lignes ajoutées' : 'Ligne ajoutée'} au repas${slotNote}.`;
       // Espace insécable en alternance : un même message répété est annoncé de nouveau.
       setAnnouncement((previous) => (previous === text ? text + String.fromCharCode(160) : text));
     }
@@ -146,8 +150,18 @@ export function EntryForm({
   }
 
   function pickFavorite(favorite: Favorite) {
-    if (lines.length === 0 && favorite.defaultSlot) setSlot(favorite.defaultSlot);
-    addLines(favorite.items.map((item) => lineFromItem(newId(), item, foodsById)));
+    let slotNote = '';
+    if (lines.length === 0 && favorite.defaultSlot) {
+      setSlot(favorite.defaultSlot);
+      // Le moment change sans que le focus bouge : l'annonce le dit.
+      if (favorite.defaultSlot !== slot)
+        slotNote = `, moment : ${SLOT_LABELS[favorite.defaultSlot]}`;
+    }
+    addLines(
+      favorite.items.map((item) => lineFromItem(newId(), item, foodsById)),
+      null,
+      slotNote,
+    );
   }
 
   function updateLine(next: DraftLine) {
@@ -161,15 +175,19 @@ export function EntryForm({
 
   function removeLine(key: string) {
     const index = lines.findIndex((line) => line.key === key);
-    const neighbour = lines[index + 1] ?? lines[index - 1];
+    // Voisine fermée la plus proche (la ligne ouverte n'a pas de bouton « Modifier »).
+    const openAfter = openKey === key ? null : openKey;
+    const isClosed = (line: DraftLine) => line.key !== openAfter;
+    const neighbour =
+      lines.slice(index + 1).find(isClosed) ?? lines.slice(0, index).reverse().find(isClosed);
     pendingFocus.current = neighbour ? { line: neighbour.key } : 'search';
     setLines((current) => current.filter((line) => line.key !== key));
     if (openKey === key) setOpenKey(null);
   }
 
   function submit() {
-    if (draftError(lines)) {
-      setAttempted(true);
+    if (quickPending || draftError(lines)) {
+      setAttempts((count) => count + 1);
       return;
     }
     const items = draftToItems(lines);
@@ -188,10 +206,18 @@ export function EntryForm({
         <p className="font-head text-xl font-bold tabular-nums">{formatNumber(totals.kcal)} kcal</p>
       </div>
       <p className="-mt-2 text-right text-xs font-semibold text-mut tabular-nums">
-        P {formatNutrient('protein', totals.protein)} g · L {formatNutrient('fat', totals.fat)} g ·
-        G {formatNutrient('carbs', totals.carbs)} g
+        <span aria-hidden>P</span>
+        <span className="sr-only">Protéines</span> {formatNutrient('protein', totals.protein)} g ·{' '}
+        <span aria-hidden>L</span>
+        <span className="sr-only">Lipides</span> {formatNutrient('fat', totals.fat)} g ·{' '}
+        <span aria-hidden>G</span>
+        <span className="sr-only">Glucides</span> {formatNutrient('carbs', totals.carbs)} g
       </p>
-      {problem && <FormAlert tone="error">{problem}</FormAlert>}
+      {problem && (
+        <FormAlert key={attempts} tone="error">
+          {problem}
+        </FormAlert>
+      )}
       <Button onClick={submit}>
         {editing ? 'Enregistrer' : `Ajouter ${SLOT_STYLE[slot].target}`}
       </Button>
@@ -224,6 +250,7 @@ export function EntryForm({
           {tab === 'quick' && (
             <QuickEntryForm
               onAdd={(label, values) => addLines([quickLine(newId(), label, values)])}
+              onPendingChange={setQuickPending}
             />
           )}
           {tab === 'favorites' && <FavoritePicker onPick={pickFavorite} />}

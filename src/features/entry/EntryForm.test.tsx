@@ -224,4 +224,96 @@ describe('EntryForm', () => {
       expect(screen.getByRole('tabpanel')).toContainElement(document.activeElement as HTMLElement);
     });
   });
+
+  describe('revue de la tâche 15', () => {
+    const THREE = meal(
+      'm3',
+      'lunch',
+      [OATS_60G, quickItem('Café au lait', 180), quickItem('Thé', 5)],
+      {
+        eatenOn: YESTERDAY,
+      },
+    );
+
+    async function fillQuick() {
+      await userEvent.click(screen.getByRole('tab', { name: 'Saisie rapide' }));
+      await userEvent.type(textbox('Nom'), 'Restaurant');
+      await userEvent.type(textbox('Énergie (kcal)'), '850');
+      await userEvent.type(textbox('Protéines (g)'), '40');
+      await userEvent.type(textbox('Lipides (g)'), '35');
+      await userEvent.type(textbox('Glucides (g)'), '90');
+    }
+
+    it('refuse d’enregistrer tant qu’une saisie rapide est en cours', async () => {
+      const { onSubmit } = setup(ADD);
+      await pickOats();
+      await userEvent.click(screen.getByRole('button', { name: 'Terminé' }));
+      await userEvent.click(screen.getByRole('tab', { name: 'Saisie rapide' }));
+      await fillQuick();
+      await userEvent.click(screen.getByRole('button', { name: 'Ajouter au petit-déjeuner' }));
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Ajoute ou efface la saisie rapide en cours.',
+      );
+    });
+    it('enregistre normalement une fois la saisie rapide ajoutée', async () => {
+      const { onSubmit } = setup(ADD);
+      await pickOats();
+      await userEvent.click(screen.getByRole('button', { name: 'Terminé' }));
+      await fillQuick();
+      await userEvent.click(screen.getByRole('button', { name: 'Ajouter au repas' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Ajouter au petit-déjeuner' }));
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(onSubmit.mock.calls[0][0].meal.items).toHaveLength(2);
+    });
+    it('annonce le changement de moment dû à un favori', async () => {
+      mocks.favorites = {
+        data: [{ id: 'fav1', name: 'Bol', defaultSlot: 'dinner', items: [OATS_60G] }],
+      };
+      setup({ mode: 'add', date: TODAY, slot: 'lunch' });
+      await userEvent.click(screen.getByRole('tab', { name: 'Favoris' }));
+      await userEvent.click(screen.getByRole('button', { name: /^Ajouter Bol/ }));
+      expect(screen.getByText('Ligne ajoutée au repas, moment : Dîner.')).toBeInTheDocument();
+    });
+    it('ré-annonce l’erreur à chaque tentative refusée', async () => {
+      setup(ADD);
+      const button = screen.getByRole('button', { name: 'Ajouter au petit-déjeuner' });
+      await userEvent.click(button);
+      const first = screen.getByRole('alert');
+      await userEvent.click(button);
+      const second = screen.getByRole('alert');
+      expect(second).toHaveTextContent('Ajoute au moins un aliment ou une saisie rapide.');
+      expect(second).not.toBe(first);
+    });
+    it('envoie le focus à la ligne fermée la plus proche quand on retire une ligne fermée', async () => {
+      setup({ mode: 'edit', meal: THREE });
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Modifier Café au lait, Saisie rapide, 180 kcal' }),
+      );
+      // La voisine suivante (Thé) est fermée : retrait de la première ligne, ouverte ailleurs.
+      await userEvent.click(screen.getByRole('button', { name: 'Retirer Flocons d’avoine' }));
+      expect(
+        screen.getByRole('button', { name: 'Modifier Thé, Saisie rapide, 5 kcal' }),
+      ).toHaveFocus();
+    });
+    it('ne laisse pas le focus sur <body> si la seule voisine est la ligne ouverte', async () => {
+      setup({ mode: 'edit', meal: meal('m2', 'lunch', [OATS_60G, quickItem('Thé', 5)]) });
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Modifier Thé, Saisie rapide, 5 kcal' }),
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Retirer Flocons d’avoine' }));
+      expect(document.body).not.toHaveFocus();
+      expect(screen.getByRole('searchbox', { name: 'Rechercher un aliment' })).toHaveFocus();
+    });
+    it('énonce les noms complets des macros dans le total', () => {
+      setup({ mode: 'edit', meal: meal('m1', 'lunch', [OATS_60G], { eatenOn: YESTERDAY }) });
+      const macros = screen.getByText(
+        (_, element) =>
+          element?.tagName === 'P' &&
+          /Protéines.*8,1 g.*Lipides.*4,2 g.*Glucides.*35,4 g/.test(element.textContent ?? ''),
+      );
+      // Les lettres abrégées sont masquées aux lecteurs d’écran.
+      expect(macros.querySelectorAll('[aria-hidden]')).toHaveLength(3);
+    });
+  });
 });

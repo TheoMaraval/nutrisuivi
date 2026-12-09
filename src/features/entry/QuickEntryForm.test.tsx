@@ -92,4 +92,25 @@ describe('QuickEntryForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter au repas' }));
     expect(onAdd).toHaveBeenCalledWith('Barre', { kcal: 122, protein: 10, fat: 0, carbs: 20.5 });
   });
+  it('signale une saisie en cours, jusqu’à l’ajout ou au démontage', async () => {
+    const onPendingChange = vi.fn();
+    const { unmount } = render(
+      <QuickEntryForm onAdd={vi.fn()} onPendingChange={onPendingChange} />,
+    );
+    expect(onPendingChange).toHaveBeenLastCalledWith(false);
+    await fill({ Nom: 'Res' });
+    expect(onPendingChange).toHaveBeenLastCalledWith(true);
+    await fill({
+      'Énergie (kcal)': '100',
+      'Protéines (g)': '1',
+      'Lipides (g)': '1',
+      'Glucides (g)': '1',
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter au repas' }));
+    expect(onPendingChange).toHaveBeenLastCalledWith(false);
+    await fill({ Nom: 'Autre' });
+    expect(onPendingChange).toHaveBeenLastCalledWith(true);
+    unmount();
+    expect(onPendingChange).toHaveBeenLastCalledWith(false);
+  });
 });

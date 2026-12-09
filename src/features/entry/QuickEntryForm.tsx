@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { MAX_NAME_LENGTH } from '../../domain/limits';
 import type { Nutrients } from '../../domain/nutrients';
@@ -27,10 +28,12 @@ const RULE_ID = 'quick-entry-macros-rule';
 interface QuickEntryFormProps {
   /** Ajoute une ligne « saisie rapide » au repas en cours (rien n'est encore enregistré). */
   onAdd: (label: string, values: Nutrients) => void;
+  /** Signale une saisie non ajoutée (un champ rempli) ; faux après l'ajout et au démontage. */
+  onPendingChange?: (pending: boolean) => void;
 }
 
 /** Totaux directs (restaurant, plat préparé) : un nom et au moins une valeur. */
-export function QuickEntryForm({ onAdd }: QuickEntryFormProps) {
+export function QuickEntryForm({ onAdd, onPendingChange }: QuickEntryFormProps) {
   const {
     register,
     handleSubmit,
@@ -41,10 +44,15 @@ export function QuickEntryForm({ onAdd }: QuickEntryFormProps) {
     resolver: zodResolver(quickEntrySchema),
     defaultValues: EMPTY_QUICK_ENTRY,
   });
-  const [kcal, protein, fat, carbs] = useWatch({
+  const [label, kcal, protein, fat, carbs] = useWatch({
     control,
-    name: ['kcal', 'protein', 'fat', 'carbs'],
+    name: ['label', 'kcal', 'protein', 'fat', 'carbs'],
   });
+  const pending = [label, kcal, protein, fat, carbs].some((text) => text.trim() !== '');
+  useEffect(() => {
+    onPendingChange?.(pending);
+  }, [pending, onPendingChange]);
+  useEffect(() => () => onPendingChange?.(false), [onPendingChange]);
   const suggestion =
     kcal.trim() === ''
       ? suggestKcal({ protein: readGrams(protein), fat: readGrams(fat), carbs: readGrams(carbs) })
