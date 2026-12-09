@@ -24,9 +24,17 @@ async function fill({ consent = true } = {}) {
   await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
 }
 
-beforeEach(() => auth.signUp.mockReset().mockResolvedValue(undefined));
+beforeEach(() => auth.signUp.mockReset().mockResolvedValue('signed-in'));
 
 describe('SignupPage', () => {
+  it('annonce le compte créé en attente de confirmation comme un succès, sans formulaire', async () => {
+    auth.signUp.mockResolvedValueOnce('confirmation-required');
+    renderPage();
+    await fill();
+    expect(await screen.findByRole('status')).toHaveTextContent(/Compte créé/);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Créer mon compte' })).not.toBeInTheDocument();
+  });
   it('exige le consentement, case non précochée', async () => {
     renderPage();
     expect(screen.getByRole('checkbox')).not.toBeChecked();

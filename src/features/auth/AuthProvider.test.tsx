@@ -211,6 +211,13 @@ describe('AuthProvider', () => {
     act(() => listeners.current?.('INITIAL_SESSION', SESSION));
     expect(screen.getByText('lien:aucun')).toBeInTheDocument();
   });
+  it('oublie l’erreur de lien dès qu’une session existe : rien ne réapparaît à la déconnexion', () => {
+    // Lien rouvert dans un 2e onglet déjà connecté : l'erreur ne concerne plus personne.
+    renderProvider(createQueryClient(), undefined, 'Ce lien a expiré.');
+    act(() => listeners.current?.('INITIAL_SESSION', SESSION));
+    act(() => listeners.current?.('SIGNED_OUT', null));
+    expect(screen.getByText('lien:aucun')).toBeInTheDocument();
+  });
   it('ne signale rien sans code dans l’URL', () => {
     renderProvider();
     act(() => listeners.current?.('INITIAL_SESSION', null));

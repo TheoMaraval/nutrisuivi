@@ -70,4 +70,6 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
   - découper le bundle (~690 kB) et ajouter `.ts` à l'import de `vite.config.ts` une fois le `tsconfig` séparé ;
   - le contrôle « aucune clé secrète dans le build » doit chercher une valeur de clé (`sb_secret_` suivi de caractères), pas la simple chaîne, présente légitimement dans le code de garde ;
   - README : un lien de réinitialisation ne fonctionne que dans le navigateur qui l'a demandé.
+  - coller les modèles d'email français de `supabase/templates/` (confirmation, réinitialisation) une fois Brevo branché, avec leur sujet (1re ligne de chaque fichier) ;
+  - liens d'email résistants aux analyseurs (Microsoft Safe Links fait des GET sur les liens, constaté dans les logs d'auth) : passer aux liens `{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=…` vérifiés par `verifyOtp` après un clic dans l'app, plutôt qu'un `/verify` consommé au premier GET.
 - **Sécurité** : `RequireRecovery` est une garde d'interface, pas une frontière de sécurité ; une session de récupération est une session complète.

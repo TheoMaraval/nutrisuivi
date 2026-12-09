@@ -3,3 +3,5 @@ coverage
 package-lock.json
 docs
 .claude
+# Modèles d'email Supabase : syntaxe Go ({{ … }}) à garder sur une ligne.
+supabase/templates

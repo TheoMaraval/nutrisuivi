@@ -100,6 +100,9 @@ export function AuthProvider({
       else if (!nextSession) setRecovering(false);
       clearAuthCodeFromUrl();
       setSession(nextSession);
+      // Une session ouverte rend l'erreur de lien caduque (lien rouvert dans un onglet déjà
+      // connecté, analyseur de liens…) : sinon elle réapparaîtrait à la déconnexion.
+      if (nextSession) setLinkError(null);
       if (event === 'INITIAL_SESSION' && !nextSession && hadAuthCode) {
         // Code PKCE présent mais aucune session : l'échange a échoué (lien ouvert dans un autre
         // navigateur, flux expiré…). auth-js ne le signale que par un log de débogage.

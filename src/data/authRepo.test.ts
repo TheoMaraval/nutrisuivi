@@ -64,12 +64,19 @@ describe('authRepo', () => {
     await repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: 'a'.repeat(80) });
     expect(auth.signUp).toHaveBeenCalledTimes(1);
   });
-  it('signale une inscription sans session (confirmation d’email active)', async () => {
+  it('indique une inscription en attente de confirmation par email (pas une erreur)', async () => {
     const { auth, repo } = setup();
     auth.signUp.mockResolvedValueOnce({ data: { user: {}, session: null }, error: null });
     await expect(
       repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }),
-    ).rejects.toThrow(/confirmation par email/);
+    ).resolves.toBe('confirmation-required');
+  });
+  it('indique une inscription connectée quand la session est ouverte', async () => {
+    const { auth, repo } = setup();
+    auth.signUp.mockResolvedValueOnce({ data: { user: {}, session: {} }, error: null });
+    await expect(
+      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }),
+    ).resolves.toBe('signed-in');
   });
   it('se déconnecte', async () => {
     const { auth, repo } = setup();

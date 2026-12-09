@@ -13,8 +13,8 @@ export interface SignUpInput extends Credentials {
 
 export type AuthListener = (event: AuthChangeEvent, session: Session | null) => void;
 
-const NO_SESSION_AFTER_SIGNUP =
-  'Ton compte est créé, mais la confirmation par email est active : ouvre le lien reçu, puis connecte-toi.';
+/** `confirmation-required` : compte créé, mais Supabase attend le clic sur le lien de l'email. */
+export type SignUpResult = 'signed-in' | 'confirmation-required';
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -43,7 +43,7 @@ export function createAuthRepo(client: AppSupabaseClient) {
     },
 
     /** Le consentement est exigé par le trigger `handle_new_user` : l'interface l'a déjà recueilli. */
-    async signUp({ email, password, displayName }: SignUpInput): Promise<void> {
+    async signUp({ email, password, displayName }: SignUpInput): Promise<SignUpResult> {
       const name = displayName.trim();
       if (name.length > MAX_DISPLAY_NAME) {
         throw new DataError(`Le prénom ne doit pas dépasser ${MAX_DISPLAY_NAME} caractères.`);
@@ -54,7 +54,7 @@ export function createAuthRepo(client: AppSupabaseClient) {
         options: { data: { consent: true, display_name: name } },
       });
       if (error) fail(error, { signUp: true });
-      if (!data.session) throw new DataError(NO_SESSION_AFTER_SIGNUP);
+      return data.session ? 'signed-in' : 'confirmation-required';
     },
 
     async signOut(): Promise<void> {
