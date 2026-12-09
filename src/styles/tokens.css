@@ -34,6 +34,15 @@
   --ring-extra-from: #9fb3ad;
   --ring-extra-to: #5b6b66;
   --ring-track-opacity: 0.14;
+  /* Pastilles des moments de la journée (icône toujours accompagnée du nom du moment). */
+  --slot-breakfast-bg: #ffefc7;
+  --slot-breakfast-ink: #92400e;
+  --slot-lunch-bg: #dff4fd;
+  --slot-lunch-ink: #0369a1;
+  --slot-snack-bg: #ffe7da;
+  --slot-snack-ink: #c2410c;
+  --slot-dinner-bg: #ede5ff;
+  --slot-dinner-ink: #6d28d9;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -68,6 +77,14 @@
     --ring-extra-from: #9fb3c8;
     --ring-extra-to: #64748b;
     --ring-track-opacity: 0.22;
+    --slot-breakfast-bg: rgb(245 158 11 / 0.2);
+    --slot-breakfast-ink: #fcd34d;
+    --slot-lunch-bg: rgb(14 165 233 / 0.2);
+    --slot-lunch-ink: #7dd3fc;
+    --slot-snack-bg: rgb(255 138 91 / 0.2);
+    --slot-snack-ink: #fdba74;
+    --slot-dinner-bg: rgb(139 92 246 / 0.2);
+    --slot-dinner-ink: #c4b5fd;
   }
 }
 
@@ -119,6 +136,14 @@
   --color-status-bad-ink: var(--status-bad-ink);
   --color-status-none-bg: var(--status-none-bg);
   --color-status-none-ink: var(--status-none-ink);
+  --color-slot-breakfast-bg: var(--slot-breakfast-bg);
+  --color-slot-breakfast-ink: var(--slot-breakfast-ink);
+  --color-slot-lunch-bg: var(--slot-lunch-bg);
+  --color-slot-lunch-ink: var(--slot-lunch-ink);
+  --color-slot-snack-bg: var(--slot-snack-bg);
+  --color-slot-snack-ink: var(--slot-snack-ink);
+  --color-slot-dinner-bg: var(--slot-dinner-bg);
+  --color-slot-dinner-ink: var(--slot-dinner-ink);
 }
 
 html,

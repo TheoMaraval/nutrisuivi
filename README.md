@@ -6,16 +6,16 @@ Application web mobile (PWA, en français) pour suivre ses apports nutritionnels
 
 Le projet est découpé en **6 plans** (détail dans la [feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md)) :
 
-| #   | Plan                         | État                                    |
-| --- | ---------------------------- | --------------------------------------- |
-| 1   | Fondations et logique métier | ✅ fait (tag `plan-1-fondations`)       |
-| 2   | Supabase et comptes          | ✅ fait (tag `plan-2-supabase-comptes`) |
-| 3   | Saisie et écran du jour      | ✅ fait (tag `plan-3-saisie-jour`)      |
-| 4   | Historique et bilan          | ✅ fait (tag `plan-4-historique-bilan`) |
-| 5   | Réglages et RGPD             | après le plan 6                         |
-| 6   | PWA, CI/CD et mise en ligne  | ⏭️ prochain : plan à écrire             |
+| #   | Plan                         | État                                     |
+| --- | ---------------------------- | ---------------------------------------- |
+| 1   | Fondations et logique métier | ✅ fait (tag `plan-1-fondations`)        |
+| 2   | Supabase et comptes          | ✅ fait (tag `plan-2-supabase-comptes`)  |
+| 3   | Saisie et écran du jour      | ✅ fait (tag `plan-3-saisie-jour`)       |
+| 4   | Historique et bilan          | ✅ fait (tag `plan-4-historique-bilan`)  |
+| 5   | Réglages et RGPD             | ⏭️ prochain : plan à écrire              |
+| 6   | PWA, CI/CD et mise en ligne  | ✅ fait (tag `plan-6-pwa-mise-en-ligne`) |
 
-Aujourd'hui, on peut s'inscrire (email confirmé via Brevo), se connecter, fixer ses objectifs, réinitialiser son mot de passe, **saisir ses repas** (aliments, saisie rapide, favoris), les modifier ou les supprimer, suivre sa journée et sa semaine sur l'écran Jour, **parcourir son historique** (calendrier mensuel coloré par statut) et **lire son bilan** de la semaine ou du mois (score, série, calories, moyennes, répartition P/L/G). La mise en ligne (plan 6) passe avant les réglages complets et l'export des données (plan 5).
+Aujourd'hui, on peut s'inscrire (email confirmé via Brevo), se connecter, fixer ses objectifs, réinitialiser son mot de passe, **saisir ses repas** (aliments, saisie rapide, favoris), les modifier ou les supprimer, suivre sa journée et sa semaine sur l'écran Jour, **parcourir son historique** (calendrier mensuel coloré par statut) et **lire son bilan** de la semaine ou du mois (score, série, calories, moyennes, répartition P/L/G). L'app est en ligne sur https://theomaraval.github.io/nutrisuivi/, installable sur iPhone (voir « Mise en ligne »). Les réglages complets et l'export des données arrivent au plan 5.
 
 ## Reprendre sur une autre machine
 
@@ -52,7 +52,7 @@ Le build refuse de démarrer si une clé secrète est placée dans une variable 
 npm run dev
 ```
 
-L'app s'ouvre sur http://localhost:5173. Utilise ce port : c'est celui autorisé pour les redirections des emails dans Supabase.
+L'app s'ouvre sur http://localhost:5173. Le port est fixe : c'est le seul autorisé pour les redirections des emails dans Supabase, et la commande échoue s'il est déjà pris.
 
 ### Commandes
 
@@ -64,9 +64,12 @@ L'app s'ouvre sur http://localhost:5173. Utilise ce port : c'est celui autorisé
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript strict                                                                                                          |
 | `npx prettier --check .`             | format (fins de ligne LF)                                                                                                           |
 | `npm run build`                      | build de production                                                                                                                 |
+| `npm run check:secrets`              | cherche une clé secrète Supabase dans `dist/` (lancé aussi par la CI)                                                               |
+| `npm run lint:workflows`             | valide les workflows GitHub Actions                                                                                                 |
+| `npm run icons`                      | régénère les icônes de `public/` depuis `public/icon.svg`                                                                           |
 | `npm run verify:rls`                 | prouve sur le vrai projet Supabase qu'un utilisateur ne voit jamais les données d'un autre (crée puis supprime des comptes de test) |
 
-Avant chaque commit : tests, lint, typecheck, Prettier et build au vert.
+Avant chaque commit : tests, lint, typecheck, Prettier, build et `check:secrets` au vert.
 
 ## Supabase
 
@@ -86,15 +89,73 @@ Après un changement de schéma, régénère `src/data/database.types.ts` (conne
 ### Réglages du tableau de bord (déjà faits)
 
 - **Authentication › Sign In / Providers › Email** : **Confirm email** activé, longueur minimale du mot de passe 8.
-- **Authentication › URL Configuration** : Site URL `http://localhost:5173`, Redirect URLs `http://localhost:5173/**`. L'URL GitHub Pages sera ajoutée au plan 6.
+- **Authentication › URL Configuration** : Site URL `https://theomaraval.github.io/nutrisuivi/`, Redirect URLs `https://theomaraval.github.io/nutrisuivi/` et `http://localhost:5173/` (voir « Mise en ligne »). Ces valeurs sont à poser après la première publication.
 - **Authentication › Emails › SMTP Settings** : Brevo. Pas à pas et pièges : [`docs/guides/brevo-smtp.md`](docs/guides/brevo-smtp.md).
 - **Authentication › Emails › Templates** : « Confirm signup » et « Reset password » avec les modèles français de [`supabase/templates/`](supabase/templates/) (le sujet est en commentaire sur la 1re ligne de chaque fichier).
 
 ### Bon à savoir sur les emails
 
-- Un lien d'email ne sert qu'**une fois**, et seulement **dans le navigateur** où l'inscription ou la demande a été faite.
-- Les messageries d'entreprise (Microsoft Safe Links) peuvent ouvrir le lien avant toi et le consommer : un correctif est prévu au plan 6.
+- Un lien d'email ne sert qu'**une fois** et expire au bout d'une heure. Il s'ouvre sur **n'importe quel appareil** : l'app affiche « Confirmer mon adresse » ou « Choisir un nouveau mot de passe » et ne valide le lien qu'au clic. Les analyseurs de liens des messageries (Microsoft Safe Links) ne peuvent donc plus le consommer.
+- Les emails envoyés avant le changement de modèles (plan 6) gardent l'ancien lien : un seul usage, dans le navigateur où la demande a été faite.
 - Avec une adresse Gmail comme expéditeur, Brevo envoie depuis `…@brevosend.com` ; un nom de domaine personnel améliorera la délivrabilité.
+
+## Mise en ligne (GitHub Pages)
+
+L'app est publiée sur **https://theomaraval.github.io/nutrisuivi/** par le workflow [`ci.yml`](.github/workflows/ci.yml). À chaque push, il vérifie : lint, types, tests et couverture, Prettier, workflows, build, absence de clé secrète dans `dist/` (le job a 25 minutes, la suite de tests est longue). Sur `main` seulement, il publie ensuite `dist/` sur GitHub Pages.
+
+### Réglages à faire une fois
+
+À faire **avant le premier push** : sans les deux variables et sans la source Pages, le build de la CI échoue avec un message qui renvoie aux variables GitHub.
+
+1. **Variables GitHub** : Settings › Secrets and variables › Actions › onglet **Variables** › **New repository variable**, deux fois :
+   - `VITE_SUPABASE_URL` : l'URL du projet (`https://<ref>.supabase.co`, sans chemin) ;
+   - `VITE_SUPABASE_PUBLISHABLE_KEY` : la clé `sb_publishable_…`.
+
+   Ce sont des _variables_, pas des secrets : elles finissent dans le site public, par conception. La clé `sb_secret_…` ne va jamais dans GitHub.
+
+2. **Pages** : Settings › Pages › Build and deployment › Source : **GitHub Actions** (pas « Deploy from a branch »).
+
+À faire **après la première publication** :
+
+3. **Supabase › Authentication › URL Configuration** :
+   - Site URL : `https://theomaraval.github.io/nutrisuivi/` (avec la barre oblique finale) ;
+   - Redirect URLs : exactement `https://theomaraval.github.io/nutrisuivi/` et `http://localhost:5173/` (c'est pourquoi `npm run dev` exige le port 5173 et échoue s'il est occupé).
+
+   Un lien d'email ramène à l'adresse de l'app d'où il a été demandé (en ligne ou en local), si elle figure dans cette liste ; sinon à la Site URL.
+
+4. **Supabase › Authentication › Emails › Templates** : coller `supabase/templates/confirmation.html` (« Confirm signup ») et `supabase/templates/recovery.html` (« Reset password »). Ces modèles utilisent `{{ .RedirectTo }}?token_hash=…` et mènent à l'écran `#/lien`, qui n'existe que dans la nouvelle version : à faire **après** la première publication. Tant que tu ne les as pas collés, les anciens liens continuent de marcher.
+5. **Supabase › Authentication › Rate Limits** : laisser 30 emails par heure (valeur par défaut avec un SMTP personnalisé). **Brevo** est déjà branché ([guide](docs/guides/brevo-smtp.md)) ; offre gratuite : 300 emails par jour.
+
+### Publier
+
+Pousser une branche : onglet **Actions** › « CI », le job « Vérifier et construire » doit être vert (sans publication). Pousser `main` : « Vérifier et construire » puis « Publier sur GitHub Pages » passent au vert ; l'adresse du site s'affiche dans le second.
+
+Pour essayer le build de production en local, service worker compris (il n'est pas actif avec `npm run dev`), dans PowerShell :
+
+```powershell
+$env:VITE_BASE = '/nutrisuivi/'; npm run build; Remove-Item Env:VITE_BASE
+```
+
+```powershell
+npx vite preview
+```
+
+puis http://localhost:4173/nutrisuivi/. Dans Git Bash, `VITE_BASE=/nutrisuivi/ …` est réécrit en chemin Windows : utilise PowerShell, ou préfixe la commande par `MSYS_NO_PATHCONV=1`.
+
+### Installer l'app
+
+- **iPhone** : Safari › https://theomaraval.github.io/nutrisuivi/ › Partager › **Sur l'écran d'accueil**. L'app installée a son propre stockage : il faut s'y connecter une fois. Les liens d'email s'ouvrent dans Safari, ce qui fonctionne (un clic les valide dans n'importe quel navigateur).
+- **Ordinateur** (Chrome, Edge) : icône d'installation dans la barre d'adresse.
+- L'icône est ton logo (`public/icon.svg`) ; `npm run icons` régénère les PNG à partir de lui.
+- Après une publication, l'app affiche « Nouvelle version disponible » : « Mettre à jour » charge la nouvelle version, « Plus tard » garde l'actuelle.
+- Hors ligne, l'app s'ouvre (interface en cache), affiche le bandeau « Hors ligne : consultation seule, saisie indisponible » et montre ce qui a déjà été chargé pendant la session. Rien n'est enregistré hors ligne.
+
+### Anti-pause Supabase
+
+Un projet Supabase Free se met en pause après 7 jours sans activité. Le workflow « Anti-pause Supabase » ([`anti-pause.yml`](.github/workflows/anti-pause.yml)) appelle `rpc/ping` le lundi et le jeudi, avec les mêmes variables. Pour le tester : Actions › Anti-pause Supabase › **Run workflow** ; le journal se termine par `1`.
+
+- GitHub désactive un workflow planifié après 60 jours sans activité sur le dépôt : Actions › Anti-pause Supabase › **Enable workflow**.
+- Un projet en pause se relance depuis le tableau de bord Supabase (**Restore project**), sans perte de données.
 
 ## Organisation du code
 
@@ -106,7 +167,8 @@ src/
   app/       routes (HashRouter), gardes, coquille (barre d'onglets, bouton +)
   ui/        composants partagés (Button, TextField, Rings…) et format
   styles/    tokens du design system (Tailwind v4, clair et sombre)
-scripts/verify-rls.ts   contrôle d'isolation sur le vrai projet
+scripts/                verify-rls.ts (isolation sur le vrai projet), check-secrets.ts (clé secrète dans dist/), helpers de build
+.github/workflows/      CI, publication sur GitHub Pages, anti-pause
 supabase/               migrations SQL et modèles d'email
 docs/                   spec, plans, maquettes, guides
 ```
@@ -117,7 +179,7 @@ Stack : React 19, TypeScript strict, Vite, Tailwind v4, TanStack Query, react-ro
 
 - [Spec de conception](docs/superpowers/specs/2026-12-08-nutrisuivi-design.md) : la référence fonctionnelle et technique.
 - [Feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md) : les 6 plans et les points reportés à traiter dans chacun.
-- Plans détaillés exécutés : [plan 1](docs/superpowers/plans/2026-12-08-plan-1-fondations-domaine.md), [plan 2](docs/superpowers/plans/2026-12-08-plan-2-supabase-comptes.md), [plan 3](docs/superpowers/plans/2026-12-09-plan-3-saisie-jour.md), [plan 4](docs/superpowers/plans/2026-12-09-plan-4-historique-bilan.md).
+- Plans détaillés exécutés : [plan 1](docs/superpowers/plans/2026-12-08-plan-1-fondations-domaine.md), [plan 2](docs/superpowers/plans/2026-12-08-plan-2-supabase-comptes.md), [plan 3](docs/superpowers/plans/2026-12-09-plan-3-saisie-jour.md), [plan 4](docs/superpowers/plans/2026-12-09-plan-4-historique-bilan.md), [plan 6](docs/superpowers/plans/2026-12-09-plan-6-pwa-mise-en-ligne.md).
 - [Maquettes](docs/design/maquettes.html) : à ouvrir dans un navigateur.
 - [Guide Brevo](docs/guides/brevo-smtp.md).
 - [`CLAUDE.md`](CLAUDE.md) : consignes pour reprendre le travail avec Claude Code.
@@ -126,4 +188,4 @@ Stack : React 19, TypeScript strict, Vite, Tailwind v4, TanStack Query, react-ro
 
 1. Ouvre le dossier du projet dans Claude Code : `CLAUDE.md` est lu automatiquement.
 2. Installe les plugins **Superpowers** et **UI UX Pro Max**, et connecte le connecteur **Supabase** avec ton compte **personnel**.
-3. Demande : « Écris le plan 6 ». Claude suit le cycle Superpowers : plan détaillé à partir du code réel, exécution par sous-agents avec revues, test réel par toi, puis tag et fusion dans `main`.
+3. Demande : « Écris le plan 5 ». Claude suit le cycle Superpowers : plan détaillé à partir du code réel, exécution par sous-agents avec revues, test réel par toi, puis tag et fusion dans `main`. Avant cela, termine la mise en ligne du plan 6 (section « Mise en ligne »).

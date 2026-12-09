@@ -3,7 +3,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
-  type QueryKey,
+  type Query,
 } from '@tanstack/react-query';
 import type { Goal } from '../domain/goals';
 import type { Meal, MealInput } from '../domain/meals';
@@ -33,7 +33,10 @@ export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
       queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
-      mutations: { retry: 0 },
+      // Valable pour toute mutation (repas, objectifs, favoris) : hors ligne, elle échoue tout de
+      // suite (cache restauré, toast) au lieu de se mettre en pause ; une saisie en attente serait
+      // perdue à la fermeture de l'app (spec §9).
+      mutations: { retry: 0, networkMode: 'always' },
     },
   });
 }
@@ -113,10 +116,12 @@ export interface MutationFeedback {
 const MEAL_MUTATION = { mutationKey: queryKeys.meals, scope: { id: 'meals' } };
 
 /**
- * Par période en cache : version du repas avant la mutation (`undefined` : il n'y était pas) et
- * présence du repas juste après la mise à jour optimiste.
+ * Par période en cache : la requête (`Query`) modifiée, la version du repas avant la mutation
+ * (`undefined` : il n'y était pas) et sa présence juste après la mise à jour optimiste.
  */
-type MealRollback = Array<[key: QueryKey, previous: Meal | undefined, presentAfter: boolean]>;
+type MealRollback = Array<
+  [query: Query<Meal[]>, previous: Meal | undefined, presentAfter: boolean]
+>;
 
 /** Applique `update` à chaque période de repas en cache ; note de quoi annuler pour le repas `id`. */
 function patchCachedMeals(
@@ -124,17 +129,21 @@ function patchCachedMeals(
   id: string,
   update: (meals: Meal[], from: IsoDate, to: IsoDate) => Meal[],
 ): MealRollback {
+  const cache = queryClient.getQueryCache();
   const rollback: MealRollback = [];
   for (const [key, meals] of queryClient.getQueriesData<Meal[]>({ queryKey: queryKeys.meals })) {
     const [, from, to] = key;
     if (!meals || typeof from !== 'string' || typeof to !== 'string') continue;
     const updated = update(meals, from, to);
-    rollback.push([
-      key,
-      meals.find((meal) => meal.id === id),
-      updated.some((meal) => meal.id === id),
-    ]);
     queryClient.setQueryData<Meal[]>(key, updated);
+    const query = cache.find<Meal[]>({ queryKey: key, exact: true });
+    if (query) {
+      rollback.push([
+        query,
+        meals.find((meal) => meal.id === id),
+        updated.some((meal) => meal.id === id),
+      ]);
+    }
   }
   return rollback;
 }
@@ -142,11 +151,14 @@ function patchCachedMeals(
 /**
  * Annule la mutation du seul repas `id` dans le cache actuel, sans toucher aux mises à jour
  * optimistes des autres mutations. Si une mutation suivante a déjà ajouté ou retiré ce repas
- * dans une période, cette période est laissée telle quelle.
+ * dans une période, cette période est laissée telle quelle. Si le cache a été vidé entre-temps
+ * (changement de compte), la période appartient peut-être à un autre compte : on n'y touche pas.
  */
 function restoreMeal(queryClient: QueryClient, id: string, rollback: MealRollback): void {
-  for (const [key, previous, presentAfter] of rollback) {
-    queryClient.setQueryData<Meal[]>(key, (meals) => {
+  const cache = queryClient.getQueryCache();
+  for (const [query, previous, presentAfter] of rollback) {
+    if (cache.get(query.queryHash) !== query) continue;
+    queryClient.setQueryData<Meal[]>(query.queryKey, (meals) => {
       if (!meals) return meals;
       const present = meals.some((meal) => meal.id === id);
       if (present !== presentAfter) return meals;

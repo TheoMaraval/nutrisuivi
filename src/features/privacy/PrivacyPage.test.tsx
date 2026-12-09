@@ -40,6 +40,9 @@ describe('PrivacyPage', () => {
     const where = screen.getByRole('heading', { name: 'Où' }).parentElement!;
     expect(where).toHaveTextContent(/Supabase/);
     expect(where).toHaveTextContent(/Union européenne/);
+    expect(where).toHaveTextContent(/GitHub Pages/);
+    expect(where).toHaveTextContent(/adresse IP/);
+    expect(where).toHaveTextContent(/Brevo/);
     const retention = screen.getByRole('heading', { name: 'Combien de temps' }).parentElement!;
     expect(retention).toHaveTextContent(/suppression de ton compte/);
   });

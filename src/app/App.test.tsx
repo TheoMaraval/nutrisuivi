@@ -72,6 +72,15 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('App', () => {
+  it('un lien d’email s’ouvre sans session et attend un clic', async () => {
+    window.location.hash = '#/lien?token_hash=abc&type=email';
+    render(<App />);
+    expect(
+      await screen.findByRole('heading', { name: 'Confirme ton adresse' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirmer mon adresse' })).toBeInTheDocument();
+  });
+
   it('sans session, affiche la connexion', async () => {
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();

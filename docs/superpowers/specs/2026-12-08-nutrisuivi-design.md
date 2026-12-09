@@ -82,7 +82,7 @@ Supabase (Free, région UE)
 | Icônes | `lucide-react` |
 | Dates | `date-fns` + locale `fr` |
 | Polices | Bricolage Grotesque (titres, chiffres) et Manrope (texte), auto-hébergées via `@fontsource-variable/*` (aucun appel à Google Fonts) |
-| PWA | `vite-plugin-pwa` (manifest, service worker, cache de l'interface) |
+| PWA | `vite-plugin-pwa` 2 (`generateSW` : manifest, précache de l'interface sans réponse Supabase, mise à jour proposée) |
 | Tests | Vitest + Testing Library (+ jsdom) |
 | Qualité | ESLint + Prettier + `tsc --noEmit` |
 | CI/CD | GitHub Actions → GitHub Pages |
@@ -251,7 +251,7 @@ Les données nutritionnelles d'une personne identifiée sont traitées comme des
 
 - **Authentification** : Supabase Auth, email et mot de passe (8 caractères minimum), flow PKCE.
 - **Inscription ouverte, confirmation d'email activée** : l'adresse doit être confirmée avant la première connexion. Les emails (confirmation, réinitialisation) partent par un SMTP personnalisé (Brevo, offre gratuite) avec des modèles en français (`supabase/templates/`).
-- **Protection contre les robots** : limites de débit de Supabase Auth ; CAPTCHA invisible (Cloudflare Turnstile) avant la mise en ligne publique.
+- **Protection contre les robots** : limites de débit de Supabase Auth ; CAPTCHA invisible (Cloudflare Turnstile) avant toute diffusion publique du lien (reporté au-delà du plan 6, décision 16).
 - **RLS** sur toutes les tables applicatives. `food_catalog` est lisible par les utilisateurs authentifiés uniquement.
 - **Consentement** :
   - case non précochée à l'inscription, horodatée dans `profiles.consented_at` ;
@@ -278,7 +278,9 @@ Les données nutritionnelles d'une personne identifiée sont traitées comme des
 - **Hors ligne** :
   - un bandeau « Hors ligne : consultation seule, saisie indisponible » s'affiche ;
   - les boutons d'ajout restent visibles mais expliquent pourquoi ils ne fonctionnent pas ;
-  - TanStack Query affiche les dernières données en cache.
+  - TanStack Query affiche les dernières données en cache ;
+  - les mutations échouent tout de suite hors ligne (cache restauré, toast), elles ne se mettent jamais en attente ;
+  - le bouton « + », « Ajouter un repas » et la suppression affichent « Hors ligne : la saisie reviendra avec le réseau. »
 - **Session expirée ou invalide** : redirection vers la connexion, puis retour à l'écran d'origine.
 - **Erreurs inattendues** : un error boundary par écran propose un bouton « Recharger ». Le détail technique va dans `console.error`, jamais dans l'interface.
 
@@ -302,7 +304,7 @@ Les données nutritionnelles d'une personne identifiée sont traitées comme des
 - **Isolation des données** : `scripts/verify-rls.ts`, lancé à la demande (`npm run verify:rls`) contre le projet Supabase :
   - crée deux utilisateurs de test et vérifie que A ne peut ni lire, ni modifier, ni supprimer les données de B, sur chaque table ;
   - nettoie ensuite.
-- **CI** : `lint` → `typecheck` → `test` → `build` à chaque push et pull request. Le déploiement ne se fait que sur `main`, si tout passe.
+- **CI** : lint → typecheck → tests et couverture → Prettier → validation des workflows → build → recherche de clés secrètes, à chaque push et pull request. Le déploiement ne se fait que sur `main`, si tout passe.
 
 ## 11. Déploiement et exploitation
 
@@ -318,6 +320,7 @@ Les données nutritionnelles d'une personne identifiée sont traitées comme des
 - **Mot de passe oublié** : `resetPasswordForEmail` redirige vers l'URL racine de l'app. Au démarrage, l'app échange le `code` PKCE et, sur l'événement `PASSWORD_RECOVERY`, ouvre l'écran « Nouveau mot de passe ».
 - **SMTP** : Brevo (offre gratuite), configuré dans Supabase → Authentication → SMTP. Le guide pas à pas est dans `docs/guides/brevo-smtp.md`.
 - **Anti-pause** : un workflow GitHub Actions planifié (lundi et jeudi) appelle `rpc/ping` avec la clé publishable. Ce workflow peut être désactivé par GitHub après 60 jours sans commit ; un projet en pause se réactive depuis le tableau de bord Supabase sans perte de données.
+- **Plan 6** : `base` lu du nom du dépôt dans le workflow ; liens d'email `{{ .RedirectTo }}?token_hash=…` validés au clic sur `#/lien` ; anti-pause le lundi et le jeudi à 6 h 17 UTC.
 - **README** : prérequis, création du projet Supabase, application des migrations, configuration SMTP, variables GitHub, développement local, déploiement. Le README de développement existe depuis le plan 2 ; le déploiement s'y ajoute au plan 6.
 
 ## 12. Aliments de départ (`food_catalog`)

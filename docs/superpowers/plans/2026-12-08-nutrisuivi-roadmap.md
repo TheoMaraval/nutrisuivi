@@ -2,7 +2,7 @@
 
 Spec de référence : [`docs/superpowers/specs/2026-12-08-nutrisuivi-design.md`](../specs/2026-12-08-nutrisuivi-design.md)
 
-**État au 2026-12-09 : plans 1 à 3 terminés** (tags `plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`) ; **plan 4 terminé et revu**, en attente du test réel du propriétaire avant son tag `plan-4-historique-bilan`. **Décision du propriétaire (2026-12-09) : le plan 6 passe avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis ; Réglages et RGPD suivent. **Prochaine étape : écrire le plan 6.**
+**État au 2026-12-09 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Prochaine étape : réglages Supabase d'après publication, test réel en ligne, puis écrire le plan 5.**
 
 La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fonctionne et se teste. Un plan n'est rédigé en détail qu'une fois le précédent terminé, à partir du code réel, pour que chemins, types et signatures restent exacts.
 
@@ -12,8 +12,8 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 | 2 | **Supabase et comptes** — [plan détaillé](2026-12-08-plan-2-supabase-comptes.md) | Migrations SQL (tables, RLS, triggers, fonctions), catalogue de ~60 aliments, client Supabase, repositories `auth` / `profile` / `goals`, écrans connexion / inscription / mot de passe oublié / premier lancement (objectifs), page Confidentialité, gardes de navigation, script `verify:rls` | 4, 8, 13.1, 13.6 | ✅ fait |
 | 3 | **Saisie et écran du jour** — [plan détaillé](2026-12-09-plan-3-saisie-jour.md) | Écran Jour réel (anneaux, tuiles, repas, navigation entre jours), panneau d'ajout complet (Aliments / Saisie rapide / Favoris), édition, suppression avec annulation, mutations optimistes, barre d'onglets + FAB | 5, 6 (Jour, Ajout), 9, 13.2–13.3 | ✅ fait |
 | 4 | **Historique et bilan** — [plan détaillé](2026-12-09-plan-4-historique-bilan.md) | Calendrier mensuel par statut, Bilan semaine / mois (score, série, barres kcal, moyennes, répartition P/L/G) | 5.6–5.9, 6 (Historique, Bilan), 13.4–13.5 | ✅ fait |
-| 5 | **Réglages et RGPD** | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | après le plan 6 |
-| 6 | **PWA, CI/CD et mise en ligne** | `vite-plugin-pwa` (manifest, icônes, cache, bandeau hors ligne), workflow CI + déploiement GitHub Pages, workflow anti-pause, README pas à pas (Supabase, Brevo, variables GitHub) | 6 (hors ligne), 11, 13.7, 13.9 | ⏭️ prochain |
+| 5 | **Réglages et RGPD** | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | ⏭️ prochain |
+| 6 | **PWA, CI/CD et mise en ligne** — [plan détaillé](2026-12-09-plan-6-pwa-mise-en-ligne.md) | `vite-plugin-pwa` (manifest, icônes, cache, bandeau hors ligne), workflow CI + déploiement GitHub Pages, workflow anti-pause, README pas à pas (Supabase, Brevo, variables GitHub) | 6 (hors ligne), 11, 13.7, 13.9 | ✅ fait |
 
 ## Prérequis à fournir par le propriétaire
 
@@ -22,13 +22,13 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 - **Inscription ouverte** : fait le 2026-12-09. Brevo branché comme SMTP de Supabase, modèles français installés, parcours réel testé (inscription, confirmation, réinitialisation). Pas à pas : [`docs/guides/brevo-smtp.md`](../../guides/brevo-smtp.md).
 - **Avant le plan 6** :
   - dépôt public : fait (`TheoMaraval/nutrisuivi`, donc `VITE_BASE=/nutrisuivi/`) ;
-  - variables GitHub `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` à créer au plan 6 ;
+  - variables GitHub `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` et Pages › Source : GitHub Actions : fait le 2026-12-09 (première CI verte sur la branche du plan 6) ;
   - de préférence un nom de domaine personnel pour l'expéditeur Brevo (SPF, DKIM, DMARC).
 
 ## Points reportés lors des revues du plan 1
 
 - **Plan 4 (Bilan) — ✅ traité au plan 4** : `evaluateDays` laisse `goal` à `null` les jours vides. Le graphique « kcal par jour vs objectif » doit retrouver l'objectif de ces jours avec `goalForDate`. `currentStreak` ne compte que dans la fenêtre fournie : charger environ 60 jours.
-- **Plan 6 (PWA / déploiement)** :
+- **Plan 6 (PWA / déploiement) — ✅ traité au plan 6** :
   - séparer `tsconfig` en app (`vite/client`) et node (`vite.config.ts`), pour que les types Node ne fuient pas dans `src/` ;
   - n'importer que le sous-ensemble `latin` des polices, ou restreindre `globPatterns` du précache PWA ;
   - définir `VITE_BASE=/<dépôt>/` avec les deux barres obliques.
@@ -68,7 +68,7 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 - **Plan 5** :
   - le changement de mot de passe depuis les Réglages a besoin d'un autre chemin que `RequireRecovery`, qui ne s'ouvre qu'après un lien de réinitialisation ;
   - brancher `delete_my_account` et l'export, puis mettre à jour la page Confidentialité.
-- **Plan 6** :
+- **Plan 6 — ✅ traité au plan 6 (sauf le CAPTCHA, reporté)** :
   - redirect URLs Supabase : exactement `https://theomaraval.github.io/nutrisuivi/` et `http://localhost:5173/` ;
   - le build de CI doit échouer si les variables `VITE_SUPABASE_*` manquent ;
   - découper le bundle (~690 kB) et ajouter `.ts` à l'import de `vite.config.ts` une fois le `tsconfig` séparé ;
@@ -104,7 +104,7 @@ Résolus :
   - `favorite_meals.items` n'a pas de clé étrangère : un aliment cité seulement par un favori peut être supprimé pour de bon, après quoi le favori ne peut plus être modifié (23503 de `check_favorite_items`) ni appliqué via `save_meal`. Bloquer ou archiver ces suppressions, ou élaguer les lignes, avec la gestion des aliments ;
   - les Réglages complètent `features/settings/SettingsPage.tsx`.
   - l'erreur de chargement des favoris (`FavoritePicker`) n'affiche pas `userMessage(error)`, contrairement à celle des aliments dans `EntrySheet`.
-- **Plan 6** :
+- **Plan 6 — ✅ traité au plan 6 (sauf le contraste des anneaux, reporté)** :
   - bandeau hors ligne ; boutons d'ajout visibles mais expliquant pourquoi la saisie est indisponible hors ligne (spec §9) ;
   - hors ligne, les mutations TanStack Query (mode réseau `online` par défaut) se mettent en pause au lieu d'échouer : le repas optimiste s'affiche, sans toast, et se perd si l'app est fermée avant le retour du réseau. Choisir : toast « hors ligne » ou `networkMode: 'always'` pour échouer tout de suite (spec §9). Le contrôle de la tâche 19 (« couper le réseau pendant un ajout ») montre donc aujourd'hui le repas optimiste sans toast : le test réel doit s'y attendre ;
   - à vérifier au test réel puis à la finition : en mode clair, le contraste des anneaux lipides (`#ffd166` → `#f59e0b`) et glucides (`#5edbff` → `#0ea5e9`) sur fond blanc est inférieur à 3:1 ; les teintes des moments dans `src/features/entry/slotStyle.ts` sont des couleurs hexadécimales écrites en dur, hors de `tokens.css`.
@@ -155,7 +155,7 @@ Décisions du propriétaire à prendre :
 - `calendarWeeks` accepte une période semaine (une ligne) ; `ICON_BUTTON` exporté depuis `PeriodNav.tsx` (style dans un module composant) ; `DayPage` ne profite pas du repli de focus de `PeriodNav` ; `NO_GOAL_MARKER` reste local à `WeekStrip` ;
 - tests absents ou à compléter : cas de bord d'arrondi (115,04 g non arrondi ; kcal 1815,4 / 1815,6 pour un objectif de 1650 à 10 %), `kcalBars([])`, jour saisi à 0 kcal, passage d'année et `du` mal formé dans `periodParams`, `useDayEvaluations` (erreur, cache puis relecture en échec), `MonthCalendar` (absence de teinte au chargement, autre année, anneau du jour), `HistoryPage` (décision 6 : ouvrir un jour, revenir, retrouver le mois), `KcalChart` (`aria-hidden`, repères, jours vides), `MacroAverages` (plafond à 125 %, supplément avec objectif, valeur `null`), `ReportPage` (série seule en échec, retry de la série, semaine à cheval sur deux mois, filtrage des suppléments), `PeriodNav` (focus conservé quand « Suivante » reste disponible) ; `STREAK_FROM` à utiliser dans `ReportPage.test.tsx` au lieu de `'2026-09-10'` ;
 - un jour saisi à 0 kcal montre un repère mais pas de barre ; le jour en cours n'est signalé que par `opacity-50`, sans entrée de légende ;
-- le contrôle de secrets du plan (`grep service_role dist`) donne un faux positif sur le garde-fou de `src/data/env.ts` ; aucune clé `sb_secret_` dans le build. Affiner le motif (voir le point du plan 6 sur le même sujet) ;
+- ✅ traité au plan 6 (`npm run check:secrets`) : le contrôle de secrets du plan (`grep service_role dist`) donne un faux positif sur le garde-fou de `src/data/env.ts` ; aucune clé `sb_secret_` dans le build. Affiner le motif (voir le point du plan 6 sur le même sujet) ;
 - les commits des tâches 2 et 3 portent la ligne `Co-Authored-By: Claude Sonnet 5.5` (implémenteurs Sonnet) au lieu de la ligne Opus du plan ; sans conséquence.
 
 Polissage et accessibilité (à traiter avec une passe de finition) :
@@ -171,5 +171,48 @@ Plan 5 (Réglages et RGPD) :
 - les tolérances modifiées dans les Réglages doivent invalider `['profile']` pour recolorer le calendrier ;
 - un objectif de supplément à 0 est permis en base et afficherait « / 0 g » dans `MacroAverages` : traiter `goal <= 0` comme `null`, ou l'interdire dans l'écran des objectifs.
 
-Plan 6 (hors ligne) :
+Plan 6 (hors ligne) — ✅ traité au plan 6 :
 - hors ligne, Historique et Bilan affichent les données en cache (`daily_summaries`) ; vérifier le message hors ligne sur ces écrans.
+
+## Points reportés lors du plan 6
+
+Issus de l'exécution et des revues du plan 6 (tag `plan-6-pwa-mise-en-ligne` à poser après le test réel).
+
+Avant toute diffusion publique du lien :
+- CAPTCHA (Cloudflare Turnstile) sur l'inscription et le mot de passe oublié, à déclarer sur la page Confidentialité (décision 16).
+
+Passe de finition :
+- contraste des anneaux lipides / glucides en clair ; points « À vérifier au test réel » et « Polissage » du plan 4.
+
+Écarts du plan :
+- logo du propriétaire (pomme au bol, `public/icon.svg` vectorisé) au lieu des anneaux ;
+- précache à 18 entrées (`includeManifestIcons: false`, `id` du manifest = base) ;
+- bandeau de mise à jour sur deux lignes ;
+- recherche de mise à jour à chaque retour dans l'app (`visibilitychange`) ;
+- « Annuler » une suppression hors ligne garde l'annulation (toast de 5 s) ;
+- port de dev fixe 5173 (`strictPort`) ;
+- réécritures d'URL absolues (`url.href`) dans `emailLink`, `authLinkError` et `AuthProvider` ;
+- délai du job CI porté à 25 minutes ;
+- `vite preview` doit recevoir `--base /nutrisuivi/` (configuration `preview` de `.claude/launch.json`).
+
+À vérifier au test réel :
+- barre d'état iOS `default` en mode sombre : passer à `black-translucent` si elle jure (marges safe-area déjà en place) ;
+- double marge haute quand un bandeau est affiché (wrapper + pages) ;
+- écran de chargement qui défile légèrement avec un bandeau ;
+- toast hors ligne affiché panneau ouvert : position à 375 px, annonce VoiceOver hors de la boîte modale ;
+- l'échec hors ligne d'une mutation peut tarder (~30 s) si le jeton de session doit être renouvelé ;
+- le bandeau sticky à fond `bg-bg` coupe le dégradé décoratif du haut de page.
+
+À surveiller :
+- quota Brevo (300 emails par jour) ;
+- workflow anti-pause désactivé par GitHub après 60 jours sans activité ;
+- une pull request depuis un fork échoue faute de variables ;
+- `npm audit` signale 4 vulnérabilités modérées, de build seulement (`vite-plugin-pwa` → `workbox-build` → `glob` / `minimatch`), 0 en production : ne pas lancer `npm audit fix --force` (il rétrograderait `vite-plugin-pwa`) ; revoir quand `workbox-build` 7.4.2+ ou `vite-plugin-pwa` 2.0.1+ sort ;
+- un toast d'erreur d'une mutation de l'ancien compte peut apparaître après un changement de compte (pas de fuite de données) ;
+- un `onRegisteredSW` appelé deux fois remplace l'inscription suivie (normal en production).
+
+Plan 5 / UX :
+- l'export et la suppression du compte restent « sur demande au propriétaire » d'ici là ; mettre à jour la page Confidentialité quand ils arrivent ;
+- ouvrir un lien d'email en étant connecté à un autre compte bascule silencieusement sur le compte du lien : prévenir ou proposer de se déconnecter ;
+- aucun moyen de redemander l'email de confirmation (« Redemande un email » sans bouton) ;
+- tests manquants : double clic sur `#/lien`, parcours de récupération complet jusqu'à `/nouveau-mot-de-passe`, enregistrement d'un repas existant et « Supprimer ce repas » hors ligne.

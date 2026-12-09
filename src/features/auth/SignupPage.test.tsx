@@ -47,11 +47,10 @@ describe('SignupPage', () => {
   it('crée le compte avec le prénom', async () => {
     renderPage();
     await fill();
-    expect(auth.signUp).toHaveBeenCalledWith({
-      displayName: 'Théo',
-      email: 'theo@exemple.fr',
-      password: 'secret123',
-    });
+    expect(auth.signUp).toHaveBeenCalledWith(
+      { displayName: 'Théo', email: 'theo@exemple.fr', password: 'secret123' },
+      expect.stringMatching(/^http:\/\/localhost(:\d+)?\/$/),
+    );
   });
   it('explique un échec d’inscription', async () => {
     auth.signUp.mockRejectedValueOnce(new DataError(SIGNUP_FAILED_ERROR));

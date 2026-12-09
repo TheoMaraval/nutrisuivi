@@ -8,6 +8,7 @@ import { AuthLayout, LINK_CLASS } from '../../ui/AuthLayout';
 import { Button } from '../../ui/Button';
 import { FormAlert } from '../../ui/FormAlert';
 import { TextField } from '../../ui/TextField';
+import { appRootUrl } from './redirect';
 import { signupSchema, type SignupInput, type SignupOutput } from './schemas';
 
 export function SignupPage() {
@@ -28,7 +29,7 @@ export function SignupPage() {
   const onSubmit = handleSubmit(async ({ displayName, email, password }) => {
     setFormError(null);
     try {
-      const result = await getRepos().auth.signUp({ displayName, email, password });
+      const result = await getRepos().auth.signUp({ displayName, email, password }, appRootUrl());
       setAwaitingConfirmation(result === 'confirmation-required');
     } catch (error) {
       setFormError(userMessage(error));
@@ -50,8 +51,8 @@ export function SignupPage() {
     >
       {awaitingConfirmation ? (
         <FormAlert tone="success">
-          Compte créé. Ouvre le lien de confirmation reçu par email (une seule fois, dans ce
-          navigateur), puis connecte-toi.
+          Compte créé. Ouvre le lien de confirmation reçu par email (sur cet appareil ou un autre),
+          puis touche « Confirmer mon adresse ».
         </FormAlert>
       ) : (
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
