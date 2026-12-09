@@ -53,7 +53,7 @@ export function QuantityStepper({
             if (quantity !== null) onChange(quantity);
           }}
           unit="g"
-          className="w-32"
+          className="min-w-0 flex-1"
           inputClassName="h-14 text-center font-head text-3xl font-bold"
         />
         <button

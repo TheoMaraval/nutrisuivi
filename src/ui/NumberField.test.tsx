@@ -50,6 +50,7 @@ describe('NumberField', () => {
     expect(input).toHaveValue('12,55');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('Une décimale maximum.')).toBeInTheDocument();
+    expect(input).toHaveAccessibleDescription('Une décimale maximum.');
     expect(onValue).toHaveBeenLastCalledWith(12.5);
   });
   it('garde « 8, » pendant la frappe', async () => {

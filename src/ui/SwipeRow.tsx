@@ -55,10 +55,14 @@ export function SwipeRow({ children, onSwipe, actionLabel }: SwipeRowProps) {
     lastOffset.current = 0;
     setDragging(false);
     setOffset(0);
+    // Le clic éventuel suit tout de suite le relâchement : le drapeau ne doit pas rester levé.
+    setTimeout(() => {
+      moved.current = false;
+    }, 0);
   }
 
   function onClickCapture(event: MouseEvent<HTMLDivElement>) {
-    if (!moved.current) return;
+    if (!moved.current || event.detail === 0) return; // detail 0 : clavier ou lecteur d'écran
     moved.current = false;
     event.preventDefault();
     event.stopPropagation();
@@ -74,7 +78,7 @@ export function SwipeRow({ children, onSwipe, actionLabel }: SwipeRowProps) {
         {actionLabel}
       </div>
       <div
-        className={`relative touch-pan-y bg-card ${dragging ? '' : 'transition-transform duration-200 ease-out motion-reduce:transition-none'}`}
+        className={`relative touch-pan-y bg-card ${dragging ? 'select-none' : 'transition-transform duration-200 ease-out motion-reduce:transition-none'}`}
         style={{ transform: `translateX(${offset}px)` }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

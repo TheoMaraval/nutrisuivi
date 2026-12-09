@@ -36,4 +36,12 @@ describe('Segmented', () => {
     expect(screen.getByRole('tab', { name: 'Aliments' })).toHaveFocus();
     expect(screen.getByRole('tab', { name: 'Aliments' })).toHaveAttribute('aria-selected', 'true');
   });
+  it('ignore les flèches combinées à Alt, Ctrl ou Méta', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('tab', { name: 'Aliments' }));
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    await userEvent.keyboard('{Control>}{ArrowRight}{/Control}');
+    expect(screen.getByRole('tab', { name: 'Aliments' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Aliments' })).toHaveFocus();
+  });
 });

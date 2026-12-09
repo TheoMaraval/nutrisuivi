@@ -12,6 +12,7 @@ export function rovingKeyDown<T extends string>(
   current: T,
   onChange: (value: T) => void,
 ): void {
+  if (event.altKey || event.ctrlKey || event.metaKey) return; // Alt+← : retour du navigateur
   const delta = DELTAS[event.key];
   if (!delta) return;
   event.preventDefault();

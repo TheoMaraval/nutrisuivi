@@ -48,7 +48,13 @@ describe('SwipeRow', () => {
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
     swipe(row, 250);
-    fireEvent.click(button);
+    fireEvent.click(button, { detail: 1 });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+  it('laisse passer un clic clavier (detail 0) après un glissement', () => {
+    const { onClick, button, row } = setup();
+    swipe(row, 250);
+    fireEvent.click(button, { detail: 0 });
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 });
