@@ -11,6 +11,7 @@ describe('findSecretKinds', () => {
   it('ignore le garde-fou du front (la chaîne seule, sans valeur)', () => {
     expect(findSecretKinds('if(e.startsWith("sb_secret_"))throw new Error("Clé")')).toEqual([]);
     expect(findSecretKinds("key.startsWith('sb_secret_')")).toEqual([]);
+    expect(findSecretKinds('key.startsWith(`sb_secret_`)')).toEqual([]);
   });
   it('trouve une valeur de clé secrète au nouveau format', () => {
     expect(findSecretKinds('const k="sb_secret_AbCdEf12345678";')).toEqual(['clé sb_secret_']);

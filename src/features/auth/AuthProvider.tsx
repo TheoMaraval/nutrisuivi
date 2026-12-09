@@ -53,7 +53,8 @@ function clearAuthCodeFromUrl(): void {
   const url = new URL(window.location.href);
   if (!url.searchParams.has('code')) return;
   url.searchParams.delete('code');
-  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  // URL absolue : un chemin relatif commençant par `//` serait lu comme un autre hôte (SecurityError).
+  window.history.replaceState(window.history.state, '', url.href);
 }
 
 export function AuthProvider({

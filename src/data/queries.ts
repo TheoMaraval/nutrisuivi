@@ -33,8 +33,9 @@ export function createQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
       queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
-      // Hors ligne, une mutation échoue tout de suite (cache restauré, toast) au lieu de se mettre
-      // en pause : un repas en attente serait perdu à la fermeture de l'app (spec §9).
+      // Valable pour toute mutation (repas, objectifs, favoris) : hors ligne, elle échoue tout de
+      // suite (cache restauré, toast) au lieu de se mettre en pause ; une saisie en attente serait
+      // perdue à la fermeture de l'app (spec §9).
       mutations: { retry: 0, networkMode: 'always' },
     },
   });

@@ -168,6 +168,15 @@ describe('AuthProvider', () => {
     act(() => screen.getByRole('button', { name: 'fin' }).click());
     expect(screen.getByText('normal')).toBeInTheDocument();
   });
+  it('retire le code même quand le chemin commence par // (une URL relative serait lue comme un autre hôte)', () => {
+    window.history.replaceState(null, '', '/');
+    window.history.replaceState(null, '', `${window.location.origin}//evil.example/?code=abc#/`);
+    renderProvider();
+    expect(() => act(() => listeners.current?.('INITIAL_SESSION', SESSION))).not.toThrow();
+    expect(window.location.origin).toBe('http://localhost:3000');
+    expect(window.location.pathname).toBe('//evil.example/');
+    expect(window.location.search).toBe('');
+  });
   it('vide le cache des requêtes à la déconnexion', () => {
     const { client } = renderProvider();
     client.setQueryData(['goals'], [1]);

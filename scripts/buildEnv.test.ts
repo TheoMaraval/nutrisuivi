@@ -59,6 +59,14 @@ describe('checkBuildEnv', () => {
     });
     expect(onlyKey).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY/);
     expect(onlyKey).not.toMatch(/VITE_SUPABASE_URL/);
+    expect(onlyKey).toMatch(/ajoute-la /);
+    expect(both).toMatch(/ajoute-les /);
+    const onlyUrl = message({
+      VITE_SUPABASE_URL: ' ',
+      VITE_SUPABASE_PUBLISHABLE_KEY: VALID.VITE_SUPABASE_PUBLISHABLE_KEY,
+    });
+    expect(onlyUrl).toMatch(/VITE_SUPABASE_URL/);
+    expect(onlyUrl).not.toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY/);
   });
   it('accepte une configuration valide en CI', () => {
     expect(() => checkBuildEnv(VALID, { required: true })).not.toThrow();

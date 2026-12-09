@@ -31,7 +31,7 @@ export function checkBuildEnv(env: SupabaseEnvSource, { required }: { required: 
     const missing = REQUIRED_VARIABLES.filter((name) => !env[name]?.trim());
     if (missing.length > 0) {
       throw new Error(
-        `Configuration Supabase manquante : ${missing.join(' et ')}. En CI, ajoute-la dans les variables du dépôt GitHub (Settings › Secrets and variables › Actions › Variables).`,
+        `Configuration Supabase manquante : ${missing.join(' et ')}. En CI, ajoute-${missing.length > 1 ? 'les' : 'la'} dans les variables du dépôt GitHub (Settings › Secrets and variables › Actions › Variables).`,
       );
     }
   }

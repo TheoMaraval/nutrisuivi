@@ -12,8 +12,9 @@ export default defineConfig(({ command, mode }) => {
     // les variables Supabase sont exigées.
     checkBuildEnv(loadEnv(mode, process.cwd(), 'VITE_'), { required: process.env.CI === 'true' });
   }
+  const base = publicBase(process.env.VITE_BASE);
   return {
-    base: publicBase(process.env.VITE_BASE),
+    base,
     // Les Redirect URLs de Supabase listent exactement http://localhost:5173/ : port fixe, sinon Vite
     // passerait en silence sur 5174 et Supabase renverrait vers la production.
     server: { port: 5173, strictPort: true },
@@ -25,7 +26,10 @@ export default defineConfig(({ command, mode }) => {
         // pendant une saisie. Enregistrement fait par virtual:pwa-register/react, pas de script injecté.
         registerType: 'prompt',
         injectRegister: false,
+        // Les icônes PNG sont déjà préchargées par globPatterns : sans cela, le plugin les ajoute une 2e fois.
+        includeManifestIcons: false,
         manifest: {
+          id: base,
           name: 'NutriSuivi',
           short_name: 'NutriSuivi',
           description:

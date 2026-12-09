@@ -11,7 +11,7 @@ Tu fais ces étapes toi-même : elles demandent tes identifiants. La clé SMTP n
    - Nom : `NutriSuivi`.
    - Email : une adresse que tu contrôles. Brevo envoie un code de vérification.
    - Si tu as un nom de domaine, préfère **Domains › Add a domain** et ajoute les enregistrements DNS (SPF, DKIM, DMARC) qu'il indique : les emails arrivent bien mieux qu'avec une adresse Gmail ou Hotmail comme expéditeur.
-3. **Suivi des clics** : sur l'offre gratuite, Brevo ne permet pas de le couper (seulement sur demande, en offre Enterprise). Les liens passent par une redirection Brevo avant d'arriver chez Supabase, ce qui fonctionne. Si un lien de confirmation arrive cassé, vérifie-le dans **Transactionnel › Email › Logs**.
+3. **Suivi des clics** : sur l'offre gratuite, Brevo ne permet pas de le couper (seulement sur demande, en offre Enterprise). Les liens passent par une redirection Brevo, puis arrivent dans l'app (`{{ .RedirectTo }}?token_hash=…&type=…`) : elle les déplace vers l'écran `#/lien`, où un clic appelle `verifyOtp`. Cela fonctionne. Si un lien de confirmation arrive cassé, vérifie-le dans **Transactionnel › Email › Logs**.
 4. **Expéditeur Gmail ou Hotmail** : Brevo affiche un avertissement DKIM/DMARC, car ces domaines ne l'autorisent pas à signer en leur nom. Ça suffit pour tester, mais les emails risquent de finir en spam. La vraie solution est un nom de domaine à toi (voir le point 2).
 
 ## 2. Identifiants SMTP
