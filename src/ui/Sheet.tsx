@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 interface SheetProps {
@@ -18,46 +18,65 @@ const FOCUSABLE =
  * Panneau modal qui monte du bas de l'écran : focus pris à l'ouverture et rendu à la fermeture,
  * Tab piégé dans le panneau, Échap et le fond ferment, défilement de la page bloqué.
  */
+/** Panneaux ouverts, du plus ancien au plus récent : le premier fige le défilement, le dernier le rend. */
+const openSheets: object[] = [];
+let savedOverflow = '';
+
 export function Sheet({ open, title, onClose, children, footer }: SheetProps) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     if (!open) return;
+    const token = {};
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const { overflow } = document.body.style;
-    document.body.style.overflow = 'hidden';
+    if (openSheets.length === 0) {
+      savedOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    openSheets.push(token);
     panel.current?.focus();
+
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      const element = panel.current;
+      // Seul le panneau le plus récent réagit.
+      if (!element || openSheets[openSheets.length - 1] !== token) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusables = [...element.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (!(active instanceof Node) || !element.contains(active)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && (active === first || active === element)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = overflow;
+      document.removeEventListener('keydown', onKeyDown);
+      openSheets.splice(openSheets.indexOf(token), 1);
+      if (openSheets.length === 0) document.body.style.overflow = savedOverflow;
       previous?.focus();
     };
   }, [open]);
 
   if (!open) return null;
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      onClose();
-      return;
-    }
-    if (event.key !== 'Tab' || !panel.current) return;
-    const focusables = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-    if (focusables.length === 0) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (
-      event.shiftKey &&
-      (document.activeElement === first || document.activeElement === panel.current)
-    ) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
 
   return createPortal(
     <div className="fixed inset-0 z-40 flex items-end justify-center">
@@ -73,7 +92,6 @@ export function Sheet({ open, title, onClose, children, footer }: SheetProps) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        onKeyDown={onKeyDown}
         className="relative flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-[32px] bg-bg shadow-card outline-none motion-safe:animate-sheet-in"
       >
         <div

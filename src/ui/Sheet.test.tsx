@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -60,5 +60,67 @@ describe('Sheet', () => {
     expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
     await userEvent.tab({ shift: true });
     expect(screen.getByText('valider')).toHaveFocus();
+  });
+  it('rend le focus au déclencheur après Fermer et après un clic sur le fond', async () => {
+    render(<Harness />);
+    const opener = screen.getByText('ouvrir');
+    await userEvent.click(opener);
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    expect(opener).toHaveFocus();
+    await userEvent.click(opener);
+    await userEvent.click(document.querySelector('[data-sheet-backdrop]')!);
+    expect(opener).toHaveFocus();
+  });
+  it('reste ouvert après un clic à l’intérieur du panneau', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByText('ouvrir'));
+    await userEvent.click(screen.getByText('premier'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+  it('se ferme avec Échap même si le focus est sur le body', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByText('ouvrir'));
+    const first = screen.getByText('premier');
+    act(() => first.focus());
+    act(() => first.blur());
+    expect(document.body).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('ramène Tab du body vers le premier élément, Maj+Tab vers le dernier', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByText('ouvrir'));
+    act(() => screen.getByRole('dialog').blur());
+    expect(document.body).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
+    act(() => screen.getByRole('button', { name: 'Fermer' }).blur());
+    await userEvent.tab({ shift: true });
+    expect(screen.getByText('valider')).toHaveFocus();
+  });
+  it('ne rétablit le défilement qu’à la fermeture du dernier panneau', () => {
+    document.body.style.overflow = 'auto';
+    const { rerender } = render(
+      <>
+        <Sheet open title="A" onClose={() => {}} />
+        <Sheet open title="B" onClose={() => {}} />
+      </>,
+    );
+    expect(document.body.style.overflow).toBe('hidden');
+    rerender(
+      <>
+        <Sheet open={false} title="A" onClose={() => {}} />
+        <Sheet open title="B" onClose={() => {}} />
+      </>,
+    );
+    expect(document.body.style.overflow).toBe('hidden');
+    rerender(
+      <>
+        <Sheet open={false} title="A" onClose={() => {}} />
+        <Sheet open={false} title="B" onClose={() => {}} />
+      </>,
+    );
+    expect(document.body.style.overflow).toBe('auto');
+    document.body.style.overflow = '';
   });
 });

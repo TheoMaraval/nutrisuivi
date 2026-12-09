@@ -26,15 +26,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const nextId = useRef(0);
 
-  const show = useCallback<ShowToast>((options) => {
+  const arm = useCallback((id: number, delay: number) => {
     clearTimeout(timer.current);
-    const id = ++nextId.current;
-    setToast({ ...options, id });
     timer.current = setTimeout(
       () => setToast((current) => (current?.id === id ? null : current)),
-      options.durationMs ?? 5000,
+      delay,
     );
   }, []);
+
+  const show = useCallback<ShowToast>(
+    (options) => {
+      const id = ++nextId.current;
+      setToast({ ...options, id });
+      arm(id, options.durationMs ?? 5000);
+    },
+    [arm],
+  );
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -44,9 +51,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     onAction();
   }
 
+  /** Pause pendant le survol ou le focus ; à la fin, le délai complet repart. */
+  function pause() {
+    clearTimeout(timer.current);
+  }
+  function resume() {
+    if (toast) arm(toast.id, toast.durationMs ?? 5000);
+  }
+
   const tone =
     toast?.tone === 'error'
-      ? 'bg-status-bad-bg text-status-bad-ink ring-1 ring-status-bad/30'
+      ? 'bg-card text-status-bad-ink ring-1 ring-status-bad/40'
       : 'bg-ink text-bg';
 
   return (
@@ -60,6 +75,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div
             key={toast.id}
+            onPointerEnter={pause}
+            onPointerLeave={resume}
+            onFocus={pause}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) resume();
+            }}
             className={`pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-control px-4 py-2 text-sm font-semibold shadow-card motion-safe:animate-fade-in ${tone}`}
           >
             <span>{toast.message}</span>

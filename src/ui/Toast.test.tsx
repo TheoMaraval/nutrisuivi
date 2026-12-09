@@ -26,7 +26,10 @@ function Trigger({ onUndo }: { onUndo?: () => void }) {
 }
 
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('Toast', () => {
   it('annonce le message puis le retire après 5 s', () => {
@@ -71,6 +74,37 @@ describe('Toast', () => {
     const consoleError = vi.fn();
     vi.spyOn(console, 'error').mockImplementation(consoleError);
     expect(() => renderHook(() => useToast())).toThrow('ToastProvider');
-    vi.restoreAllMocks();
+  });
+  it('met la minuterie en pause pendant le focus et la relance à la sortie', () => {
+    render(
+      <ToastProvider>
+        <Trigger onUndo={() => {}} />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText('supprimer'));
+    const action = screen.getByRole('button', { name: 'Annuler' });
+    act(() => action.focus());
+    act(() => vi.advanceTimersByTime(20000));
+    expect(screen.getByRole('status')).toHaveTextContent('Repas supprimé');
+    act(() => action.blur());
+    act(() => vi.advanceTimersByTime(4999));
+    expect(screen.getByRole('status')).toHaveTextContent('Repas supprimé');
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+  it('met la minuterie en pause pendant le survol', () => {
+    render(
+      <ToastProvider>
+        <Trigger />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText('supprimer'));
+    const message = screen.getByText('Repas supprimé');
+    fireEvent.pointerEnter(message);
+    act(() => vi.advanceTimersByTime(20000));
+    expect(screen.getByRole('status')).toHaveTextContent('Repas supprimé');
+    fireEvent.pointerLeave(message);
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });
