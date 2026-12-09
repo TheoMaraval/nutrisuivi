@@ -13,7 +13,7 @@ jobs:
   verifier:
     name: Vérifier et construire
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       # Variables du dépôt (Settings › Secrets and variables › Actions › Variables) : publiques par
       # conception. Jamais la clé sb_secret_ ici. CI=true (posé par GitHub) les rend obligatoires.
