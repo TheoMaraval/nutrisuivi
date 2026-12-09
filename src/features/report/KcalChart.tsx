@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { DayStatus } from '../../domain/dayStatus';
 import type { IsoDate, PeriodKind } from '../../domain/period';
 import { chartCeiling, kcalGoalRange, type KcalBar } from '../../domain/report';
 import { formatNumber } from '../../ui/format';
@@ -8,6 +9,14 @@ import { StatusMarker } from '../../ui/StatusMarker';
 import { dayOfMonth, longDate, weekdayInitial } from '../shared/dayLabels';
 
 const MONTH_TICKS = new Set(['1', '8', '15', '22', '29']);
+
+/** Haut de barre dans la teinte foncée du statut : la hauteur reste lisible (> 3:1) sur la carte. */
+const BAR_EDGE: Record<DayStatus, string> = {
+  empty: 'border-status-none-ink',
+  on_target: 'border-status-ok-ink',
+  close: 'border-status-mid-ink',
+  off_target: 'border-status-bad-ink',
+};
 
 function axisLabel(day: IsoDate, kind: PeriodKind): string {
   if (kind === 'week') return weekdayInitial(day);
@@ -60,14 +69,15 @@ export function KcalChart({ bars, kind, today, average }: KcalChartProps) {
             {bar.kcal !== null && (
               <div
                 data-bar={bar.day}
-                className={`absolute inset-x-0 bottom-0 rounded-t-md ${STATUS_STYLE[bar.status].dot} ${bar.inProgress ? 'opacity-50' : ''}`}
+                className={`absolute inset-x-0 bottom-0 rounded-t-md border-t-2 ${STATUS_STYLE[bar.status].dot} ${BAR_EDGE[bar.status]} ${bar.inProgress ? 'opacity-50' : ''}`}
                 style={{ height: percent(bar.kcal) }}
               />
             )}
             {bar.goal !== null && (
               <div
                 data-goal={bar.day}
-                className="absolute inset-x-0 border-t-2 border-dashed border-mut"
+                // Liseré couleur de carte : la ligne reste visible quand elle traverse une barre.
+                className="absolute inset-x-0 border-t-2 border-dashed border-ink shadow-[0_0_0_1px_var(--card)]"
                 style={{ bottom: percent(bar.goal) }}
               />
             )}
@@ -77,7 +87,8 @@ export function KcalChart({ bars, kind, today, average }: KcalChartProps) {
       <div aria-hidden className="mt-1.5 flex gap-0.5">
         {bars.map((bar) => (
           <div key={bar.day} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-            <span className="flex h-1.5 items-center">
+            {/* En vue mois, une colonne fait ~8 px à 375 px : le repère « Écart » y est rogné. */}
+            <span className="flex h-1.5 max-w-full items-center overflow-hidden">
               {bar.kcal !== null && <StatusMarker status={bar.status} />}
             </span>
             <span className="text-[11px] font-bold whitespace-nowrap text-mut">

@@ -35,8 +35,11 @@ describe('KcalChart', () => {
     expect(container.querySelectorAll('[data-bar]')).toHaveLength(3);
     const monday = container.querySelector('[data-bar="2026-12-07"]');
     expect(height(monday)).toBeCloseTo((1650 / CEILING) * 100);
-    expect(monday).toHaveClass('bg-status-ok');
-    expect(container.querySelector('[data-bar="2026-12-08"]')).toHaveClass('bg-status-bad');
+    expect(monday).toHaveClass('bg-status-ok', 'border-status-ok-ink');
+    expect(container.querySelector('[data-bar="2026-12-08"]')).toHaveClass(
+      'bg-status-bad',
+      'border-status-bad-ink',
+    );
     expect(container.querySelector('[data-bar="2026-12-09"]')).toHaveClass('opacity-50');
   });
   it('repère l’objectif de chaque jour, même vide ou à venir', () => {
@@ -45,6 +48,7 @@ describe('KcalChart', () => {
     );
     const goals = container.querySelectorAll('[data-goal]');
     expect(goals).toHaveLength(7);
+    expect(goals[0]).toHaveClass('border-ink'); // lisible sur la carte comme sur une barre
     expect(bottom(goals[6])).toBeCloseTo((1650 / CEILING) * 100);
     expect(screen.getByText(/^Pointillés : objectif 1\s650 kcal$/)).toBeInTheDocument();
   });
