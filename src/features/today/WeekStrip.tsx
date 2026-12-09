@@ -17,7 +17,7 @@ interface WeekStripProps {
 }
 
 const NO_GOAL_LABEL = 'Sans objectif';
-const NO_GOAL_MARKER = 'h-0.5 w-2.5 rounded-full bg-status-none';
+const NO_GOAL_MARKER = 'my-0.5 h-0.5 w-2.5 rounded-full bg-status-none';
 
 const CELL =
   'flex min-h-16 flex-col items-center justify-center gap-1 rounded-tile transition-colors duration-200';
