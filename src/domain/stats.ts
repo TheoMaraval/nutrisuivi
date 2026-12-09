@@ -1,16 +1,34 @@
 import { dayStatus, DEFAULT_TOLERANCES, type DayStatus, type Tolerances } from './dayStatus';
-import { averageNutrients, type Nutrients } from './nutrients';
+import { goalForDate, type Goal } from './goals';
+import { averageNutrients, roundTotals, type Nutrients } from './nutrients';
 import { addDaysIso, type IsoDate } from './period';
 
-/**
- * Agrégat d'un jour saisi : totaux, nombre de lignes et objectif en vigueur (`goalForDate`).
- * Construit par `summarizeDays` depuis les repas chargés, ou depuis `daily_summaries` (plan 4).
- */
-export interface DaySummary {
+/** Totaux d'un jour saisi : une ligne de `daily_summaries`, ou les repas chargés (`dayTotalsOf`). */
+export interface DayTotals {
   day: IsoDate;
   totals: Nutrients;
   entriesCount: number;
+}
+
+/** Jour saisi avec l'objectif en vigueur : toujours construit par `attachGoals`. */
+export interface DaySummary extends DayTotals {
   goal: Nutrients;
+}
+
+/**
+ * Ajoute à chaque jour l'objectif en vigueur (`goalForDate`), après avoir arrondi ses totaux
+ * comme en base (kcal entières, grammes à 0,1). L'écran Jour (repas chargés) et l'historique
+ * (`daily_summaries`) passent tous deux par ici : un même jour a le même statut partout, même
+ * pile à la limite d'une tolérance. Sans aucun objectif, rien n'est résumé. Trié par jour.
+ */
+export function attachGoals(days: readonly DayTotals[], goals: readonly Goal[]): DaySummary[] {
+  const summaries: DaySummary[] = [];
+  for (const { day, totals, entriesCount } of days) {
+    const goal = goalForDate(goals, day);
+    if (!goal) continue;
+    summaries.push({ day, totals: roundTotals(totals), entriesCount, goal: goal.values });
+  }
+  return summaries.sort((a, b) => a.day.localeCompare(b.day));
 }
 
 export interface DayEvaluation {
