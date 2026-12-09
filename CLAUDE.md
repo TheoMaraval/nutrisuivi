@@ -5,7 +5,7 @@ Lis d'abord le [README](README.md) (état du projet, installation), puis la [feu
 ## État
 
 - Plans 1, 2, 3, 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). Décision du 2026-12-09 : le plan 6 est passé avant le plan 5, pour donner tôt un lien aux amis du propriétaire. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/ (publication automatique de `main`).
-- **Prochaines étapes** : (1) le propriétaire fait les réglages Supabase d'après publication (URL Configuration, collage des deux nouveaux modèles d'email, limites de débit) et lance une fois « Anti-pause Supabase » ; (2) test réel en ligne (ordinateur puis iPhone) ; (3) **écrire le plan 5** (réglages et RGPD) avec `superpowers:writing-plans`, en intégrant les points « Plan 5 » de la feuille de route.
+- Le 2026-12-09, le propriétaire a fait les réglages Supabase d'après publication (URL Configuration, nouveaux modèles d'email par `token_hash`, limites de débit) et lancé « Anti-pause Supabase » (vert). **Prochaine étape : écrire puis exécuter le plan 5** (réglages et RGPD) sur `feat/plan-5-reglages-rgpd`, avec en premier la modification des objectifs depuis les Réglages, en intégrant les points « Plan 5 » de la feuille de route.
 - Décision du 2026-12-09 : inscription ouverte à tous, « Confirm email » activé, emails envoyés par Brevo. L'allowlist décrite dans le plan 2 n'existe plus.
 
 ## Méthode
