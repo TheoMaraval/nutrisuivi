@@ -95,18 +95,26 @@ Résolus :
   - l'écran Jour arrondit les macros à 0,1 g avant de calculer le statut du jour, `daily_summaries` ne le fait pas. Un jour pile à la limite de tolérance pourrait changer de statut selon la source du résumé : aligner les deux ;
   - `mealsRepo.listBetween` est soumis à la limite de 1 000 lignes de PostgREST, sans signal de troncature. Sans effet sur une semaine ; paginer ou passer par `daily_summaries` pour les longues périodes ;
   - option (plan 4 ou plus tard) : `groupBySlot` trie seulement sur `createdAt`, les égalités suivent l'ordre du serveur ; départager par identifiant si besoin.
+  - imports croisés entre `features/today` et `features/entry` (`slotStyle`, `dayLabels`, `useToday`) : les déplacer dans un module partagé ;
+  - helpers en double : `formatLimit` (`domain/draft.ts`) refait le séparateur de milliers de `ui/format.ts`, `roundTenth` (`ui/QuantityStepper.tsx`) recoupe `roundNutrient` (`domain/nutrients.ts`).
 - **Plan 5** :
   - champs des nutriments supplémentaires dans la saisie rapide ;
   - gestion des favoris (renommer, supprimer) ; un seul favori mal formé en base fait échouer tout `favoritesRepo.list()` : ignorer (et journaliser) les lignes illisibles, ou ajouter `remove` avec la gestion des favoris ;
   - un aliment supprimé ou archivé reste cité par les favoris et les repas (valeurs figées, `lineFromItem` le gère) ;
   - `favorite_meals.items` n'a pas de clé étrangère : un aliment cité seulement par un favori peut être supprimé pour de bon, après quoi le favori ne peut plus être modifié (23503 de `check_favorite_items`) ni appliqué via `save_meal`. Bloquer ou archiver ces suppressions, ou élaguer les lignes, avec la gestion des aliments ;
   - les Réglages complètent `features/settings/SettingsPage.tsx`.
+  - l'erreur de chargement des favoris (`FavoritePicker`) n'affiche pas `userMessage(error)`, contrairement à celle des aliments dans `EntrySheet`.
 - **Plan 6** :
   - bandeau hors ligne ; boutons d'ajout visibles mais expliquant pourquoi la saisie est indisponible hors ligne (spec §9) ;
   - hors ligne, les mutations TanStack Query (mode réseau `online` par défaut) se mettent en pause au lieu d'échouer : le repas optimiste s'affiche, sans toast, et se perd si l'app est fermée avant le retour du réseau. Choisir : toast « hors ligne » ou `networkMode: 'always'` pour échouer tout de suite (spec §9). Le contrôle de la tâche 19 (« couper le réseau pendant un ajout ») montre donc aujourd'hui le repas optimiste sans toast : le test réel doit s'y attendre ;
   - à vérifier au test réel puis à la finition : en mode clair, le contraste des anneaux lipides (`#ffd166` → `#f59e0b`) et glucides (`#5edbff` → `#0ea5e9`) sur fond blanc est inférieur à 3:1 ; les teintes des moments dans `src/features/entry/slotStyle.ts` sont des couleurs hexadécimales écrites en dur, hors de `tokens.css`.
+  - échec d'une suppression après un changement de compte (A puis B) : `restoreMeal` (`data/queries.ts`) peut réinsérer le repas de A dans le cache de B jusqu'au prochain rechargement. Garder les objets `Query` du retour arrière et ne restaurer que si `queryCache.get(hash)` est toujours le même ;
+  - bundle d'environ 758 kB : découper le code (import dynamique par écran).
 - **À surveiller** :
   - annuler une suppression réenregistre le repas avec un nouveau `created_at` ; il passe alors en fin de son moment dans `groupBySlot`. Accepté par la décision 3 du plan 3 ; transmettre `created_at` si l'ordre exact compte ;
   - `save_meal` remplace les lignes : les `meal_items` reçoivent de nouveaux identifiants et `created_at` à chaque enregistrement. Ne jamais garder d'identifiant de ligne dans le cache ;
   - sans option `onError`, un échec de mutation de repas n'est journalisé nulle part. Tous les appels du plan 3 en passent une ; garder cette règle.
+  - branches défensives inatteignables : `noGoalDays` (`DayPage`) et la branche sans objectif (`goal === null`) de `DaySummaryCard` (`goalForDate` applique le premier objectif aux jours antérieurs). Les garder documentées ou les retirer ;
+  - aucun test au niveau `App` des anneaux mis à jour pendant que l'enregistrement est en cours : le « immédiatement » du critère 13.3 n'est prouvé que par les tests des hooks ;
+  - `EntryProvider.test` utilise la vraie date au chargement du module : figer l'heure avant de construire les données de test.
 - **Option** : `p_eaten_on` n'a pas de bornes de date dans `save_meal` (qualité des données, pas sécurité).
