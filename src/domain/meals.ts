@@ -1,8 +1,8 @@
-import { goalForDate, type Goal } from './goals';
+import type { Goal } from './goals';
 import { sumNutrients, type NutrientKey, type Nutrients } from './nutrients';
 import type { IsoDate } from './period';
 import { DAY_SLOTS, type MealSlot } from './slots';
-import type { DaySummary } from './stats';
+import { attachGoals, type DaySummary, type DayTotals } from './stats';
 
 /** Ligne d'un repas, valeurs figées à la saisie (spec §4). */
 export interface MealItem {
@@ -57,33 +57,36 @@ export interface SlotGroup {
   totals: Nutrients;
 }
 
-/** Repas par moment, dans l'ordre de la journée ; moments vides omis ; dans un moment, par heure de saisie. */
+/**
+ * Repas par moment, dans l'ordre de la journée ; moments vides omis ; dans un moment, par heure
+ * de saisie puis par identifiant (ordre stable quel que soit l'ordre renvoyé par le serveur).
+ */
 export function groupBySlot(meals: readonly Meal[]): SlotGroup[] {
   return DAY_SLOTS.map((slot) => {
     const list = meals
       .filter((meal) => meal.slot === slot)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
     return { slot, meals: list, totals: mealsTotals(list) };
   }).filter((group) => group.meals.length > 0);
 }
 
-/**
- * Résumés des jours saisis, pour `evaluateDays` : totaux, nombre de lignes (comme
- * `daily_summaries`) et objectif en vigueur. Sans aucun objectif, rien n'est résumé.
- */
-export function summarizeDays(meals: readonly Meal[], goals: readonly Goal[]): DaySummary[] {
+/** Totaux et nombre de lignes de chaque jour saisi, comme `daily_summaries`, triés par jour. */
+export function dayTotalsOf(meals: readonly Meal[]): DayTotals[] {
   const byDay = new Map<IsoDate, Meal[]>();
   for (const meal of meals) byDay.set(meal.eatenOn, [...(byDay.get(meal.eatenOn) ?? []), meal]);
-  const summaries: DaySummary[] = [];
-  for (const [day, list] of byDay) {
-    const goal = goalForDate(goals, day);
-    if (!goal) continue;
-    summaries.push({
+  return [...byDay]
+    .map(([day, list]) => ({
       day,
       totals: mealsTotals(list),
       entriesCount: list.reduce((count, meal) => count + meal.items.length, 0),
-      goal: goal.values,
-    });
-  }
-  return summaries.sort((a, b) => a.day.localeCompare(b.day));
+    }))
+    .sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/**
+ * Résumés des jours saisis pour `evaluateDays` (écran Jour). Même chemin que `daily_summaries`
+ * (`attachGoals`), donc même statut. Sans aucun objectif, rien n'est résumé.
+ */
+export function summarizeDays(meals: readonly Meal[], goals: readonly Goal[]): DaySummary[] {
+  return attachGoals(dayTotalsOf(meals), goals);
 }

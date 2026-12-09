@@ -34,9 +34,14 @@ function clean(value: number): number {
   return Number(value.toPrecision(12));
 }
 
+/** Arrondi à 0,1 (grammes), sans le bruit binaire. */
+export function roundTenth(value: number): number {
+  return Math.round(clean(value * 10)) / 10;
+}
+
 export function roundNutrient(key: NutrientKey, value: number): number {
   if (key === 'kcal') return Math.round(clean(value));
-  return Math.round(clean(value * 10)) / 10;
+  return roundTenth(value);
 }
 
 export function emptyNutrients(): Nutrients {
@@ -61,9 +66,27 @@ export function sumNutrients(list: readonly Nutrients[]): Nutrients {
   return roundAll(rawTotals(list));
 }
 
+/**
+ * Moyenne arrondie de chaque nutriment. Un supplément est moyenné sur les éléments où il est
+ * connu, et vaut `null` s'il n'est connu nulle part (ex. des objectifs sans fibres) : jamais
+ * « / 0 g ». Les totaux de jour comptent déjà un supplément inconnu pour 0 (spec §5.4).
+ */
 export function averageNutrients(list: readonly Nutrients[]): Nutrients | null {
   if (list.length === 0) return null;
-  return roundAll(rawTotals(list), list.length);
+  const result = {} as Record<NutrientKey, number | null>;
+  for (const key of ALL_NUTRIENTS) {
+    const known = list.map((item) => item[key]).filter((value): value is number => value != null);
+    result[key] =
+      known.length === 0
+        ? null
+        : roundNutrient(key, known.reduce((sum, value) => sum + value, 0) / known.length);
+  }
+  return result as Nutrients;
+}
+
+/** Totaux arrondis comme en base (kcal entières, grammes à 0,1) ; un supplément inconnu vaut 0. */
+export function roundTotals(values: Nutrients): Nutrients {
+  return roundAll(rawTotals([values]));
 }
 
 export function withValue(values: Nutrients, key: NutrientKey, value: number | null): Nutrients {

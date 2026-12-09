@@ -5,7 +5,7 @@ import { SLOT_LABELS } from '../../domain/slots';
 import { Button } from '../../ui/Button';
 import { formatNumber } from '../../ui/format';
 import { SwipeRow } from '../../ui/SwipeRow';
-import { SLOT_STYLE } from '../entry/slotStyle';
+import { SLOT_STYLE } from '../shared/slotStyle';
 
 interface MealListProps {
   meals: readonly Meal[];

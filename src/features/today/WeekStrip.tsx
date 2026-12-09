@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { DayStatus } from '../../domain/dayStatus';
 import type { IsoDate } from '../../domain/period';
 import type { DayEvaluation } from '../../domain/stats';
 import { STATUS_STYLE } from '../../ui/status';
-import { dayOfMonth, dayPath, longDate, weekdayInitial } from './dayLabels';
+import { dayOfMonth, dayPath, longDate, weekdayInitial } from '../shared/dayLabels';
 
 interface WeekStripProps {
   /** Les 7 jours de la semaine affichée, du lundi au dimanche. */
@@ -18,15 +17,14 @@ interface WeekStripProps {
 }
 
 const NO_GOAL_LABEL = 'Sans objectif';
-const NO_GOAL_MARKER = 'h-0.5 w-2.5 rounded-full bg-status-none';
+const NO_GOAL_MARKER = 'my-0.5 h-0.5 w-2.5 rounded-full bg-status-none-ink';
 
-/** Un statut = une couleur et une forme : plein (cible), anneau (proche), barre (écart). */
-const MARKER: Record<DayStatus, string> = {
-  empty: 'size-1.5 rounded-full bg-status-none',
-  on_target: 'size-1.5 rounded-full bg-status-ok',
-  close: 'size-1.5 rounded-full border-2 border-status-mid bg-transparent',
-  off_target: 'h-1.5 w-3 rounded-sm bg-status-bad',
-};
+/** Sur le jour sélectionné (fond encre), le repère prend la couleur du texte : sa forme suffit. */
+function onInk(marker: string): string {
+  return marker.replace(/\b(bg|border)-status-[a-z]+-ink\b/g, (_, prop: string) =>
+    prop === 'bg' ? 'bg-current' : 'border-current',
+  );
+}
 
 const CELL =
   'flex min-h-16 flex-col items-center justify-center gap-1 rounded-tile transition-colors duration-200';
@@ -43,6 +41,14 @@ export function WeekStrip({ days, selected, today, noGoalDays, loading }: WeekSt
             : loading
               ? longDate(day, today)
               : `${longDate(day, today)}, ${noGoal ? NO_GOAL_LABEL : STATUS_STYLE[status].label}${inProgress ? ', en cours' : ''}`;
+          const isSelected = day === selected;
+          const marker = future
+            ? 'size-1.5 rounded-full bg-transparent'
+            : loading
+              ? STATUS_STYLE.empty.marker
+              : noGoal
+                ? NO_GOAL_MARKER
+                : STATUS_STYLE[status].marker;
           const content: ReactNode = (
             <>
               <span aria-hidden className="text-[11px] font-bold uppercase opacity-80">
@@ -54,20 +60,11 @@ export function WeekStrip({ days, selected, today, noGoalDays, loading }: WeekSt
               <span
                 aria-hidden
                 data-status={future ? 'future' : loading ? 'loading' : noGoal ? 'no_goal' : status}
-                className={
-                  future
-                    ? 'size-1.5 rounded-full bg-transparent'
-                    : loading
-                      ? MARKER.empty
-                      : noGoal
-                        ? NO_GOAL_MARKER
-                        : MARKER[status]
-                }
+                className={isSelected ? onInk(marker) : marker}
               />
               <span className="sr-only">{description}</span>
             </>
           );
-          const isSelected = day === selected;
           return (
             <li key={day}>
               {future ? (

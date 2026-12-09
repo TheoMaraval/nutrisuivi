@@ -8,13 +8,14 @@ import { goalForDate } from '../../domain/goals';
 import { mealsTotals, summarizeDays } from '../../domain/meals';
 import { addDaysIso, daysOf, isIsoDate, weekOf, type IsoDate } from '../../domain/period';
 import { evaluateDays } from '../../domain/stats';
-import { Button } from '../../ui/Button';
+import { LoadError } from '../../ui/LoadError';
+import { ICON_BUTTON } from '../../ui/PeriodNav';
 import { useEntry } from '../entry/EntryProvider';
 import { DaySummaryCard } from './DaySummaryCard';
-import { dayPath, dayTitle, longDate, weekLabel } from './dayLabels';
+import { dayPath, dayTitle, longDate, weekLabel } from '../shared/dayLabels';
 import { MealList } from './MealList';
 import { NutrientTiles } from './NutrientTiles';
-import { useToday } from './useToday';
+import { useToday } from '../shared/useToday';
 import { WeekStrip } from './WeekStrip';
 
 /** `/` : aujourd'hui. `/jour/:date` : un jour passé ; une date invalide, future ou d'aujourd'hui ramène à `/`. */
@@ -26,9 +27,6 @@ export function DayPage() {
   }
   return <DayView date={date ?? today} today={today} />;
 }
-
-const NAV_BUTTON =
-  'grid size-11 cursor-pointer place-items-center rounded-full text-ink transition-colors duration-200 hover:bg-track focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to disabled:cursor-not-allowed disabled:opacity-30';
 
 function DaySkeleton() {
   return (
@@ -122,7 +120,7 @@ function DayView({ date, today }: { date: IsoDate; today: IsoDate }) {
               type="button"
               aria-label="Semaine précédente"
               onClick={() => goToWeek(addDaysIso(date, -7))}
-              className={NAV_BUTTON}
+              className={ICON_BUTTON}
             >
               <ChevronLeft aria-hidden className="size-5" />
             </button>
@@ -131,7 +129,7 @@ function DayView({ date, today }: { date: IsoDate; today: IsoDate }) {
               aria-label="Semaine suivante"
               disabled={week.end >= today}
               onClick={() => goToWeek(nextWeek > today ? today : nextWeek)}
-              className={NAV_BUTTON}
+              className={ICON_BUTTON}
             >
               <ChevronRight aria-hidden className="size-5" />
             </button>
@@ -168,13 +166,11 @@ function DayView({ date, today }: { date: IsoDate; today: IsoDate }) {
           />
         </>
       ) : meals.isError ? (
-        <div role="alert" className="rounded-card bg-card p-5 text-center shadow-card">
-          <p className="font-head text-lg font-bold">Impossible de charger tes repas.</p>
-          <p className="mt-1 text-sm text-mut">{userMessage(meals.error)}</p>
-          <Button className="mt-3" onClick={() => void meals.refetch()}>
-            Réessayer
-          </Button>
-        </div>
+        <LoadError
+          title="Impossible de charger tes repas."
+          message={userMessage(meals.error)}
+          onRetry={() => void meals.refetch()}
+        />
       ) : (
         <DaySkeleton />
       )}

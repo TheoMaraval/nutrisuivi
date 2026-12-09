@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { daysOf, weekOf } from '../../domain/period';
-import { dayOfMonth, dayPath, dayTitle, longDate, weekdayInitial, weekLabel } from './dayLabels';
+import { daysOf, monthOf, weekOf } from '../../domain/period';
+import {
+  dayOfMonth,
+  dayPath,
+  dayTitle,
+  longDate,
+  monthTitle,
+  periodLabel,
+  weekdayInitial,
+  weekLabel,
+} from './dayLabels';
 
 describe('libellés de date', () => {
   it('écrit la date en toutes lettres, avec l’année seulement si elle diffère', () => {
@@ -31,5 +40,15 @@ describe('libellés de date', () => {
   it('mène à l’accueil pour aujourd’hui, à /jour/… sinon', () => {
     expect(dayPath('2026-12-09', '2026-12-09')).toBe('/');
     expect(dayPath('2026-12-08', '2026-12-09')).toBe('/jour/2026-12-08');
+  });
+  it('nomme un mois, avec son année', () => {
+    expect(monthTitle('2026-12-09')).toBe('Décembre 2026');
+    expect(periodLabel(monthOf('2026-11-15'), '2026-12-09')).toBe('Novembre 2026');
+  });
+  it('nomme une semaine du bilan par ses bornes, avec l’année si elle diffère', () => {
+    expect(periodLabel(weekOf('2026-12-09'), '2026-12-09')).toBe('7 – 13 déc.');
+    expect(periodLabel(weekOf('2026-12-01'), '2026-12-09')).toBe('30 nov. – 6 déc.');
+    expect(periodLabel(weekOf('2025-12-10'), '2026-12-09')).toBe('8 – 14 déc. 2025');
+    expect(periodLabel(weekOf('2025-12-31'), '2026-12-09')).toBe('29 déc. 2025 – 4 janv. 2026');
   });
 });

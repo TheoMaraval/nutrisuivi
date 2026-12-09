@@ -13,5 +13,17 @@ describe('STATUS_STYLE', () => {
     expect(style.label.trim()).not.toBe('');
     expect(style.badge).not.toBe('');
     expect(style.dot).not.toBe('');
+    expect(style.marker).not.toBe('');
+  });
+  it('donne une forme différente à chaque statut (la couleur n’est jamais seule)', () => {
+    // Seules les classes de forme comptent : sans elles, deux repères ne différeraient que par la couleur.
+    const shapes = STATUSES.map((status) =>
+      STATUS_STYLE[status].marker
+        .split(' ')
+        .filter((c) => !/^(bg|border)-(status-|transparent)/.test(c))
+        .join(' '),
+    );
+    expect(new Set(shapes).size).toBe(STATUSES.length);
+    expect(STATUS_STYLE.close.marker).toContain('border-2');
   });
 });

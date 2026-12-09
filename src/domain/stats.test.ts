@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import type { Goal } from './goals';
 import type { Nutrients } from './nutrients';
 import { daysOf, weekOf } from './period';
 import {
+  attachGoals,
   bestStreak,
   currentStreak,
   energySplit,
   evaluateDays,
+  STREAK_WINDOW_DAYS,
+  streakWindow,
   summarizePeriod,
   type DaySummary,
+  type DayTotals,
 } from './stats';
 
 const GOAL: Nutrients = { kcal: 1650, protein: 100, fat: 55, carbs: 180 };
@@ -186,5 +191,48 @@ describe('energySplit', () => {
     expect(energySplit(n(10, 0, 0))).toEqual({ protein: 100, fat: 0, carbs: 0 });
     expect(energySplit(n(0, 10, 0))).toEqual({ protein: 0, fat: 100, carbs: 0 });
     expect(energySplit(n(0, 0, 10))).toEqual({ protein: 0, fat: 0, carbs: 100 });
+  });
+});
+
+describe('attachGoals', () => {
+  const GOAL_B: Nutrients = { ...GOAL, kcal: 1800 };
+  const GOALS: Goal[] = [
+    { effectiveFrom: '2026-12-01', values: GOAL },
+    { effectiveFrom: '2026-12-05', values: GOAL_B },
+  ];
+  const ZERO_EXTRAS = { fiber: 0, sugars: 0, salt: 0, sat_fat: 0 };
+
+  it('ajoute l’objectif en vigueur à chaque jour et trie par jour', () => {
+    const rows: DayTotals[] = [
+      { day: '2026-12-06', totals: GOAL, entriesCount: 2 },
+      { day: '2026-11-30', totals: GOAL, entriesCount: 1 },
+    ];
+    expect(attachGoals(rows, GOALS)).toEqual([
+      // avant le premier objectif : le premier s'applique
+      { day: '2026-11-30', totals: { ...GOAL, ...ZERO_EXTRAS }, entriesCount: 1, goal: GOAL },
+      { day: '2026-12-06', totals: { ...GOAL, ...ZERO_EXTRAS }, entriesCount: 2, goal: GOAL_B },
+    ]);
+  });
+  it('ne résume rien sans objectif', () => {
+    expect(attachGoals([{ day: '2026-12-06', totals: GOAL, entriesCount: 2 }], [])).toEqual([]);
+  });
+  it('arrondit les totaux comme l’écran Jour : un jour pile à la tolérance reste dans la cible', () => {
+    // 115,04 g de protéines pour 100 g d'objectif : 15,04 % brut (orange), 115,0 g arrondi (vert).
+    const [summary] = attachGoals(
+      [{ day: '2026-12-02', totals: { ...GOAL, protein: 115.04 }, entriesCount: 1 }],
+      GOALS,
+    );
+    expect(summary.totals.protein).toBe(115);
+    expect(evaluateDays(['2026-12-02'], [summary], '2026-12-08')[0].status).toBe('on_target');
+  });
+});
+
+describe('streakWindow', () => {
+  it('couvre les 90 jours qui précèdent aujourd’hui, du plus ancien à hier', () => {
+    const days = streakWindow('2026-12-09');
+    expect(STREAK_WINDOW_DAYS).toBe(90);
+    expect(days).toHaveLength(90);
+    expect(days[0]).toBe('2026-09-10');
+    expect(days[days.length - 1]).toBe('2026-12-08');
   });
 });

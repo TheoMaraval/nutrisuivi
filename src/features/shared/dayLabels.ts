@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { addDaysIso, fromIsoDate, type IsoDate } from '../../domain/period';
+import { addDaysIso, fromIsoDate, type IsoDate, type Period } from '../../domain/period';
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -41,4 +41,25 @@ export function dayOfMonth(date: IsoDate): string {
 /** Adresse de l'écran Jour pour `date` : l'accueil pour aujourd'hui. */
 export function dayPath(date: IsoDate, today: IsoDate): string {
   return date === today ? '/' : `/jour/${date}`;
+}
+
+/** « Décembre 2026 » : le mois de `date`. */
+export function monthTitle(date: IsoDate): string {
+  return capitalize(format(fromIsoDate(date), 'MMMM yyyy', { locale: fr }));
+}
+
+/**
+ * Période du bilan : « Décembre 2026 » pour un mois ; pour une semaine, « 7 – 13 déc. »,
+ * « 30 nov. – 6 déc. », avec l'année si elle diffère de celle d'aujourd'hui.
+ */
+export function periodLabel(period: Period, today: IsoDate): string {
+  if (period.kind === 'month') return monthTitle(period.start);
+  const crossYear = !sameYear(period.start, period.end);
+  const showYear = crossYear || !sameYear(period.end, today);
+  const sameMonth = period.start.slice(0, 7) === period.end.slice(0, 7);
+  const startPattern = sameMonth ? 'd' : crossYear ? 'd MMM yyyy' : 'd MMM';
+  const endPattern = showYear ? 'd MMM yyyy' : 'd MMM';
+  const start = format(fromIsoDate(period.start), startPattern, { locale: fr });
+  const end = format(fromIsoDate(period.end), endPattern, { locale: fr });
+  return `${start} – ${end}`;
 }

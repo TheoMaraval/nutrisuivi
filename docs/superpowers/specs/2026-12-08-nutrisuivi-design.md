@@ -78,7 +78,7 @@ Supabase (Free, région UE)
 | Routage | React Router en mode hash (`HashRouter`) : aucun réglage de fallback nécessaire sur GitHub Pages |
 | Données serveur | `@supabase/supabase-js` v2 (flow PKCE) + TanStack Query |
 | Formulaires | React Hook Form + Zod |
-| Graphiques | Anneaux en SVG maison ; Recharts pour les barres du bilan |
+| Graphiques | Anneaux en SVG maison ; barres du bilan en HTML/CSS maison, doublées d'un tableau de valeurs (pas de Recharts) |
 | Icônes | `lucide-react` |
 | Dates | `date-fns` + locale `fr` |
 | Polices | Bricolage Grotesque (titres, chiffres) et Manrope (texte), auto-hébergées via `@fontsource-variable/*` (aucun appel à Google Fonts) |
@@ -104,9 +104,10 @@ src/
     goalsRepo.ts  foodsRepo.ts  mealsRepo.ts  favoritesRepo.ts  profileRepo.ts  summariesRepo.ts  accountRepo.ts
     queries.ts         hooks TanStack Query (clés, invalidations, mises à jour optimistes)
   features/
-    auth/  today/  entry/  history/  report/  foods/  favorites/  settings/  onboarding/  privacy/
+    auth/  today/  entry/  history/  report/  foods/  favorites/  settings/  onboarding/  privacy/  shared/
   ui/                composants génériques : Rings, Sheet, Segmented, Chip, NumberField, QuantityStepper,
-                     StatTile, ProgressBar, TabBar, Fab, Toast, EmptyState, ConfirmDialog
+                     StatTile, ProgressBar, TabBar, Fab, Toast, EmptyState, ConfirmDialog,
+                     StatusMarker, StatusLegend, PeriodNav, LoadError
   styles/            tokens.css (clair + sombre), fonts
   app/               App.tsx, routes, providers, garde d'authentification
 supabase/

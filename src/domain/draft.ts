@@ -1,5 +1,6 @@
 import type { Food } from './foods';
 import { MAX_MEAL_ITEMS, MAX_NAME_LENGTH, MAX_NUTRIENT_VALUE, MAX_QUANTITY_G } from './limits';
+import { formatNumber } from './numberFormat';
 import type { MealItem } from './meals';
 import {
   ALL_NUTRIENTS,
@@ -151,18 +152,13 @@ export function draftError(lines: readonly DraftLine[]): string | null {
     (line) => line.quantityG !== null && (line.quantityG <= 0 || line.quantityG > MAX_QUANTITY_G),
   );
   if (badQuantity) {
-    return `Chaque quantité doit être comprise entre 0 et ${formatLimit(MAX_QUANTITY_G)} g.`;
+    return `Chaque quantité doit être comprise entre 0 et ${formatNumber(MAX_QUANTITY_G)} g.`;
   }
   const tooBig = lines.some((line) =>
     ALL_NUTRIENTS.some((key) => (line.values[key] ?? 0) > MAX_NUTRIENT_VALUE),
   );
-  if (tooBig) return `Une ligne dépasse ${formatLimit(MAX_NUTRIENT_VALUE)} : réduis la quantité.`;
+  if (tooBig) return `Une ligne dépasse ${formatNumber(MAX_NUTRIENT_VALUE)} : réduis la quantité.`;
   return null;
-}
-
-/** Nombre entier avec espace fine insécable (U+202F) comme séparateur de milliers. */
-function formatLimit(value: number): string {
-  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
 }
 
 /** Nom proposé pour un favori : les libellés du repas, tronqués à la longueur maximale. */

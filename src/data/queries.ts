@@ -24,6 +24,9 @@ export const queryKeys = {
   /** Préfixe de toutes les périodes de repas en cache. */
   meals: ['meals'] as const,
   mealsBetween: (from: IsoDate, to: IsoDate) => ['meals', from, to] as const,
+  /** Préfixe de tous les résumés de jours en cache (Historique, Bilan). */
+  summaries: ['summaries'] as const,
+  summariesBetween: (from: IsoDate, to: IsoDate) => ['summaries', from, to] as const,
 };
 
 export function createQueryClient(): QueryClient {
@@ -60,6 +63,14 @@ export function useMealsBetween(from: IsoDate, to: IsoDate) {
   return useQuery({
     queryKey: queryKeys.mealsBetween(from, to),
     queryFn: () => getRepos().meals.listBetween(from, to),
+  });
+}
+
+/** Totaux par jour saisi (`daily_summaries`) ; l'objectif s'ajoute avec `attachGoals`. */
+export function useDaySummaries(from: IsoDate, to: IsoDate) {
+  return useQuery({
+    queryKey: queryKeys.summariesBetween(from, to),
+    queryFn: () => getRepos().summaries.listBetween(from, to),
   });
 }
 
@@ -150,13 +161,17 @@ function restoreMeal(queryClient: QueryClient, id: string, rollback: MealRollbac
 }
 
 /**
- * Relit les périodes de repas une fois la dernière mutation de repas terminée : relire plus tôt
- * ferait réapparaître ou disparaître des repas dont la mutation est encore en cours. Pendant
- * `onSettled`, la mutation courante compte encore parmi celles en cours.
+ * Relit les périodes de repas et les résumés de jours (Historique, Bilan) une fois la dernière
+ * mutation de repas terminée : relire plus tôt ferait réapparaître ou disparaître des repas dont
+ * la mutation est encore en cours. Pendant `onSettled`, la mutation courante compte encore parmi
+ * celles en cours. Les résumés ne sont pas mis à jour de façon optimiste.
  */
 function invalidateMealsAfterLast(queryClient: QueryClient) {
   if (queryClient.isMutating({ mutationKey: queryKeys.meals }) > 1) return undefined;
-  return queryClient.invalidateQueries({ queryKey: queryKeys.meals });
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.meals }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.summaries }),
+  ]);
 }
 
 function cachedMeal(queryClient: QueryClient, id: string): Meal | undefined {

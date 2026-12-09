@@ -4,6 +4,7 @@ import { createFoodsRepo, type FoodsRepo } from './foodsRepo';
 import { createGoalsRepo, type GoalsRepo } from './goalsRepo';
 import { createMealsRepo, type MealsRepo } from './mealsRepo';
 import { createProfileRepo, type ProfileRepo } from './profileRepo';
+import { createSummariesRepo, type SummariesRepo } from './summariesRepo';
 import { getSupabase } from './supabaseClient';
 
 export interface Repos {
@@ -13,6 +14,7 @@ export interface Repos {
   foods: FoodsRepo;
   meals: MealsRepo;
   favorites: FavoritesRepo;
+  summaries: SummariesRepo;
 }
 
 let repos: Repos | null = null;
@@ -28,6 +30,7 @@ export function getRepos(): Repos {
       foods: createFoodsRepo(client),
       meals: createMealsRepo(client),
       favorites: createFavoritesRepo(client),
+      summaries: createSummariesRepo(client),
     };
   }
   return repos;

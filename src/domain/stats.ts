@@ -1,16 +1,34 @@
 import { dayStatus, DEFAULT_TOLERANCES, type DayStatus, type Tolerances } from './dayStatus';
-import { averageNutrients, type Nutrients } from './nutrients';
+import { goalForDate, type Goal } from './goals';
+import { averageNutrients, roundTotals, type Nutrients } from './nutrients';
 import { addDaysIso, type IsoDate } from './period';
 
-/**
- * Agrégat d'un jour saisi : totaux, nombre de lignes et objectif en vigueur (`goalForDate`).
- * Construit par `summarizeDays` depuis les repas chargés, ou depuis `daily_summaries` (plan 4).
- */
-export interface DaySummary {
+/** Totaux d'un jour saisi : une ligne de `daily_summaries`, ou les repas chargés (`dayTotalsOf`). */
+export interface DayTotals {
   day: IsoDate;
   totals: Nutrients;
   entriesCount: number;
+}
+
+/** Jour saisi avec l'objectif en vigueur ; en production, construit par `attachGoals`. */
+export interface DaySummary extends DayTotals {
   goal: Nutrients;
+}
+
+/**
+ * Ajoute à chaque jour l'objectif en vigueur (`goalForDate`), après avoir arrondi ses totaux
+ * comme en base (kcal entières, grammes à 0,1). L'écran Jour (repas chargés) et l'historique
+ * (`daily_summaries`) passent tous deux par ici : un même jour a le même statut partout, même
+ * pile à la limite d'une tolérance. Sans aucun objectif, rien n'est résumé. Trié par jour.
+ */
+export function attachGoals(days: readonly DayTotals[], goals: readonly Goal[]): DaySummary[] {
+  const summaries: DaySummary[] = [];
+  for (const { day, totals, entriesCount } of days) {
+    const goal = goalForDate(goals, day);
+    if (!goal) continue;
+    summaries.push({ day, totals: roundTotals(totals), entriesCount, goal: goal.values });
+  }
+  return summaries.sort((a, b) => a.day.localeCompare(b.day));
 }
 
 export interface DayEvaluation {
@@ -104,9 +122,19 @@ export function bestStreak(evaluations: readonly DayEvaluation[]): number {
   return best;
 }
 
+/** Jours chargés pour la série en cours : une série qui les remplit tous s'affiche « 90 j et plus ». */
+export const STREAK_WINDOW_DAYS = 90;
+
+/** Les `STREAK_WINDOW_DAYS` jours qui précèdent `today`, du plus ancien à hier inclus. */
+export function streakWindow(today: IsoDate): IsoDate[] {
+  return Array.from({ length: STREAK_WINDOW_DAYS }, (_, i) =>
+    addDaysIso(today, i - STREAK_WINDOW_DAYS),
+  );
+}
+
 /**
  * Jours verts consécutifs jusqu'à hier inclus ; un jour absent ou non vert arrête la série.
- * Limitée aux évaluations fournies : passer une fenêtre assez longue (ex. 60 jours).
+ * Limitée aux évaluations fournies : passer celles de `streakWindow(today)`.
  */
 export function currentStreak(evaluations: readonly DayEvaluation[], today: IsoDate): number {
   const byDay = new Map(evaluations.map((e) => [e.day, e]));

@@ -2,7 +2,7 @@ import { CalendarDays, ChartColumn, History, Plus, Settings, type LucideIcon } f
 import { Link, matchPath, useLocation } from 'react-router';
 import { isIsoDate, type IsoDate } from '../domain/period';
 import { useEntry } from '../features/entry/EntryProvider';
-import { useToday } from '../features/today/useToday';
+import { useToday } from '../features/shared/useToday';
 
 interface Tab {
   to: string;

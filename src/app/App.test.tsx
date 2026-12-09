@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthListener, Session } from '../data/authRepo';
-import type { Meal, MealInput } from '../domain/meals';
+import { dayTotalsOf, type Meal, type MealInput } from '../domain/meals';
 import { consumeAuthLinkError } from '../features/auth/authLinkError';
 import { FOODS, GOAL, meal, OATS_60G } from '../test/fixtures';
 import { App } from './App';
@@ -40,6 +40,12 @@ vi.mock('../data/repos', () => ({
       remove: async (id: string) => {
         mocks.meals = mocks.meals.filter((m) => m.id !== id);
       },
+    },
+    summaries: {
+      listBetween: (from: string, to: string) =>
+        Promise.resolve(
+          dayTotalsOf(mocks.meals.filter((m) => m.eatenOn >= from && m.eatenOn <= to)),
+        ),
     },
   }),
 }));
@@ -195,5 +201,59 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Ce lien a expiré');
     expect(window.location.hash).toBe('#/connexion');
+  });
+  it('l’historique colore un jour saisi et l’ouvre dans l’écran Jour', async () => {
+    signedInWithGoal();
+    mocks.meals = [
+      meal('m1', 'breakfast', [OATS_60G], {
+        eatenOn: '2026-12-08',
+        createdAt: '2026-12-08T07:00:00Z',
+      }),
+    ];
+    window.location.hash = '#/historique';
+    render(<App />);
+    await userEvent.click(await screen.findByRole('link', { name: 'Mardi 8 décembre, Écart' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hier' })).toBeInTheDocument();
+  });
+  it('un repas ajouté depuis l’historique colore le jour en cours (résumés relus)', async () => {
+    signedInWithGoal();
+    window.location.hash = '#/historique';
+    render(<App />);
+    await screen.findByRole('link', { name: 'Mercredi 9 décembre, Rien saisi, en cours' });
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter un repas' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Ajouter' });
+    await userEvent.type(
+      within(sheet).getByRole('searchbox', { name: 'Rechercher un aliment' }),
+      'flocons',
+    );
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Ajouter Flocons d’avoine/ }));
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter au petit-déjeuner' }));
+    expect(
+      await screen.findByRole('link', { name: 'Mercredi 9 décembre, Écart, en cours' }),
+    ).toBeInTheDocument();
+  });
+  it('le bilan s’ouvre sur la semaine en cours et passe au mois (critère 13.5)', async () => {
+    signedInWithGoal();
+    mocks.meals = [
+      meal('m1', 'breakfast', [OATS_60G], {
+        eatenOn: '2026-12-08',
+        createdAt: '2026-12-08T07:00:00Z',
+      }),
+      meal('m2', 'breakfast', [OATS_60G]),
+    ];
+    window.location.hash = '#/bilan';
+    render(<App />);
+    expect(
+      await screen.findByRole('heading', { level: 2, name: '7 – 13 déc.' }),
+    ).toBeInTheDocument();
+    // Le jour en cours (9 décembre) est exclu du score : seul le 8 compte.
+    expect(await screen.findByRole('region', { name: 'Jours dans l’objectif' })).toHaveTextContent(
+      '0 sur 1 jour saisi',
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Mois' }));
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Décembre 2026' }),
+    ).toBeInTheDocument();
+    expect(window.location.hash).toBe('#/bilan?vue=mois');
   });
 });
