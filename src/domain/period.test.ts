@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDaysIso,
+  calendarWeeks,
   daysOf,
   fromIsoDate,
   isIsoDate,
@@ -97,5 +98,42 @@ describe('daysOf', () => {
       '2026-12-13',
     ]);
     expect(daysOf(monthOf('2026-02-01'))).toHaveLength(28);
+  });
+});
+
+describe('calendarWeeks', () => {
+  it('commence le lundi et complète la dernière semaine (décembre 2026)', () => {
+    const weeks = calendarWeeks(monthOf('2026-12-09'));
+    expect(weeks).toHaveLength(5);
+    expect(weeks[0]).toEqual([
+      null,
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+    ]);
+    expect(weeks[4]).toEqual([
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      null,
+      null,
+      null,
+    ]);
+  });
+  it('tient sur 6 semaines pour un mois qui commence un dimanche (novembre 2026)', () => {
+    const weeks = calendarWeeks(monthOf('2026-11-15'));
+    expect(weeks).toHaveLength(6);
+    expect(weeks[0]).toEqual([null, null, null, null, null, null, '2026-11-01']);
+    expect(weeks[5]).toEqual(['2026-11-30', null, null, null, null, null, null]);
+  });
+  it('tient sur 4 semaines pleines pour février 2027', () => {
+    const weeks = calendarWeeks(monthOf('2027-02-10'));
+    expect(weeks).toHaveLength(4);
+    expect(weeks.flat()).not.toContain(null);
+    expect(weeks[0][0]).toBe('2027-02-01');
   });
 });

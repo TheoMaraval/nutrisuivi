@@ -8,6 +8,8 @@ import {
   currentStreak,
   energySplit,
   evaluateDays,
+  STREAK_WINDOW_DAYS,
+  streakWindow,
   summarizePeriod,
   type DaySummary,
   type DayTotals,
@@ -222,5 +224,15 @@ describe('attachGoals', () => {
     );
     expect(summary.totals.protein).toBe(115);
     expect(evaluateDays(['2026-12-02'], [summary], '2026-12-08')[0].status).toBe('on_target');
+  });
+});
+
+describe('streakWindow', () => {
+  it('couvre les 90 jours qui précèdent aujourd’hui, du plus ancien à hier', () => {
+    const days = streakWindow('2026-12-09');
+    expect(STREAK_WINDOW_DAYS).toBe(90);
+    expect(days).toHaveLength(90);
+    expect(days[0]).toBe('2026-09-10');
+    expect(days[days.length - 1]).toBe('2026-12-08');
   });
 });

@@ -6,6 +6,7 @@ import {
   endOfMonth,
   endOfWeek,
   format,
+  getISODay,
   parseISO,
   startOfMonth,
   startOfWeek,
@@ -73,4 +74,20 @@ export function daysOf(period: Period): IsoDate[] {
   return eachDayOfInterval({ start: fromIsoDate(period.start), end: fromIsoDate(period.end) }).map(
     toIsoDate,
   );
+}
+
+/**
+ * Semaines d'un mois pour un calendrier qui commence le lundi : 4 à 6 lignes de 7 cases, `null`
+ * pour les cases hors du mois.
+ */
+export function calendarWeeks(period: Period): Array<Array<IsoDate | null>> {
+  const lead = getISODay(fromIsoDate(period.start)) - 1; // lundi → 0, dimanche → 6
+  const cells: Array<IsoDate | null> = [
+    ...Array.from({ length: lead }, () => null),
+    ...daysOf(period),
+  ];
+  while (cells.length % 7 !== 0) cells.push(null);
+  const weeks: Array<Array<IsoDate | null>> = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
 }

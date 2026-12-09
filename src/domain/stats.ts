@@ -122,6 +122,16 @@ export function bestStreak(evaluations: readonly DayEvaluation[]): number {
   return best;
 }
 
+/** Jours chargés pour la série en cours : une série qui les remplit tous s'affiche « 90 j et plus ». */
+export const STREAK_WINDOW_DAYS = 90;
+
+/** Les `STREAK_WINDOW_DAYS` jours qui précèdent `today`, du plus ancien à hier inclus. */
+export function streakWindow(today: IsoDate): IsoDate[] {
+  return Array.from({ length: STREAK_WINDOW_DAYS }, (_, i) =>
+    addDaysIso(today, i - STREAK_WINDOW_DAYS),
+  );
+}
+
 /**
  * Jours verts consécutifs jusqu'à hier inclus ; un jour absent ou non vert arrête la série.
  * Limitée aux évaluations fournies : passer une fenêtre assez longue (ex. 60 jours).
