@@ -12,7 +12,7 @@ const SECTIONS = [
   },
   {
     title: 'Où',
-    body: 'Dans une base Supabase hébergée dans l’Union européenne (Paris). Chaque compte ne voit que ses propres données, ce que la base impose elle-même.',
+    body: 'Tes données sont dans une base Supabase hébergée dans l’Union européenne (Paris). Chaque compte ne voit que ses propres données, ce que la base impose elle-même. L’app est une page servie par GitHub Pages (GitHub, États-Unis) : comme tout hébergeur web, GitHub reçoit l’adresse IP des visiteurs, mais aucune de tes données nutritionnelles. Les emails de confirmation et de réinitialisation partent par Brevo (France), qui reçoit ton adresse email.',
   },
   {
     title: 'Combien de temps',
