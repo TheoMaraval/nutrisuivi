@@ -4,6 +4,7 @@ import {
   averageNutrients,
   emptyNutrients,
   isExtraNutrient,
+  isNutrientKey,
   NUTRIENT_LABELS,
   roundNutrient,
   sumNutrients,
@@ -125,5 +126,14 @@ describe('catalogue des nutriments', () => {
     ]);
     expect(NUTRIENT_LABELS.protein).toBe('Protéines');
     expect(NUTRIENT_LABELS.sat_fat).toBe('AG saturés');
+  });
+});
+
+describe('isNutrientKey', () => {
+  it('reconnaît les 8 nutriments et rien d’autre', () => {
+    expect(isNutrientKey('kcal')).toBe(true);
+    expect(isNutrientKey('sat_fat')).toBe(true);
+    expect(isNutrientKey('sodium')).toBe(false);
+    expect(isNutrientKey('')).toBe(false);
   });
 });

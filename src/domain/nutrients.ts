@@ -25,6 +25,10 @@ export function isExtraNutrient(key: NutrientKey): key is ExtraNutrient {
   return (EXTRA_NUTRIENTS as readonly NutrientKey[]).includes(key);
 }
 
+export function isNutrientKey(value: string): value is NutrientKey {
+  return (ALL_NUTRIENTS as readonly string[]).includes(value);
+}
+
 /** Absorbe le bruit binaire (ex. 8.049999999999999) avant d'arrondir. */
 function clean(value: number): number {
   return Number(value.toPrecision(12));
