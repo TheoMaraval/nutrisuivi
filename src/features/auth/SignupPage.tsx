@@ -8,6 +8,7 @@ import { AuthLayout, LINK_CLASS } from '../../ui/AuthLayout';
 import { Button } from '../../ui/Button';
 import { FormAlert } from '../../ui/FormAlert';
 import { TextField } from '../../ui/TextField';
+import { appRootUrl } from './redirect';
 import { signupSchema, type SignupInput, type SignupOutput } from './schemas';
 
 export function SignupPage() {
@@ -28,7 +29,7 @@ export function SignupPage() {
   const onSubmit = handleSubmit(async ({ displayName, email, password }) => {
     setFormError(null);
     try {
-      const result = await getRepos().auth.signUp({ displayName, email, password });
+      const result = await getRepos().auth.signUp({ displayName, email, password }, appRootUrl());
       setAwaitingConfirmation(result === 'confirmation-required');
     } catch (error) {
       setFormError(userMessage(error));

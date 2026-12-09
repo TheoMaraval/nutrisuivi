@@ -1,13 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAuthRepo } from './authRepo';
-import { DataError, GENERIC_ERROR, SIGNUP_FAILED_ERROR } from './errors';
+import { DataError, GENERIC_ERROR, LINK_EXPIRED, SIGNUP_FAILED_ERROR } from './errors';
 import type { AppSupabaseClient } from './supabaseClient';
+
+const ROOT = 'http://localhost:5173/';
 
 function setup() {
   const unsubscribe = vi.fn();
   const auth = {
     signInWithPassword: vi.fn().mockResolvedValue({ data: { session: {} }, error: null }),
     signUp: vi.fn().mockResolvedValue({ data: { session: {} }, error: null }),
+    verifyOtp: vi.fn().mockResolvedValue({ data: { session: {}, user: {} }, error: null }),
     signOut: vi.fn().mockResolvedValue({ error: null }),
     resetPasswordForEmail: vi.fn().mockResolvedValue({ data: {}, error: null }),
     updateUser: vi.fn().mockResolvedValue({ data: { user: {} }, error: null }),
@@ -48,12 +51,30 @@ describe('authRepo', () => {
   });
   it('inscrit avec le consentement et le prénom dans les métadonnées', async () => {
     const { auth, repo } = setup();
-    await repo.signUp({ email: 'Theo@exemple.fr', password: 'secret123', displayName: ' Théo ' });
+    await repo.signUp(
+      { email: 'Theo@exemple.fr', password: 'secret123', displayName: ' Théo ' },
+      ROOT,
+    );
     expect(auth.signUp).toHaveBeenCalledWith({
       email: 'theo@exemple.fr',
       password: 'secret123',
-      options: { data: { consent: true, display_name: 'Théo' } },
+      options: { emailRedirectTo: ROOT, data: { consent: true, display_name: 'Théo' } },
     });
+  });
+  it('valide un lien d’email par son token_hash', async () => {
+    const { auth, repo } = setup();
+    await repo.verifyEmailLink('abc123', 'recovery');
+    expect(auth.verifyOtp).toHaveBeenCalledWith({ token_hash: 'abc123', type: 'recovery' });
+  });
+  it('explique un lien d’email expiré ou déjà utilisé', async () => {
+    const { auth, repo } = setup();
+    auth.verifyOtp.mockResolvedValueOnce({
+      data: { session: null, user: null },
+      error: { code: 'otp_expired', status: 403, message: 'Email link is invalid or has expired' },
+    });
+    await expect(repo.verifyEmailLink('abc123', 'email')).rejects.toEqual(
+      new DataError(LINK_EXPIRED),
+    );
   });
   it('signale un échec d’inscription', async () => {
     const { auth, repo } = setup();
@@ -62,30 +83,36 @@ describe('authRepo', () => {
       error: { code: 'unexpected_failure', status: 500, message: 'Database error saving new user' },
     });
     await expect(
-      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }),
+      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }, ROOT),
     ).rejects.toEqual(new DataError(SIGNUP_FAILED_ERROR));
   });
   it('refuse un prénom de plus de 80 caractères sans appeler Supabase', async () => {
     const { auth, repo } = setup();
     await expect(
-      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: ` ${'a'.repeat(81)} ` }),
+      repo.signUp(
+        { email: 'x@y.fr', password: 'secret123', displayName: ` ${'a'.repeat(81)} ` },
+        ROOT,
+      ),
     ).rejects.toEqual(new DataError('Le prénom ne doit pas dépasser 80 caractères.'));
     expect(auth.signUp).not.toHaveBeenCalled();
-    await repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: 'a'.repeat(80) });
+    await repo.signUp(
+      { email: 'x@y.fr', password: 'secret123', displayName: 'a'.repeat(80) },
+      ROOT,
+    );
     expect(auth.signUp).toHaveBeenCalledTimes(1);
   });
   it('indique une inscription en attente de confirmation par email (pas une erreur)', async () => {
     const { auth, repo } = setup();
     auth.signUp.mockResolvedValueOnce({ data: { user: {}, session: null }, error: null });
     await expect(
-      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }),
+      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }, ROOT),
     ).resolves.toBe('confirmation-required');
   });
   it('indique une inscription connectée quand la session est ouverte', async () => {
     const { auth, repo } = setup();
     auth.signUp.mockResolvedValueOnce({ data: { user: {}, session: {} }, error: null });
     await expect(
-      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }),
+      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }, ROOT),
     ).resolves.toBe('signed-in');
   });
   it('se déconnecte', async () => {

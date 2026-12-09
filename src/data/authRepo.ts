@@ -20,6 +20,9 @@ export type AuthListener = (event: AuthChangeEvent, session: Session | null) => 
 /** `confirmation-required` : compte créé, mais Supabase attend le clic sur le lien de l'email. */
 export type SignUpResult = 'signed-in' | 'confirmation-required';
 
+/** Lien d'email validé dans l'app : confirmation d'inscription ou réinitialisation du mot de passe. */
+export type EmailLinkType = 'email' | 'recovery';
+
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
@@ -44,8 +47,14 @@ export function createAuthRepo(client: AppSupabaseClient) {
       if (error) fail(error);
     },
 
-    /** Le consentement est exigé par le trigger `handle_new_user` : l'interface l'a déjà recueilli. */
-    async signUp({ email, password, displayName }: SignUpInput): Promise<SignUpResult> {
+    /**
+     * Le consentement est exigé par le trigger `handle_new_user` : l'interface l'a déjà recueilli.
+     * `redirectTo` : adresse de l'app où ramène le lien de confirmation (`{{ .RedirectTo }}`).
+     */
+    async signUp(
+      { email, password, displayName }: SignUpInput,
+      redirectTo: string,
+    ): Promise<SignUpResult> {
       const name = displayName.trim();
       if (name.length > MAX_NAME_LENGTH) {
         throw new DataError(`Le prénom ne doit pas dépasser ${MAX_NAME_LENGTH} caractères.`);
@@ -53,7 +62,7 @@ export function createAuthRepo(client: AppSupabaseClient) {
       const { data, error } = await client.auth.signUp({
         email: normalizeEmail(email),
         password,
-        options: { data: { consent: true, display_name: name } },
+        options: { emailRedirectTo: redirectTo, data: { consent: true, display_name: name } },
       });
       if (error) fail(error, { signUp: true });
       return data.session ? 'signed-in' : 'confirmation-required';
@@ -76,6 +85,16 @@ export function createAuthRepo(client: AppSupabaseClient) {
 
     async updatePassword(password: string): Promise<void> {
       const { error } = await client.auth.updateUser({ password });
+      if (error) fail(error);
+    },
+
+    /**
+     * Valide un lien d'email (`token_hash`), sans code PKCE : marche dans n'importe quel navigateur.
+     * Ouvre la session ; pour `recovery`, Supabase émet PASSWORD_RECOVERY, qu'AuthProvider
+     * transforme en mode « nouveau mot de passe ».
+     */
+    async verifyEmailLink(tokenHash: string, type: EmailLinkType): Promise<void> {
+      const { error } = await client.auth.verifyOtp({ token_hash: tokenHash, type });
       if (error) fail(error);
     },
   };
