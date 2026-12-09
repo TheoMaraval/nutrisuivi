@@ -209,3 +209,129 @@ describe('useCreateFavorite', () => {
     await waitFor(() => expect(onError).toHaveBeenCalled());
   });
 });
+
+describe('mutations de repas concurrentes', () => {
+  const LUNCH: Meal = { ...BREAKFAST, id: 'm2', slot: 'lunch' };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- on retire createdAt
+  const { createdAt: _lunchCreatedAt, ...LUNCH_INPUT } = LUNCH;
+
+  function renderMealMutations(feedback: { onError?: (error: unknown) => void } = {}) {
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(WEEK, []);
+    const { result } = renderHook(
+      () => ({
+        first: useSaveMeal(feedback),
+        second: useSaveMeal(feedback),
+        remove: useDeleteMeal(feedback),
+      }),
+      { wrapper },
+    );
+    return { client, result };
+  }
+
+  it('n’invalide les périodes qu’après la dernière mutation', async () => {
+    const first = deferred<void>();
+    const second = deferred<void>();
+    repos.meals.save.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { client, result } = renderMealMutations();
+    act(() => result.current.first.mutate(BREAKFAST_INPUT));
+    act(() => result.current.second.mutate(LUNCH_INPUT));
+    await waitFor(() => expect(client.getQueryData<Meal[]>(WEEK)).toHaveLength(2));
+    await act(async () => first.resolve());
+    await waitFor(() => expect(repos.meals.save).toHaveBeenCalledTimes(2));
+    expect(client.getQueryData<Meal[]>(WEEK)?.map((meal) => meal.id)).toEqual(['m1', 'm2']);
+    expect(client.getQueryState(WEEK)?.isInvalidated).toBe(false);
+    await act(async () => second.resolve());
+    await waitFor(() => expect(client.getQueryState(WEEK)?.isInvalidated).toBe(true));
+  });
+
+  it('l’échec d’un enregistrement ne retire que son repas', async () => {
+    const first = deferred<void>();
+    const second = deferred<void>();
+    repos.meals.save.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const onError = vi.fn();
+    const { client, result } = renderMealMutations({ onError });
+    act(() => result.current.first.mutate(BREAKFAST_INPUT));
+    act(() => result.current.second.mutate(LUNCH_INPUT));
+    await waitFor(() => expect(client.getQueryData<Meal[]>(WEEK)).toHaveLength(2));
+    await act(async () => first.reject(new Error('réseau')));
+    await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(client.getQueryData<Meal[]>(WEEK)?.map((meal) => meal.id)).toEqual(['m2']);
+    await act(async () => second.resolve());
+    expect(client.getQueryData<Meal[]>(WEEK)?.map((meal) => meal.id)).toEqual(['m2']);
+  });
+
+  it('la suppression ne part qu’une fois l’enregistrement terminé', async () => {
+    const save = deferred<void>();
+    repos.meals.save.mockReturnValue(save.promise);
+    repos.meals.remove.mockResolvedValue(undefined);
+    const { client, result } = renderMealMutations();
+    act(() => result.current.first.mutate(BREAKFAST_INPUT));
+    act(() => result.current.remove.mutate({ ...BREAKFAST }));
+    await waitFor(() => expect(client.getQueryData(WEEK)).toEqual([]));
+    expect(repos.meals.save).toHaveBeenCalledTimes(1);
+    expect(repos.meals.remove).not.toHaveBeenCalled();
+    await act(async () => save.resolve());
+    await waitFor(() => expect(repos.meals.remove).toHaveBeenCalledWith('m1'));
+  });
+
+  it('un enregistrement en échec ne fait pas revenir un repas supprimé ensuite', async () => {
+    const save = deferred<void>();
+    const remove = deferred<void>();
+    repos.meals.save.mockReturnValue(save.promise);
+    repos.meals.remove.mockReturnValue(remove.promise);
+    const { client, result } = renderMealMutations();
+    client.setQueryData(WEEK, [BREAKFAST]);
+    act(() => result.current.first.mutate({ ...BREAKFAST_INPUT, slot: 'snack' }));
+    act(() => result.current.remove.mutate(BREAKFAST));
+    await waitFor(() => expect(client.getQueryData(WEEK)).toEqual([]));
+    await act(async () => save.reject(new Error('réseau')));
+    await waitFor(() => expect(repos.meals.remove).toHaveBeenCalledWith('m1'));
+    expect(client.getQueryData(WEEK)).toEqual([]);
+    await act(async () => remove.resolve());
+  });
+
+  it('remet la version d’avant d’un repas modifié si l’enregistrement échoue', async () => {
+    repos.meals.save.mockRejectedValue(new Error('réseau'));
+    const onError = vi.fn();
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(WEEK, [BREAKFAST]);
+    const { result } = renderHook(() => useSaveMeal({ onError }), { wrapper });
+    act(() => result.current.mutate({ ...BREAKFAST_INPUT, slot: 'snack' }));
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(client.getQueryData(WEEK)).toEqual([BREAKFAST]);
+  });
+
+  it('remet un repas déplacé dans une autre semaine si l’enregistrement échoue', async () => {
+    repos.meals.save.mockRejectedValue(new Error('réseau'));
+    const onError = vi.fn();
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(WEEK, [BREAKFAST]);
+    client.setQueryData(NEXT_WEEK, []);
+    const { result } = renderHook(() => useSaveMeal({ onError }), { wrapper });
+    act(() => result.current.mutate({ ...BREAKFAST_INPUT, eatenOn: '2026-12-15' }));
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(client.getQueryData(WEEK)).toEqual([BREAKFAST]);
+    expect(client.getQueryData(NEXT_WEEK)).toEqual([]);
+  });
+
+  it('onError voit le cache déjà restauré', async () => {
+    repos.meals.save.mockRejectedValue(new Error('réseau'));
+    repos.meals.remove.mockRejectedValue(new Error('réseau'));
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(WEEK, [BREAKFAST]);
+    const seen: unknown[] = [];
+    const onError = () => seen.push(client.getQueryData(WEEK));
+    const { result } = renderHook(
+      () => ({ save: useSaveMeal({ onError }), remove: useDeleteMeal({ onError }) }),
+      { wrapper },
+    );
+    await act(async () => {
+      await result.current.save.mutateAsync(LUNCH_INPUT).catch(() => undefined);
+    });
+    await act(async () => {
+      await result.current.remove.mutateAsync(BREAKFAST).catch(() => undefined);
+    });
+    expect(seen).toEqual([[BREAKFAST], [BREAKFAST]]);
+  });
+});

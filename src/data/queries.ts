@@ -94,25 +94,69 @@ export interface MutationFeedback {
   onError?: (error: unknown) => void;
 }
 
-type MealsSnapshot = Array<[QueryKey, Meal[]]>;
+/**
+ * Les mutations de repas partagent une clé et un `scope` : leurs requêtes partent une à une, dans
+ * l'ordre (une suppression ne doublera pas l'enregistrement qu'elle suit), tandis que `onMutate`
+ * met l'écran à jour tout de suite.
+ */
+const MEAL_MUTATION = { mutationKey: queryKeys.meals, scope: { id: 'meals' } };
 
-/** Applique `update` à chaque période de repas en cache ; renvoie l'état d'avant pour l'annuler. */
+/**
+ * Par période en cache : version du repas avant la mutation (`undefined` : il n'y était pas) et
+ * présence du repas juste après la mise à jour optimiste.
+ */
+type MealRollback = Array<[key: QueryKey, previous: Meal | undefined, presentAfter: boolean]>;
+
+/** Applique `update` à chaque période de repas en cache ; note de quoi annuler pour le repas `id`. */
 function patchCachedMeals(
   queryClient: QueryClient,
+  id: string,
   update: (meals: Meal[], from: IsoDate, to: IsoDate) => Meal[],
-): MealsSnapshot {
-  const snapshot: MealsSnapshot = [];
+): MealRollback {
+  const rollback: MealRollback = [];
   for (const [key, meals] of queryClient.getQueriesData<Meal[]>({ queryKey: queryKeys.meals })) {
     const [, from, to] = key;
     if (!meals || typeof from !== 'string' || typeof to !== 'string') continue;
-    snapshot.push([key, meals]);
-    queryClient.setQueryData<Meal[]>(key, update(meals, from, to));
+    const updated = update(meals, from, to);
+    rollback.push([
+      key,
+      meals.find((meal) => meal.id === id),
+      updated.some((meal) => meal.id === id),
+    ]);
+    queryClient.setQueryData<Meal[]>(key, updated);
   }
-  return snapshot;
+  return rollback;
 }
 
-function restoreMeals(queryClient: QueryClient, snapshot: MealsSnapshot): void {
-  for (const [key, meals] of snapshot) queryClient.setQueryData(key, meals);
+/**
+ * Annule la mutation du seul repas `id` dans le cache actuel, sans toucher aux mises à jour
+ * optimistes des autres mutations. Si une mutation suivante a déjà ajouté ou retiré ce repas
+ * dans une période, cette période est laissée telle quelle.
+ */
+function restoreMeal(queryClient: QueryClient, id: string, rollback: MealRollback): void {
+  for (const [key, previous, presentAfter] of rollback) {
+    queryClient.setQueryData<Meal[]>(key, (meals) => {
+      if (!meals) return meals;
+      const present = meals.some((meal) => meal.id === id);
+      if (present !== presentAfter) return meals;
+      if (present) {
+        return previous
+          ? meals.map((meal) => (meal.id === id ? previous : meal))
+          : meals.filter((meal) => meal.id !== id);
+      }
+      return previous ? [...meals, previous] : meals;
+    });
+  }
+}
+
+/**
+ * Relit les périodes de repas une fois la dernière mutation de repas terminée : relire plus tôt
+ * ferait réapparaître ou disparaître des repas dont la mutation est encore en cours. Pendant
+ * `onSettled`, la mutation courante compte encore parmi celles en cours.
+ */
+function invalidateMealsAfterLast(queryClient: QueryClient) {
+  if (queryClient.isMutating({ mutationKey: queryKeys.meals }) > 1) return undefined;
+  return queryClient.invalidateQueries({ queryKey: queryKeys.meals });
 }
 
 function cachedMeal(queryClient: QueryClient, id: string): Meal | undefined {
@@ -127,22 +171,23 @@ function cachedMeal(queryClient: QueryClient, id: string): Meal | undefined {
 export function useSaveMeal({ onError }: MutationFeedback = {}) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...MEAL_MUTATION,
     mutationFn: (meal: MealInput) => getRepos().meals.save(meal),
     onMutate: async (meal) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.meals });
       const createdAt = cachedMeal(queryClient, meal.id)?.createdAt ?? new Date().toISOString();
       const saved: Meal = { ...meal, createdAt };
-      const snapshot = patchCachedMeals(queryClient, (meals, from, to) => {
+      const rollback = patchCachedMeals(queryClient, meal.id, (meals, from, to) => {
         const others = meals.filter((m) => m.id !== meal.id);
         return meal.eatenOn >= from && meal.eatenOn <= to ? [...others, saved] : others;
       });
-      return { snapshot };
+      return { rollback };
     },
-    onError: (error, _meal, context) => {
-      if (context) restoreMeals(queryClient, context.snapshot);
+    onError: (error, meal, context) => {
+      if (context) restoreMeal(queryClient, meal.id, context.rollback);
       onError?.(error);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.meals }),
+    onSettled: () => invalidateMealsAfterLast(queryClient),
   });
 }
 
@@ -150,19 +195,20 @@ export function useSaveMeal({ onError }: MutationFeedback = {}) {
 export function useDeleteMeal({ onError }: MutationFeedback = {}) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...MEAL_MUTATION,
     mutationFn: (meal: Meal) => getRepos().meals.remove(meal.id),
     onMutate: async (meal) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.meals });
-      const snapshot = patchCachedMeals(queryClient, (meals) =>
+      const rollback = patchCachedMeals(queryClient, meal.id, (meals) =>
         meals.filter((m) => m.id !== meal.id),
       );
-      return { snapshot };
+      return { rollback };
     },
-    onError: (error, _meal, context) => {
-      if (context) restoreMeals(queryClient, context.snapshot);
+    onError: (error, meal, context) => {
+      if (context) restoreMeal(queryClient, meal.id, context.rollback);
       onError?.(error);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.meals }),
+    onSettled: () => invalidateMealsAfterLast(queryClient),
   });
 }
 
