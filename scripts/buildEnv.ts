@@ -17,6 +17,8 @@ export function publicBase(raw: string | undefined): string {
   return value;
 }
 
+const REQUIRED_VARIABLES = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY'] as const;
+
 /**
  * Garde-fou avant le build : configuration Supabase valide et sans clé secrète. En CI
  * (`required`), les deux variables sont exigées ; en local, un build sans `.env.local` reste
@@ -25,5 +27,13 @@ export function publicBase(raw: string | undefined): string {
 export function checkBuildEnv(env: SupabaseEnvSource, { required }: { required: boolean }): void {
   const configured =
     env.VITE_SUPABASE_URL !== undefined || env.VITE_SUPABASE_PUBLISHABLE_KEY !== undefined;
+  if (required) {
+    const missing = REQUIRED_VARIABLES.filter((name) => !env[name]?.trim());
+    if (missing.length > 0) {
+      throw new Error(
+        `Configuration Supabase manquante : ${missing.join(' et ')}. En CI, ajoute-la dans les variables du dépôt GitHub (Settings › Secrets and variables › Actions › Variables).`,
+      );
+    }
+  }
   if (required || configured) readSupabaseEnv(env);
 }

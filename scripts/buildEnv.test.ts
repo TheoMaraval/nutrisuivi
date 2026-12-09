@@ -38,6 +38,28 @@ describe('checkBuildEnv', () => {
       ),
     ).toThrow(/Configuration Supabase manquante/);
   });
+  it('nomme les variables manquantes et renvoie vers les variables GitHub en CI', () => {
+    const message = (env: Record<string, string>) => {
+      try {
+        checkBuildEnv(env, { required: true });
+      } catch (error) {
+        return (error as Error).message;
+      }
+      return '';
+    };
+    const both = message({});
+    expect(both).toMatch(/VITE_SUPABASE_URL/);
+    expect(both).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY/);
+    expect(both).toMatch(/Settings/);
+    expect(both).toMatch(/Variables/);
+    expect(both).not.toMatch(/\.env\.local/);
+    const onlyKey = message({
+      VITE_SUPABASE_URL: VALID.VITE_SUPABASE_URL,
+      VITE_SUPABASE_PUBLISHABLE_KEY: ' ',
+    });
+    expect(onlyKey).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY/);
+    expect(onlyKey).not.toMatch(/VITE_SUPABASE_URL/);
+  });
   it('accepte une configuration valide en CI', () => {
     expect(() => checkBuildEnv(VALID, { required: true })).not.toThrow();
   });
