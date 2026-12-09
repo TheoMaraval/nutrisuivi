@@ -57,12 +57,15 @@ export interface SlotGroup {
   totals: Nutrients;
 }
 
-/** Repas par moment, dans l'ordre de la journée ; moments vides omis ; dans un moment, par heure de saisie. */
+/**
+ * Repas par moment, dans l'ordre de la journée ; moments vides omis ; dans un moment, par heure
+ * de saisie puis par identifiant (ordre stable quel que soit l'ordre renvoyé par le serveur).
+ */
 export function groupBySlot(meals: readonly Meal[]): SlotGroup[] {
   return DAY_SLOTS.map((slot) => {
     const list = meals
       .filter((meal) => meal.slot === slot)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
     return { slot, meals: list, totals: mealsTotals(list) };
   }).filter((group) => group.meals.length > 0);
 }

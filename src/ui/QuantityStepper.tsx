@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
 import { MAX_QUANTITY_G } from '../domain/limits';
+import { roundTenth } from '../domain/nutrients';
 import { Chip } from './Chip';
 import { formatNumber } from './format';
 import { NumberField } from './NumberField';
@@ -18,10 +19,6 @@ interface QuantityStepperProps {
 const SHORTCUTS_G = [50, 100, 150];
 const STEP_BUTTON =
   'grid size-12 shrink-0 cursor-pointer place-items-center rounded-control bg-track text-ink transition-opacity duration-200 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to disabled:cursor-not-allowed disabled:opacity-40';
-
-function roundTenth(value: number): number {
-  return Math.round(value * 10) / 10;
-}
 
 /** Quantité en grammes : −/+ par pas de 10 g, saisie directe, raccourcis portion / 50 / 100 / 150 g. */
 export function QuantityStepper({

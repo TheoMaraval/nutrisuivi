@@ -7,6 +7,8 @@ import {
   isNutrientKey,
   NUTRIENT_LABELS,
   roundNutrient,
+  roundTenth,
+  roundTotals,
   sumNutrients,
   withValue,
 } from './nutrients';
@@ -72,11 +74,36 @@ describe('sumNutrients', () => {
   });
 });
 
+describe('roundTenth', () => {
+  it('arrondit à 0,1 en absorbant le bruit binaire', () => {
+    expect(roundTenth(59.99999999999999)).toBe(60);
+    expect(roundTenth(0.1 + 0.2)).toBe(0.3);
+    expect(roundTenth(4.25)).toBe(4.3);
+  });
+});
+
+describe('roundTotals', () => {
+  it('arrondit des totaux comme en base, un supplément inconnu compte pour 0', () => {
+    expect(
+      roundTotals({ kcal: 1815.4, protein: 115.04, fat: 0.1 + 0.2, carbs: 10, fiber: null }),
+    ).toEqual({
+      kcal: 1815,
+      protein: 115,
+      fat: 0.3,
+      carbs: 10,
+      fiber: 0,
+      sugars: 0,
+      salt: 0,
+      sat_fat: 0,
+    });
+  });
+});
+
 describe('averageNutrients', () => {
   it('renvoie null pour une liste vide', () => {
     expect(averageNutrients([])).toBeNull();
   });
-  it('calcule la moyenne arrondie de chaque nutriment', () => {
+  it('calcule la moyenne arrondie de chaque nutriment ; un supplément inconnu partout vaut null', () => {
     expect(
       averageNutrients([
         { kcal: 1610, protein: 100, fat: 55, carbs: 180 },
@@ -87,10 +114,28 @@ describe('averageNutrients', () => {
       protein: 95,
       fat: 52.5,
       carbs: 177.8,
-      fiber: 0,
-      sugars: 0,
+      fiber: null,
+      sugars: null,
+      salt: null,
+      sat_fat: null,
+    });
+  });
+  it('moyenne un supplément sur les seuls éléments où il est connu', () => {
+    expect(
+      averageNutrients([
+        { kcal: 1, protein: 1, fat: 1, carbs: 1, fiber: 30 },
+        { kcal: 3, protein: 3, fat: 3, carbs: 3, fiber: null },
+        { kcal: 2, protein: 2, fat: 2, carbs: 2, fiber: 25, salt: 0 },
+      ]),
+    ).toEqual({
+      kcal: 2,
+      protein: 2,
+      fat: 2,
+      carbs: 2,
+      fiber: 27.5,
+      sugars: null,
       salt: 0,
-      sat_fat: 0,
+      sat_fat: null,
     });
   });
 });

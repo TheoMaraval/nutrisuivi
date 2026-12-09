@@ -95,6 +95,11 @@ describe('groupBySlot', () => {
     expect(groups[1].meals.map((m) => m.id)).toEqual(['s1', 's2']);
     expect(groups[1].totals.kcal).toBe(170);
   });
+  it('départage deux repas saisis à la même heure par identifiant', () => {
+    const b = meal('b', '2026-12-08', 'lunch', [item('Riz', values(1))]);
+    const a = meal('a', '2026-12-08', 'lunch', [item('Poulet', values(1))]);
+    expect(groupBySlot([b, a])[0].meals.map((m) => m.id)).toEqual(['a', 'b']);
+  });
 });
 
 describe('summarizeDays', () => {
