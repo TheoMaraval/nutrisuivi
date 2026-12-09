@@ -1,4 +1,4 @@
-import type { Session } from '@supabase/supabase-js';
+import type { Session } from '../../data/authRepo';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,

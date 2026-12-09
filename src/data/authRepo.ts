@@ -1,6 +1,10 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
+import { MAX_NAME_LENGTH } from '../domain/limits';
 import { authErrorMessage, DataError, type AuthErrorLike } from './errors';
 import type { AppSupabaseClient } from './supabaseClient';
+
+/** Types de session exposés au reste de l'app : seul src/data dépend de @supabase/*. */
+export type { AuthChangeEvent, Session };
 
 export interface Credentials {
   email: string;
@@ -19,8 +23,6 @@ export type SignUpResult = 'signed-in' | 'confirmation-required';
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
-
-const MAX_DISPLAY_NAME = 80;
 
 function fail(error: AuthErrorLike, context?: { signUp?: boolean }): never {
   throw new DataError(authErrorMessage(error, context), { cause: error });
@@ -45,8 +47,8 @@ export function createAuthRepo(client: AppSupabaseClient) {
     /** Le consentement est exigé par le trigger `handle_new_user` : l'interface l'a déjà recueilli. */
     async signUp({ email, password, displayName }: SignUpInput): Promise<SignUpResult> {
       const name = displayName.trim();
-      if (name.length > MAX_DISPLAY_NAME) {
-        throw new DataError(`Le prénom ne doit pas dépasser ${MAX_DISPLAY_NAME} caractères.`);
+      if (name.length > MAX_NAME_LENGTH) {
+        throw new DataError(`Le prénom ne doit pas dépasser ${MAX_NAME_LENGTH} caractères.`);
       }
       const { data, error } = await client.auth.signUp({
         email: normalizeEmail(email),

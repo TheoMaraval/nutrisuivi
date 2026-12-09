@@ -9,6 +9,7 @@ import { computePortion } from '../../domain/portion';
 import { Button } from '../../ui/Button';
 import { FormAlert } from '../../ui/FormAlert';
 import { formatNumber, formatNutrient } from '../../ui/format';
+import { logError } from '../../ui/logError';
 import { NUTRIENT_COLORS } from '../../ui/nutrientColors';
 import { Rings, type RingDatum } from '../../ui/Rings';
 import { STATUS_STYLE } from '../../ui/status';
@@ -30,7 +31,7 @@ export function TodayPreview() {
     try {
       await getRepos().auth.signOut();
     } catch (error) {
-      console.error(error);
+      logError(error, 'Déconnexion');
       setSignOutError(userMessage(error));
       setPending(false);
     }

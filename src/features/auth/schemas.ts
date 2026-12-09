@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_NAME_LENGTH } from '../../domain/limits';
 
 const email = z
   .string()
@@ -23,7 +24,7 @@ export const loginSchema = z.object({
 });
 
 export const signupSchema = z.object({
-  displayName: z.string().trim().max(80, '80 caractères maximum.'),
+  displayName: z.string().trim().max(MAX_NAME_LENGTH, `${MAX_NAME_LENGTH} caractères maximum.`),
   email,
   password: newPassword,
   consent: z
