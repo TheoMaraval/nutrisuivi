@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { DayStatus } from '../../domain/dayStatus';
 import type { IsoDate } from '../../domain/period';
 import type { DayEvaluation } from '../../domain/stats';
 import { STATUS_STYLE } from '../../ui/status';
@@ -19,14 +18,6 @@ interface WeekStripProps {
 
 const NO_GOAL_LABEL = 'Sans objectif';
 const NO_GOAL_MARKER = 'h-0.5 w-2.5 rounded-full bg-status-none';
-
-/** Un statut = une couleur et une forme : plein (cible), anneau (proche), barre (écart). */
-const MARKER: Record<DayStatus, string> = {
-  empty: 'size-1.5 rounded-full bg-status-none',
-  on_target: 'size-1.5 rounded-full bg-status-ok',
-  close: 'size-1.5 rounded-full border-2 border-status-mid bg-transparent',
-  off_target: 'h-1.5 w-3 rounded-sm bg-status-bad',
-};
 
 const CELL =
   'flex min-h-16 flex-col items-center justify-center gap-1 rounded-tile transition-colors duration-200';
@@ -58,10 +49,10 @@ export function WeekStrip({ days, selected, today, noGoalDays, loading }: WeekSt
                   future
                     ? 'size-1.5 rounded-full bg-transparent'
                     : loading
-                      ? MARKER.empty
+                      ? STATUS_STYLE.empty.marker
                       : noGoal
                         ? NO_GOAL_MARKER
-                        : MARKER[status]
+                        : STATUS_STYLE[status].marker
                 }
               />
               <span className="sr-only">{description}</span>
