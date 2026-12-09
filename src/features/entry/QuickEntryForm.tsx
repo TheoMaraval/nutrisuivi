@@ -21,6 +21,9 @@ const FIELDS = [
   { name: 'carbs', label: 'Glucides (g)', inputMode: 'decimal' },
 ] as const;
 
+/** Consigne des macros, reliée aux trois champs de macros. */
+const RULE_ID = 'quick-entry-macros-rule';
+
 interface QuickEntryFormProps {
   /** Ajoute une ligne « saisie rapide » au repas en cours (rien n'est encore enregistré). */
   onAdd: (label: string, values: Nutrients) => void;
@@ -71,18 +74,23 @@ export function QuickEntryForm({ onAdd }: QuickEntryFormProps) {
             label={label}
             inputMode={inputMode}
             autoComplete="off"
-            placeholder={name === 'kcal' && suggestion !== null ? String(suggestion) : undefined}
+            placeholder={
+              name === 'kcal' && suggestion !== null ? formatNumber(suggestion) : undefined
+            }
             hint={
               name === 'kcal' && suggestion !== null
                 ? `Laissé vide : ${formatNumber(suggestion)} kcal calculées.`
                 : undefined
             }
             error={errors[name]?.message}
-            {...register(name)}
+            {...register(name, name === 'kcal' ? undefined : { deps: ['kcal'] })}
+            aria-describedby={name === 'kcal' ? undefined : RULE_ID}
           />
         ))}
       </div>
-      <p className="text-xs text-mut">Une macro laissée vide compte 0 g.</p>
+      <p id={RULE_ID} className="text-xs text-mut">
+        Une macro laissée vide compte 0 g.
+      </p>
       <Button type="submit" variant="ghost">
         Ajouter au repas
       </Button>

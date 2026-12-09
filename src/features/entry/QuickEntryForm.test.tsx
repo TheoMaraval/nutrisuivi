@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { formatNumber } from '../../ui/format';
 import { QuickEntryForm } from './QuickEntryForm';
 
 async function fill(values: Record<string, string>) {
@@ -45,5 +46,50 @@ describe('QuickEntryForm', () => {
     expect(await screen.findByText('Donne un nom à cette saisie.')).toBeInTheDocument();
     expect(screen.getByText('Renseigne au moins une valeur.')).toBeInTheDocument();
     expect(onAdd).not.toHaveBeenCalled();
+  });
+  it('retire l’erreur des kcal et affiche l’aide dès qu’une macro est saisie', async () => {
+    render(<QuickEntryForm onAdd={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter au repas' }));
+    expect(await screen.findByText('Renseigne au moins une valeur.')).toBeInTheDocument();
+    await fill({ 'Protéines (g)': '10' });
+    expect(screen.queryByText('Renseigne au moins une valeur.')).not.toBeInTheDocument();
+    expect(screen.getByText('Laissé vide : 40 kcal calculées.')).toBeInTheDocument();
+  });
+  it('retire l’erreur « plus de 9 999 kcal » quand la macro est corrigée', async () => {
+    render(<QuickEntryForm onAdd={vi.fn()} />);
+    await fill({ Nom: 'Test', 'Lipides (g)': '1200' });
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter au repas' }));
+    expect(await screen.findByText(/Plus de 9 999 kcal calculées/)).toBeInTheDocument();
+    const fat = screen.getByRole('textbox', { name: 'Lipides (g)' });
+    await userEvent.clear(fat);
+    await userEvent.type(fat, '12');
+    expect(screen.queryByText(/Plus de 9 999 kcal calculées/)).not.toBeInTheDocument();
+    expect(screen.getByText('Laissé vide : 108 kcal calculées.')).toBeInTheDocument();
+  });
+  it('formate le placeholder des kcal comme l’aide', async () => {
+    render(<QuickEntryForm onAdd={vi.fn()} />);
+    await fill({ 'Lipides (g)': '134' });
+    expect(screen.getByRole('textbox', { name: 'Énergie (kcal)' })).toHaveAttribute(
+      'placeholder',
+      formatNumber(1206),
+    );
+  });
+  it('annonce la consigne des macros sur les trois champs', () => {
+    render(<QuickEntryForm onAdd={vi.fn()} />);
+    for (const label of ['Protéines (g)', 'Lipides (g)', 'Glucides (g)']) {
+      expect(screen.getByRole('textbox', { name: label })).toHaveAccessibleDescription(
+        'Une macro laissée vide compte 0 g.',
+      );
+    }
+    expect(screen.getByRole('textbox', { name: 'Énergie (kcal)' })).not.toHaveAccessibleDescription(
+      'Une macro laissée vide compte 0 g.',
+    );
+  });
+  it('accepte la virgule décimale', async () => {
+    const onAdd = vi.fn();
+    render(<QuickEntryForm onAdd={onAdd} />);
+    await fill({ Nom: 'Barre', 'Protéines (g)': '10', 'Glucides (g)': '20,5' });
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter au repas' }));
+    expect(onAdd).toHaveBeenCalledWith('Barre', { kcal: 122, protein: 10, fat: 0, carbs: 20.5 });
   });
 });
