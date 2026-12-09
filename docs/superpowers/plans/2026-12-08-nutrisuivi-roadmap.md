@@ -78,3 +78,9 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
   - liens d'email résistants aux analyseurs (Microsoft Safe Links fait des GET sur les liens, constaté dans les logs d'auth) : passer aux liens `{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=…` vérifiés par `verifyOtp` après un clic dans l'app, plutôt qu'un `/verify` consommé au premier GET.
 - **Sécurité** : `RequireRecovery` est une garde d'interface, pas une frontière de sécurité ; une session de récupération est une session complète.
 - **Décision du 2026-12-09 : inscription ouverte.** L'allowlist est supprimée (migration `20261209000005_open_signup.sql`) ; « Confirm email » reste activé, ce qui impose Brevo dès maintenant (le SMTP par défaut n'écrit qu'à l'équipe du projet).
+
+## Points reportés lors de l'exécution du plan 3
+
+- **Plan 3, tâche 17** : un jour qui a des repas mais aucun objectif (antérieur au premier objectif) s'affiche « Rien saisi » dans le bandeau des 7 jours. Trancher l'affichage (par exemple « Sans objectif ») en écrivant `DayPage`.
+- **Plan 3, tâche 18** : `src/app/guards.test.tsx` et `src/app/App.test.tsx` importent encore `Session` depuis `@supabase/supabase-js` ; l'importer depuis `src/data/authRepo`.
+- **Plan 4** : l'écran Jour arrondit les macros à 0,1 g avant de calculer le statut du jour, `daily_summaries` ne le fait pas. Un jour pile à la limite de tolérance pourrait changer de statut selon la source du résumé : aligner les deux.

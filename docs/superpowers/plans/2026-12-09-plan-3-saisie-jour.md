@@ -7181,6 +7181,8 @@ git commit -m "feat(saisie): fournisseur du panneau, toasts d'échec et annulati
 **Files:**
 - Create: `src/features/today/DayPage.tsx`, `src/features/today/DayPage.test.tsx`
 
+**Point reporté de la revue de la tâche 12** : un jour qui a des repas mais aucun objectif (antérieur au premier objectif) s'affiche « Rien saisi » dans le bandeau. Le trancher ici (libellé et test), sans changer le comportement d'un jour réellement vide.
+
 - [ ] **Step 1: Écrire les tests**
 
 `src/features/today/DayPage.test.tsx` :
@@ -7540,7 +7542,8 @@ export function GoalsGate({ need }: { need: 'goals' | 'no-goals' }) {
 }
 ```
 
-Dans `src/app/guards.test.tsx` :
+Dans `src/app/guards.test.tsx` (et `src/app/App.test.tsx` pour le premier point) :
+- `import type { Session } from '@supabase/supabase-js';` devient `import type { Session } from '../data/authRepo';` (point relevé à la revue de la tâche 1) ;
 - l'import devient `import { GoalsGate, GuestOnly, RecoveryRedirect, RequireAuth, RequireRecovery } from './guards';` ;
 - `<Route element={<RequireNoGoals />}>` devient `<Route element={<GoalsGate need="no-goals" />}>` ;
 - `<Route element={<RequireGoals />}>` devient `<Route element={<GoalsGate need="goals" />}>`.
