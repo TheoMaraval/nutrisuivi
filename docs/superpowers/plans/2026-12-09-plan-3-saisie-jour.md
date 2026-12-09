@@ -6186,7 +6186,7 @@ export function LineSummary({ line, onEdit, onRemove }: LineSummaryProps) {
 }
 ```
 
-Un supplément vidé n'est pas marqué « corrigé » : si la quantité change ensuite, il est recalculé à partir des valeurs pour 100 g (inconnu s'il l'est pour l'aliment).
+Sur une ligne d'aliment, un supplément vidé passe par `clearLineValue` : il reste vide et est marqué « corrigé » (décision de la revue de la tâche 4), même si la quantité change ensuite ; le bouton « Rétablir le calcul automatique » le remet à la valeur calculée.
 
 Run: `npx vitest run src/features/entry/LineEditor.test.tsx`
 Expected: PASS.
@@ -6209,6 +6209,11 @@ git commit -m "feat(saisie): recherche d'aliments et édition d'une ligne avec b
 - Create: `src/features/entry/FavoritePicker.tsx`, `src/features/entry/FavoritePicker.test.tsx`
 - Create: `src/features/entry/EntryForm.tsx`, `src/features/entry/EntryForm.test.tsx`
 - Create: `src/features/entry/EntrySheet.tsx`, `src/features/entry/EntrySheet.test.tsx`
+
+**Points reportés de la revue de la tâche 14 (à intégrer à `EntryForm` et à ses tests) :**
+- **Focus après fermeture d'une ligne** : `LineEditor` prend le focus sur son conteneur à l'ouverture (tâche 14). Après « Terminé », le focus va au bouton de modification de la `LineSummary` de cette ligne ; après « Retirer », au bouton de modification de la ligne suivante (ou précédente), et au champ de recherche (onglet Aliments) s'il ne reste aucune ligne. Sinon le focus tombe sur `<body>` et le piège du panneau le renvoie au bouton de fermeture. Un test par cas.
+- **Saisie rapide et favoris** : après l'ajout d'une saisie rapide ou d'un favori (aucune ligne ouverte), le focus reste dans l'onglet ; l'ajout est annoncé (région `role="status"` du formulaire, par exemple « Ligne ajoutée au repas. »).
+- **À vérifier à l'écran (tâche 19)** : le badge « corrigé » apparaît sous un champ dès la première frappe et fait grandir la rangée ; si le saut gêne à 375 px, réserver sa hauteur sur les lignes d'aliment.
 
 - [ ] **Step 1: Tester la liste des favoris**
 
