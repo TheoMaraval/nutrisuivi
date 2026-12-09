@@ -33,7 +33,16 @@ describe('OnboardingPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'C’est parti' }));
     expect(saveGoal.mutateAsync).toHaveBeenCalledWith({
       effectiveFrom: '2026-12-08',
-      values: { kcal: 1650, protein: 100, fat: 55, carbs: 180 },
+      values: {
+        kcal: 1650,
+        protein: 100,
+        fat: 55,
+        carbs: 180,
+        fiber: null,
+        sugars: null,
+        salt: null,
+        sat_fat: null,
+      },
     });
     expect(await screen.findByText('accueil')).toBeInTheDocument();
   });

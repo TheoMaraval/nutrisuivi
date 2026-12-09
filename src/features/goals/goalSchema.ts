@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { MAX_NUTRIENT_VALUE } from '../../domain/limits';
+import { EXTRA_NUTRIENTS, type ExtraNutrient, type Nutrients } from '../../domain/nutrients';
 import { formatNumber } from '../../ui/format';
+import { amountToText } from '../../ui/numberInput';
 
 /** Chiffres, avec éventuellement une partie décimale : ni signe, ni exposant, ni hexadécimal. */
 const DECIMAL = /^\d+([.,]\d+)?$/;
@@ -31,12 +33,39 @@ function positive(label: string, { integer = false } = {}) {
     );
 }
 
+/** Objectif d'un nutriment supplémentaire : vide (ou absent) = sans objectif, sinon > 0. */
+function optionalPositive() {
+  return z
+    .string()
+    .optional()
+    .transform((text, ctx) => {
+      const value = (text ?? '').trim();
+      if (value === '') return null;
+      const issue = (message: string) => {
+        ctx.addIssue({ code: 'custom', message });
+        return z.NEVER;
+      };
+      if (!DECIMAL.test(value)) return issue('Nombre invalide.');
+      if (!ONE_DECIMAL.test(value)) return issue('Une décimale maximum.');
+      const amount = Number(value.replace(',', '.'));
+      if (amount <= 0) return issue('Doit être supérieur à 0, ou laisse vide.');
+      if (amount > MAX_NUTRIENT_VALUE) {
+        return issue(`${formatNumber(MAX_NUTRIENT_VALUE)} maximum.`);
+      }
+      return amount;
+    });
+}
+
 /** Saisie d'objectifs : chaînes du formulaire (virgule acceptée) → nombres. */
 export const goalSchema = z.object({
   kcal: positive('les kcal', { integer: true }),
   protein: positive('les protéines'),
   fat: positive('les lipides'),
   carbs: positive('les glucides'),
+  fiber: optionalPositive(),
+  sugars: optionalPositive(),
+  salt: optionalPositive(),
+  sat_fat: optionalPositive(),
 });
 
 export type GoalFormInput = z.input<typeof goalSchema>;
@@ -47,4 +76,22 @@ export const DEFAULT_GOAL_INPUT: GoalFormInput = {
   protein: '100',
   fat: '55',
   carbs: '180',
+  fiber: '',
+  sugars: '',
+  salt: '',
+  sat_fat: '',
 };
+
+/** Texte de formulaire d'un objectif existant (préremplissage). */
+export function goalToInput(values: Nutrients): GoalFormInput {
+  const extras = Object.fromEntries(
+    EXTRA_NUTRIENTS.map((key) => [key, amountToText(values[key] ?? null)]),
+  ) as Record<ExtraNutrient, string>;
+  return {
+    kcal: String(values.kcal),
+    protein: amountToText(values.protein),
+    fat: amountToText(values.fat),
+    carbs: amountToText(values.carbs),
+    ...extras,
+  };
+}

@@ -1,5 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
+import { NUTRIENT_LABELS, type ExtraNutrient } from '../../domain/nutrients';
 import { Button } from '../../ui/Button';
 import { TextField } from '../../ui/TextField';
 import { goalSchema, type GoalFormInput, type GoalFormOutput } from './goalSchema';
@@ -8,6 +10,10 @@ interface GoalFormProps {
   defaultValues: GoalFormInput;
   submitLabel: string;
   onSubmit: (values: GoalFormOutput) => Promise<void>;
+  /** Nutriments supplémentaires suivis : leurs objectifs sont facultatifs. */
+  extras?: readonly ExtraNutrient[];
+  /** Champs propres à l'écran (date d'effet), affichés avant le bouton. */
+  children?: ReactNode;
 }
 
 const FIELDS = [
@@ -17,7 +23,13 @@ const FIELDS = [
   { name: 'carbs', label: 'Glucides (g)', inputMode: 'decimal' },
 ] as const;
 
-export function GoalForm({ defaultValues, submitLabel, onSubmit }: GoalFormProps) {
+export function GoalForm({
+  defaultValues,
+  submitLabel,
+  onSubmit,
+  extras = [],
+  children,
+}: GoalFormProps) {
   const {
     register,
     handleSubmit,
@@ -45,6 +57,22 @@ export function GoalForm({ defaultValues, submitLabel, onSubmit }: GoalFormProps
           />
         ))}
       </div>
+      {extras.length > 0 && (
+        <div className="grid grid-cols-2 gap-3">
+          {extras.map((key) => (
+            <TextField
+              key={key}
+              label={`${NUTRIENT_LABELS[key]} (g)`}
+              inputMode="decimal"
+              autoComplete="off"
+              hint="Facultatif"
+              error={errors[key]?.message}
+              {...register(key)}
+            />
+          ))}
+        </div>
+      )}
+      {children}
       <Button type="submit" loading={isSubmitting}>
         {submitLabel}
       </Button>
