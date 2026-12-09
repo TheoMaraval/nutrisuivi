@@ -9,7 +9,10 @@ const sw = vi.hoisted(() => ({
   needRefresh: false,
   setNeedRefresh: vi.fn(),
   updateServiceWorker: vi.fn(),
-  options: {} as { onRegisterError?: (error: unknown) => void },
+  options: {} as {
+    onRegisterError?: (error: unknown) => void;
+    onRegisteredSW?: (swUrl: string, registration: ServiceWorkerRegistration | undefined) => void;
+  },
 }));
 vi.mock('virtual:pwa-register/react', () => ({
   useRegisterSW: (options: typeof sw.options) => {
@@ -43,6 +46,17 @@ describe('StatusBanners', () => {
     expect(screen.queryByText(OFFLINE_MESSAGE)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mettre à jour' })).toBeNull();
   });
+  it('garde la zone aria-live montée quand aucun bandeau ne s’affiche', () => {
+    const { container } = render(<StatusBanners />);
+    expect(container.querySelector('[aria-live="polite"]')).not.toBeNull();
+  });
+  it('empile les deux bandeaux hors ligne avec une mise à jour en attente', () => {
+    sw.needRefresh = true;
+    render(<StatusBanners />);
+    act(() => goOffline());
+    expect(screen.getByText(OFFLINE_MESSAGE)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mettre à jour' })).toBeInTheDocument();
+  });
   it('affiche le bandeau hors ligne puis le retire au retour du réseau', () => {
     render(<StatusBanners />);
     act(() => goOffline());
@@ -66,5 +80,36 @@ describe('StatusBanners', () => {
     render(<StatusBanners />);
     sw.options.onRegisterError?.(new Error('sw'));
     expect(consoleError).toHaveBeenCalledWith('[NutriSuivi] Service worker', expect.any(Error));
+  });
+  describe('recherche de mise à jour', () => {
+    const setVisibility = (state: DocumentVisibilityState) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    afterEach(() => Reflect.deleteProperty(document, 'visibilityState'));
+
+    it('cherche une nouvelle version au retour dans l’app, une seule fois par retour', () => {
+      render(<StatusBanners />);
+      const update = vi.fn().mockResolvedValue(undefined);
+      sw.options.onRegisteredSW?.('/sw.js', { update } as unknown as ServiceWorkerRegistration);
+      setVisibility('hidden');
+      expect(update).not.toHaveBeenCalled();
+      setVisibility('visible');
+      expect(update).toHaveBeenCalledOnce();
+    });
+    it('tolère une inscription absente', () => {
+      render(<StatusBanners />);
+      expect(() => sw.options.onRegisteredSW?.('/sw.js', undefined)).not.toThrow();
+      expect(() => setVisibility('visible')).not.toThrow();
+    });
+    it('journalise un échec de la recherche', async () => {
+      render(<StatusBanners />);
+      const update = vi.fn().mockRejectedValue(new Error('réseau'));
+      sw.options.onRegisteredSW?.('/sw.js', { update } as unknown as ServiceWorkerRegistration);
+      setVisibility('visible');
+      await vi.waitFor(() =>
+        expect(consoleError).toHaveBeenCalledWith('[NutriSuivi] Service worker', expect.any(Error)),
+      );
+    });
   });
 });

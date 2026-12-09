@@ -4,6 +4,27 @@ import { OfflineBanner } from '../ui/OfflineBanner';
 import { UpdateBanner } from '../ui/UpdateBanner';
 import { useOnline } from '../ui/useOnline';
 
+// Une PWA installée reste ouverte des jours sans vraie navigation (HashRouter) : le navigateur ne
+// cherche donc pas de nouvelle version. On la cherche à chaque retour dans l'app. L'inscription
+// n'arrive qu'une fois par chargement ; un seul écouteur, qui lit la dernière inscription connue.
+let registration: ServiceWorkerRegistration | undefined;
+let listening = false;
+
+function checkForUpdate(): void {
+  if (document.visibilityState !== 'visible') return;
+  registration?.update().catch((error: unknown) => logError(error, 'Service worker'));
+}
+
+function watchRegistration(
+  _swUrl: string,
+  newRegistration: ServiceWorkerRegistration | undefined,
+): void {
+  registration = newRegistration;
+  if (listening) return;
+  listening = true;
+  document.addEventListener('visibilitychange', checkForUpdate);
+}
+
 /**
  * Bandeaux en haut de toutes les pages, écran de chargement compris : hors ligne (spec §9) et
  * nouvelle version disponible. La zone `aria-live` reste montée pour que l'apparition d'un bandeau
@@ -14,7 +35,10 @@ export function StatusBanners() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
-  } = useRegisterSW({ onRegisterError: (error) => logError(error, 'Service worker') });
+  } = useRegisterSW({
+    onRegisteredSW: watchRegistration,
+    onRegisterError: (error) => logError(error, 'Service worker'),
+  });
   const visible = !online || needRefresh;
 
   return (
@@ -22,7 +46,7 @@ export function StatusBanners() {
       aria-live="polite"
       className={
         visible
-          ? 'sticky top-0 z-40 flex flex-col gap-2 bg-bg px-4 pb-2 pt-[max(env(safe-area-inset-top),0.5rem)]'
+          ? 'sticky top-0 z-40 flex flex-col gap-2 bg-bg px-5 pb-2 pt-[max(env(safe-area-inset-top),0.5rem)]'
           : undefined
       }
     >
