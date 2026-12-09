@@ -42,7 +42,7 @@ export function MealList({ meals, isToday, onEdit, onDelete, onAdd }: MealListPr
           <p className="mt-1 text-sm text-mut">
             {isToday
               ? 'Les anneaux se remplissent au fil de tes saisies.'
-              : 'Tu peux encore le compléter.'}
+              : 'Tu peux encore l’ajouter.'}
           </p>
           <Button variant="ghost" className="mt-3" onClick={onAdd}>
             <Plus aria-hidden className="size-5" />

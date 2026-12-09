@@ -31,7 +31,7 @@ describe('DaySummaryCard', () => {
     expect(screen.getByText('+150')).toBeInTheDocument();
     expect(screen.getByText('Proche')).toBeInTheDocument();
   });
-  it('compare le restant à la précision affichée : jamais « Dépassement 0 » ni « Restant 0 » trompeur', () => {
+  it('compare le restant à la précision affichée : jamais « Dépassement 0 »', () => {
     render(
       <DaySummaryCard
         totals={{ ...TOTALS, kcal: 1650.4 }}

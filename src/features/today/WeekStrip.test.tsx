@@ -37,6 +37,39 @@ describe('WeekStrip', () => {
       screen.getByRole('link', { name: 'Mercredi 9 décembre, Rien saisi, en cours' }),
     ).toHaveAttribute('href', '/');
   });
+  it('distingue les statuts par la forme, pas seulement par la couleur', () => {
+    const days = evaluateDays(
+      daysOf(weekOf(TODAY)),
+      [
+        { day: '2026-12-07', totals: GOAL_VALUES, entriesCount: 3, goal: GOAL_VALUES },
+        {
+          day: '2026-12-08',
+          totals: { ...GOAL_VALUES, kcal: 1850 },
+          entriesCount: 3,
+          goal: GOAL_VALUES,
+        },
+        {
+          day: '2026-12-09',
+          totals: { ...GOAL_VALUES, kcal: 2600 },
+          entriesCount: 3,
+          goal: GOAL_VALUES,
+        },
+      ],
+      TODAY,
+    );
+    const { container } = render(
+      <MemoryRouter>
+        <WeekStrip days={days} selected={TODAY} today={TODAY} />
+      </MemoryRouter>,
+    );
+    const shape = (status: string) =>
+      container.querySelector(`[data-status="${status}"]`)?.getAttribute('class');
+    const shapes = [shape('on_target'), shape('close'), shape('off_target')];
+    expect(shapes.every(Boolean)).toBe(true);
+    expect(new Set(shapes).size).toBe(3);
+    expect(shape('close')).toContain('border-2');
+    expect(shape('close')).toContain('bg-transparent');
+  });
   it('ne rend pas les jours à venir cliquables', () => {
     renderStrip();
     expect(
