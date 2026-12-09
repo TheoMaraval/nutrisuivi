@@ -10,7 +10,7 @@ import { Button } from '../../ui/Button';
 import { FormAlert } from '../../ui/FormAlert';
 import { formatNumber, formatNutrient } from '../../ui/format';
 import { logError } from '../../ui/logError';
-import { NUTRIENT_COLORS } from '../../ui/nutrientColors';
+import { nutrientColor } from '../../ui/nutrientColors';
 import { Rings, type RingDatum } from '../../ui/Rings';
 import { STATUS_STYLE } from '../../ui/status';
 
@@ -47,7 +47,7 @@ export function TodayPreview() {
       unit: 'kcal',
       value: totals.kcal,
       target: GOAL.kcal,
-      ...NUTRIENT_COLORS.kcal,
+      ...nutrientColor('kcal'),
     },
     ...MACROS.map((key) => ({
       key,
@@ -55,7 +55,7 @@ export function TodayPreview() {
       unit: 'g',
       value: totals[key],
       target: GOAL[key],
-      ...NUTRIENT_COLORS[key],
+      ...nutrientColor(key),
     })),
   ];
 
@@ -99,7 +99,7 @@ export function TodayPreview() {
 
       <section className="grid grid-cols-3 gap-2.5">
         {MACROS.map((key) => {
-          const { from, to } = NUTRIENT_COLORS[key];
+          const { from, to } = nutrientColor(key);
           const pct = Math.min((totals[key] / GOAL[key]) * 100, 100);
           return (
             <div key={key} className="rounded-tile bg-card p-3 shadow-card">
