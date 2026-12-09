@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthListener, Session } from '../data/authRepo';
-import type { Meal, MealInput } from '../domain/meals';
+import { dayTotalsOf, type Meal, type MealInput } from '../domain/meals';
 import { consumeAuthLinkError } from '../features/auth/authLinkError';
 import { FOODS, GOAL, meal, OATS_60G } from '../test/fixtures';
 import { App } from './App';
@@ -40,6 +40,12 @@ vi.mock('../data/repos', () => ({
       remove: async (id: string) => {
         mocks.meals = mocks.meals.filter((m) => m.id !== id);
       },
+    },
+    summaries: {
+      listBetween: (from: string, to: string) =>
+        Promise.resolve(
+          dayTotalsOf(mocks.meals.filter((m) => m.eatenOn >= from && m.eatenOn <= to)),
+        ),
     },
   }),
 }));

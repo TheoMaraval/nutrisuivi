@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
+import { HistoryPage } from '../features/history/HistoryPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { NewPasswordPage } from '../features/auth/NewPasswordPage';
 import { SignupPage } from '../features/auth/SignupPage';
@@ -34,15 +35,7 @@ export function AppRoutes() {
               <Route element={<AppShell />}>
                 <Route path="/" element={<DayPage />} />
                 <Route path="/jour/:date" element={<DayPage />} />
-                <Route
-                  path="/historique"
-                  element={
-                    <ComingSoonPage
-                      title="Historique"
-                      description="Le calendrier de tes journées arrive dans la prochaine version."
-                    />
-                  }
-                />
+                <Route path="/historique" element={<HistoryPage />} />
                 <Route
                   path="/bilan"
                   element={
