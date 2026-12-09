@@ -22,6 +22,8 @@ export function HistoryPage() {
   const stats = evaluations ? summarizePeriod(evaluations) : null;
   const rate = stats?.rate ?? null;
   const averageKcal = stats?.averages?.kcal ?? null;
+  const logged = stats !== null && stats.loggedDays > 0;
+  const isCurrentMonth = month.start === monthOf(today).start;
   const show = (delta: number) => setParams(periodSearch(shiftPeriod(month, delta), today, false));
 
   return (
@@ -64,14 +66,15 @@ export function HistoryPage() {
             />
             <StatTile
               label="Meilleure série"
-              value={stats ? String(stats.bestStreak) : '–'}
-              unit={stats ? 'j' : undefined}
+              value={logged ? String(stats.bestStreak) : '–'}
+              unit={logged ? 'j' : undefined}
             />
           </div>
           {stats?.loggedDays === 0 && (
             <p className="rounded-card bg-card p-4 text-sm text-mut shadow-card">
-              Aucune journée terminée n’est saisie ce mois-ci. Ajoute tes repas avec le bouton + :
-              le calendrier se colore jour après jour.
+              {isCurrentMonth
+                ? 'Aucune journée terminée n’est saisie ce mois-ci. Ajoute tes repas avec le bouton + : le calendrier se colore jour après jour.'
+                : 'Aucune journée n’est saisie ce mois-là. Touche un jour du calendrier pour y ajouter des repas.'}
             </p>
           )}
         </>

@@ -111,6 +111,13 @@ describe('HistoryPage', () => {
     expect(screen.getByText(/Aucune journée terminée n’est saisie ce mois-ci/)).toBeInTheDocument();
     expect(tile('Taux')).toHaveTextContent('–');
     expect(tile('Moy. kcal')).toHaveTextContent('–');
+    expect(tile('Meilleure série')).toHaveTextContent('–');
+  });
+  it('invite à ouvrir un jour quand un mois passé est vide', () => {
+    mocks.summaries = { data: [], isError: false };
+    renderAt('/historique?du=2026-10-01');
+    expect(screen.getByText(/Aucune journée n’est saisie ce mois-là/)).toBeInTheDocument();
+    expect(screen.queryByText(/bouton \+/)).not.toBeInTheDocument();
   });
   it('affiche l’erreur et relance la lecture', async () => {
     const refetch = vi.fn();
