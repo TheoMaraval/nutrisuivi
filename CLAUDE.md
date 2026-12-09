@@ -4,10 +4,8 @@ Lis d'abord le [README](README.md) (état du projet, installation), puis la [feu
 
 ## État
 
-- Plans 1 à 3 terminés, fusionnés dans `main` et tagués (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`).
-- Plan 4 terminé et revu sur `feat/plan-4-historique-bilan` ; **il attend le test réel du propriétaire** (tâche 13, étapes 2 et 4) avant le tag `plan-4-historique-bilan` et la fusion dans `main`.
-- Plan 6 (PWA, CI/CD et mise en ligne) terminé et revu sur `feat/plan-6-pwa-mise-en-ligne` (tirée de `feat/plan-4-historique-bilan`). Décision du 2026-12-09 : il passe avant le plan 5, pour donner tôt un lien aux amis du propriétaire.
-- **Prochaines étapes, à la main du propriétaire** : (1) réglages GitHub (variables de dépôt `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`, Pages › Source : GitHub Actions) ; (2) accord pour pousser la branche ; (3) test réel des plans 4 et 6 ; puis tags `plan-4-historique-bilan` et `plan-6-pwa-mise-en-ligne`, fusions `--no-ff` dans `main` (plan 4 d'abord), push, publication sur https://theomaraval.github.io/nutrisuivi/ ; ensuite, dans le tableau de bord Supabase, URL Configuration, collage des deux nouveaux modèles d'email **après** la publication, limites de débit, et un lancement manuel d'« Anti-pause Supabase ». **Ensuite : écrire le plan 5** (réglages et RGPD) avec `superpowers:writing-plans`, en intégrant les points « Plan 5 » de la feuille de route.
+- Plans 1, 2, 3, 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). Décision du 2026-12-09 : le plan 6 est passé avant le plan 5, pour donner tôt un lien aux amis du propriétaire. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/ (publication automatique de `main`).
+- **Prochaines étapes** : (1) le propriétaire fait les réglages Supabase d'après publication (URL Configuration, collage des deux nouveaux modèles d'email, limites de débit) et lance une fois « Anti-pause Supabase » ; (2) test réel en ligne (ordinateur puis iPhone) ; (3) **écrire le plan 5** (réglages et RGPD) avec `superpowers:writing-plans`, en intégrant les points « Plan 5 » de la feuille de route.
 - Décision du 2026-12-09 : inscription ouverte à tous, « Confirm email » activé, emails envoyés par Brevo. L'allowlist décrite dans le plan 2 n'existe plus.
 
 ## Méthode

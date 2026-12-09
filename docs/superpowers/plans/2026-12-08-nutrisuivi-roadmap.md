@@ -2,7 +2,7 @@
 
 Spec de référence : [`docs/superpowers/specs/2026-12-08-nutrisuivi-design.md`](../specs/2026-12-08-nutrisuivi-design.md)
 
-**État au 2026-12-09 : plans 1 à 3 terminés** (tags `plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`) ; **plan 4 terminé et revu**, en attente du test réel du propriétaire avant son tag `plan-4-historique-bilan`. **Décision du propriétaire (2026-12-09) : le plan 6 passe avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis ; Réglages et RGPD suivent. **Plan 6 terminé et revu** sur `feat/plan-6-pwa-mise-en-ligne` : il attend les réglages GitHub du propriétaire, son accord pour pousser, puis son test réel (plans 4 et 6) avant les tags, les fusions dans `main` (plan 4 d'abord) et la publication sur https://theomaraval.github.io/nutrisuivi/. **Ensuite : écrire le plan 5.**
+**État au 2026-12-09 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Prochaine étape : réglages Supabase d'après publication, test réel en ligne, puis écrire le plan 5.**
 
 La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fonctionne et se teste. Un plan n'est rédigé en détail qu'une fois le précédent terminé, à partir du code réel, pour que chemins, types et signatures restent exacts.
 
@@ -12,8 +12,8 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 | 2 | **Supabase et comptes** — [plan détaillé](2026-12-08-plan-2-supabase-comptes.md) | Migrations SQL (tables, RLS, triggers, fonctions), catalogue de ~60 aliments, client Supabase, repositories `auth` / `profile` / `goals`, écrans connexion / inscription / mot de passe oublié / premier lancement (objectifs), page Confidentialité, gardes de navigation, script `verify:rls` | 4, 8, 13.1, 13.6 | ✅ fait |
 | 3 | **Saisie et écran du jour** — [plan détaillé](2026-12-09-plan-3-saisie-jour.md) | Écran Jour réel (anneaux, tuiles, repas, navigation entre jours), panneau d'ajout complet (Aliments / Saisie rapide / Favoris), édition, suppression avec annulation, mutations optimistes, barre d'onglets + FAB | 5, 6 (Jour, Ajout), 9, 13.2–13.3 | ✅ fait |
 | 4 | **Historique et bilan** — [plan détaillé](2026-12-09-plan-4-historique-bilan.md) | Calendrier mensuel par statut, Bilan semaine / mois (score, série, barres kcal, moyennes, répartition P/L/G) | 5.6–5.9, 6 (Historique, Bilan), 13.4–13.5 | ✅ fait |
-| 5 | **Réglages et RGPD** | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | ⏭️ prochain (après la mise en ligne du plan 6) |
-| 6 | **PWA, CI/CD et mise en ligne** — [plan détaillé](2026-12-09-plan-6-pwa-mise-en-ligne.md) | `vite-plugin-pwa` (manifest, icônes, cache, bandeau hors ligne), workflow CI + déploiement GitHub Pages, workflow anti-pause, README pas à pas (Supabase, Brevo, variables GitHub) | 6 (hors ligne), 11, 13.7, 13.9 | ✅ fait, en attente du test réel et de la mise en ligne |
+| 5 | **Réglages et RGPD** | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | ⏭️ prochain |
+| 6 | **PWA, CI/CD et mise en ligne** — [plan détaillé](2026-12-09-plan-6-pwa-mise-en-ligne.md) | `vite-plugin-pwa` (manifest, icônes, cache, bandeau hors ligne), workflow CI + déploiement GitHub Pages, workflow anti-pause, README pas à pas (Supabase, Brevo, variables GitHub) | 6 (hors ligne), 11, 13.7, 13.9 | ✅ fait |
 
 ## Prérequis à fournir par le propriétaire
 
@@ -22,7 +22,7 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 - **Inscription ouverte** : fait le 2026-12-09. Brevo branché comme SMTP de Supabase, modèles français installés, parcours réel testé (inscription, confirmation, réinitialisation). Pas à pas : [`docs/guides/brevo-smtp.md`](../../guides/brevo-smtp.md).
 - **Avant le plan 6** :
   - dépôt public : fait (`TheoMaraval/nutrisuivi`, donc `VITE_BASE=/nutrisuivi/`) ;
-  - variables GitHub `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` : **à créer par le propriétaire** (Settings › Secrets and variables › Actions › Variables), avec Pages › Source : GitHub Actions, avant le premier push ;
+  - variables GitHub `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` et Pages › Source : GitHub Actions : fait le 2026-12-09 (première CI verte sur la branche du plan 6) ;
   - de préférence un nom de domaine personnel pour l'expéditeur Brevo (SPF, DKIM, DMARC).
 
 ## Points reportés lors des revues du plan 1

@@ -6,16 +6,16 @@ Application web mobile (PWA, en français) pour suivre ses apports nutritionnels
 
 Le projet est découpé en **6 plans** (détail dans la [feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md)) :
 
-| #   | Plan                         | État                                                    |
-| --- | ---------------------------- | ------------------------------------------------------- |
-| 1   | Fondations et logique métier | ✅ fait (tag `plan-1-fondations`)                       |
-| 2   | Supabase et comptes          | ✅ fait (tag `plan-2-supabase-comptes`)                 |
-| 3   | Saisie et écran du jour      | ✅ fait (tag `plan-3-saisie-jour`)                      |
-| 4   | Historique et bilan          | ✅ fait (tag `plan-4-historique-bilan`)                 |
-| 5   | Réglages et RGPD             | après le plan 6                                         |
-| 6   | PWA, CI/CD et mise en ligne  | ✅ fait, en attente du test réel et de la mise en ligne |
+| #   | Plan                         | État                                     |
+| --- | ---------------------------- | ---------------------------------------- |
+| 1   | Fondations et logique métier | ✅ fait (tag `plan-1-fondations`)        |
+| 2   | Supabase et comptes          | ✅ fait (tag `plan-2-supabase-comptes`)  |
+| 3   | Saisie et écran du jour      | ✅ fait (tag `plan-3-saisie-jour`)       |
+| 4   | Historique et bilan          | ✅ fait (tag `plan-4-historique-bilan`)  |
+| 5   | Réglages et RGPD             | ⏭️ prochain : plan à écrire              |
+| 6   | PWA, CI/CD et mise en ligne  | ✅ fait (tag `plan-6-pwa-mise-en-ligne`) |
 
-Aujourd'hui, on peut s'inscrire (email confirmé via Brevo), se connecter, fixer ses objectifs, réinitialiser son mot de passe, **saisir ses repas** (aliments, saisie rapide, favoris), les modifier ou les supprimer, suivre sa journée et sa semaine sur l'écran Jour, **parcourir son historique** (calendrier mensuel coloré par statut) et **lire son bilan** de la semaine ou du mois (score, série, calories, moyennes, répartition P/L/G). Le plan 6 (PWA, CI/CD, mise en ligne) est terminé et revu sur la branche `feat/plan-6-pwa-mise-en-ligne` : il attend tes réglages GitHub, ton test réel puis la publication sur https://theomaraval.github.io/nutrisuivi/ (voir « Mise en ligne »). Les réglages complets et l'export des données arrivent au plan 5, après le plan 6.
+Aujourd'hui, on peut s'inscrire (email confirmé via Brevo), se connecter, fixer ses objectifs, réinitialiser son mot de passe, **saisir ses repas** (aliments, saisie rapide, favoris), les modifier ou les supprimer, suivre sa journée et sa semaine sur l'écran Jour, **parcourir son historique** (calendrier mensuel coloré par statut) et **lire son bilan** de la semaine ou du mois (score, série, calories, moyennes, répartition P/L/G). L'app est en ligne sur https://theomaraval.github.io/nutrisuivi/, installable sur iPhone (voir « Mise en ligne »). Les réglages complets et l'export des données arrivent au plan 5.
 
 ## Reprendre sur une autre machine
 
