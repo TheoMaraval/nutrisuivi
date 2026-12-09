@@ -2,18 +2,16 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { readSupabaseEnv } from './src/data/env';
+import { checkBuildEnv, publicBase } from './scripts/buildEnv.ts';
 
 export default defineConfig(({ command, mode }) => {
   if (command === 'build') {
-    // Garde-fou : aucune clé secrète ni URL invalide ne doit atteindre dist/.
-    const env = loadEnv(mode, process.cwd(), 'VITE_');
-    if (env.VITE_SUPABASE_URL !== undefined || env.VITE_SUPABASE_PUBLISHABLE_KEY !== undefined) {
-      readSupabaseEnv(env);
-    }
+    // Garde-fou : aucune clé secrète ni URL invalide dans dist/ ; en CI (GitHub pose CI=true),
+    // les variables Supabase sont exigées.
+    checkBuildEnv(loadEnv(mode, process.cwd(), 'VITE_'), { required: process.env.CI === 'true' });
   }
   return {
-    base: process.env.VITE_BASE || '/',
+    base: publicBase(process.env.VITE_BASE),
     plugins: [react(), tailwindcss()],
     test: {
       environment: 'jsdom',
