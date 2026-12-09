@@ -6,16 +6,16 @@ Application web mobile (PWA, en français) pour suivre ses apports nutritionnels
 
 Le projet est découpé en **6 plans** (détail dans la [feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md)) :
 
-| #   | Plan                         | État                                    |
-| --- | ---------------------------- | --------------------------------------- |
-| 1   | Fondations et logique métier | ✅ fait (tag `plan-1-fondations`)       |
-| 2   | Supabase et comptes          | ✅ fait (tag `plan-2-supabase-comptes`) |
-| 3   | Saisie et écran du jour      | ✅ fait (tag `plan-3-saisie-jour`)      |
-| 4   | Historique et bilan          | ✅ fait (tag `plan-4-historique-bilan`) |
-| 5   | Réglages et RGPD             | après le plan 6                         |
-| 6   | PWA, CI/CD et mise en ligne  | ⏭️ prochain : plan à écrire             |
+| #   | Plan                         | État                                                    |
+| --- | ---------------------------- | ------------------------------------------------------- |
+| 1   | Fondations et logique métier | ✅ fait (tag `plan-1-fondations`)                       |
+| 2   | Supabase et comptes          | ✅ fait (tag `plan-2-supabase-comptes`)                 |
+| 3   | Saisie et écran du jour      | ✅ fait (tag `plan-3-saisie-jour`)                      |
+| 4   | Historique et bilan          | ✅ fait (tag `plan-4-historique-bilan`)                 |
+| 5   | Réglages et RGPD             | après le plan 6                                         |
+| 6   | PWA, CI/CD et mise en ligne  | ✅ fait, en attente du test réel et de la mise en ligne |
 
-Aujourd'hui, on peut s'inscrire (email confirmé via Brevo), se connecter, fixer ses objectifs, réinitialiser son mot de passe, **saisir ses repas** (aliments, saisie rapide, favoris), les modifier ou les supprimer, suivre sa journée et sa semaine sur l'écran Jour, **parcourir son historique** (calendrier mensuel coloré par statut) et **lire son bilan** de la semaine ou du mois (score, série, calories, moyennes, répartition P/L/G). La mise en ligne (plan 6) passe avant les réglages complets et l'export des données (plan 5).
+Aujourd'hui, on peut s'inscrire (email confirmé via Brevo), se connecter, fixer ses objectifs, réinitialiser son mot de passe, **saisir ses repas** (aliments, saisie rapide, favoris), les modifier ou les supprimer, suivre sa journée et sa semaine sur l'écran Jour, **parcourir son historique** (calendrier mensuel coloré par statut) et **lire son bilan** de la semaine ou du mois (score, série, calories, moyennes, répartition P/L/G). Le plan 6 (PWA, CI/CD, mise en ligne) est terminé et revu sur la branche `feat/plan-6-pwa-mise-en-ligne` : il attend tes réglages GitHub, ton test réel puis la publication sur https://theomaraval.github.io/nutrisuivi/ (voir « Mise en ligne »). Les réglages complets et l'export des données arrivent au plan 5, après le plan 6.
 
 ## Reprendre sur une autre machine
 
@@ -167,7 +167,8 @@ src/
   app/       routes (HashRouter), gardes, coquille (barre d'onglets, bouton +)
   ui/        composants partagés (Button, TextField, Rings…) et format
   styles/    tokens du design system (Tailwind v4, clair et sombre)
-scripts/verify-rls.ts   contrôle d'isolation sur le vrai projet
+scripts/                verify-rls.ts (isolation sur le vrai projet), check-secrets.ts (clé secrète dans dist/), helpers de build
+.github/workflows/      CI, publication sur GitHub Pages, anti-pause
 supabase/               migrations SQL et modèles d'email
 docs/                   spec, plans, maquettes, guides
 ```
@@ -178,7 +179,7 @@ Stack : React 19, TypeScript strict, Vite, Tailwind v4, TanStack Query, react-ro
 
 - [Spec de conception](docs/superpowers/specs/2026-12-08-nutrisuivi-design.md) : la référence fonctionnelle et technique.
 - [Feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md) : les 6 plans et les points reportés à traiter dans chacun.
-- Plans détaillés exécutés : [plan 1](docs/superpowers/plans/2026-12-08-plan-1-fondations-domaine.md), [plan 2](docs/superpowers/plans/2026-12-08-plan-2-supabase-comptes.md), [plan 3](docs/superpowers/plans/2026-12-09-plan-3-saisie-jour.md), [plan 4](docs/superpowers/plans/2026-12-09-plan-4-historique-bilan.md).
+- Plans détaillés exécutés : [plan 1](docs/superpowers/plans/2026-12-08-plan-1-fondations-domaine.md), [plan 2](docs/superpowers/plans/2026-12-08-plan-2-supabase-comptes.md), [plan 3](docs/superpowers/plans/2026-12-09-plan-3-saisie-jour.md), [plan 4](docs/superpowers/plans/2026-12-09-plan-4-historique-bilan.md), [plan 6](docs/superpowers/plans/2026-12-09-plan-6-pwa-mise-en-ligne.md).
 - [Maquettes](docs/design/maquettes.html) : à ouvrir dans un navigateur.
 - [Guide Brevo](docs/guides/brevo-smtp.md).
 - [`CLAUDE.md`](CLAUDE.md) : consignes pour reprendre le travail avec Claude Code.
@@ -187,4 +188,4 @@ Stack : React 19, TypeScript strict, Vite, Tailwind v4, TanStack Query, react-ro
 
 1. Ouvre le dossier du projet dans Claude Code : `CLAUDE.md` est lu automatiquement.
 2. Installe les plugins **Superpowers** et **UI UX Pro Max**, et connecte le connecteur **Supabase** avec ton compte **personnel**.
-3. Demande : « Écris le plan 6 ». Claude suit le cycle Superpowers : plan détaillé à partir du code réel, exécution par sous-agents avec revues, test réel par toi, puis tag et fusion dans `main`.
+3. Demande : « Écris le plan 5 ». Claude suit le cycle Superpowers : plan détaillé à partir du code réel, exécution par sous-agents avec revues, test réel par toi, puis tag et fusion dans `main`. Avant cela, termine la mise en ligne du plan 6 (section « Mise en ligne »).
