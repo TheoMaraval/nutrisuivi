@@ -18,6 +18,9 @@ export default defineConfig(({ command, mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
+      // Les parcours userEvent prennent ~2 s seuls, mais dépassent 5 s quand toute la suite tourne
+      // en parallèle sur une machine chargée.
+      testTimeout: 15_000,
       coverage: {
         provider: 'v8',
         include: ['src/domain/**/*.ts'],
