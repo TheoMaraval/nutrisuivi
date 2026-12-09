@@ -5,8 +5,8 @@ import { LoginPage } from '../features/auth/LoginPage';
 import { NewPasswordPage } from '../features/auth/NewPasswordPage';
 import { SignupPage } from '../features/auth/SignupPage';
 import { OnboardingPage } from '../features/onboarding/OnboardingPage';
-import { ComingSoonPage } from '../features/placeholder/ComingSoonPage';
 import { PrivacyPage } from '../features/privacy/PrivacyPage';
+import { ReportPage } from '../features/report/ReportPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { DayPage } from '../features/today/DayPage';
 import { AppShell } from './AppShell';
@@ -36,15 +36,7 @@ export function AppRoutes() {
                 <Route path="/" element={<DayPage />} />
                 <Route path="/jour/:date" element={<DayPage />} />
                 <Route path="/historique" element={<HistoryPage />} />
-                <Route
-                  path="/bilan"
-                  element={
-                    <ComingSoonPage
-                      title="Bilan"
-                      description="Le bilan de la semaine et du mois arrive dans la prochaine version."
-                    />
-                  }
-                />
+                <Route path="/bilan" element={<ReportPage />} />
                 <Route path="/reglages" element={<SettingsPage />} />
               </Route>
             </Route>
