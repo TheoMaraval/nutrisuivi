@@ -16,8 +16,14 @@ describe('STATUS_STYLE', () => {
     expect(style.marker).not.toBe('');
   });
   it('donne une forme différente à chaque statut (la couleur n’est jamais seule)', () => {
-    const markers = STATUSES.map((status) => STATUS_STYLE[status].marker);
-    expect(new Set(markers).size).toBe(STATUSES.length);
+    // Seules les classes de forme comptent : sans elles, deux repères ne différeraient que par la couleur.
+    const shapes = STATUSES.map((status) =>
+      STATUS_STYLE[status].marker
+        .split(' ')
+        .filter((c) => !/^(bg|border)-(status-|transparent)/.test(c))
+        .join(' '),
+    );
+    expect(new Set(shapes).size).toBe(STATUSES.length);
     expect(STATUS_STYLE.close.marker).toContain('border-2');
   });
 });

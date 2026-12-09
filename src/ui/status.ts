@@ -4,7 +4,7 @@ export interface StatusStyle {
   label: string;
   badge: string;
   dot: string;
-  /** Repère : une couleur et une forme (point plein, anneau, barre, point gris). */
+  /** Repère : une couleur et une forme (point plein, anneau, barre, trait gris). */
   marker: string;
 }
 
@@ -14,7 +14,7 @@ export const STATUS_STYLE: Record<DayStatus, StatusStyle> = {
     label: 'Rien saisi',
     badge: 'bg-status-none-bg text-status-none-ink',
     dot: 'bg-status-none',
-    marker: 'size-1.5 rounded-full bg-status-none',
+    marker: 'h-0.5 w-2 rounded-full bg-status-none',
   },
   on_target: {
     label: 'Dans la cible',
