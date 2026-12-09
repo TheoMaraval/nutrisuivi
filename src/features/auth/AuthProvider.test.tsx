@@ -8,15 +8,19 @@ import { AuthProvider, useAuth } from './AuthProvider';
 
 const listeners = vi.hoisted(() => ({ current: null as AuthListener | null }));
 const unsubscribe = vi.hoisted(() => vi.fn());
+const startup = vi.hoisted(() => ({ error: null as Error | null }));
 vi.mock('../../data/repos', () => ({
-  getRepos: () => ({
-    auth: {
-      onAuthChange: (listener: AuthListener) => {
-        listeners.current = listener;
-        return unsubscribe;
+  getRepos: () => {
+    if (startup.error) throw startup.error;
+    return {
+      auth: {
+        onAuthChange: (listener: AuthListener) => {
+          listeners.current = listener;
+          return unsubscribe;
+        },
       },
-    },
-  }),
+    };
+  },
 }));
 
 const SESSION = { user: { id: 'u1' } } as Session;
@@ -54,6 +58,7 @@ function renderProvider(
 
 beforeEach(() => {
   listeners.current = null;
+  startup.error = null;
   unsubscribe.mockClear();
   window.history.replaceState(null, '', '/');
   sessionStorage.clear();
@@ -61,6 +66,14 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('AuthProvider', () => {
+  it('affiche un écran d’erreur au lieu d’une page blanche si la configuration manque', () => {
+    startup.error = new Error('Configuration Supabase manquante : définis VITE_SUPABASE_URL.');
+    renderProvider();
+    expect(screen.getByRole('alert')).toHaveTextContent('Configuration Supabase manquante');
+    expect(screen.queryByText('chargement')).not.toBeInTheDocument();
+    expect(listeners.current).toBeNull();
+  });
+
   it('reste en chargement jusqu’au premier événement', () => {
     vi.useFakeTimers();
     renderProvider();

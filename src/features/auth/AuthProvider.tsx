@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { getRepos } from '../../data/repos';
+import { getRepos, type Repos } from '../../data/repos';
 import { hasAuthCode, pkceFailureMessage } from './authLinkError';
 
 export interface AuthContextValue {
@@ -71,6 +71,14 @@ export function AuthProvider({
   // Lu au premier rendu, avant que supabase-js (créé dans l'effet) ou clearAuthCodeFromUrl ne retire le code.
   const [hadAuthCode] = useState(() => hasAuthCode(window.location.href));
   const userIdRef = useRef<string | null>(null);
+  // Configuration absente ou invalide (VITE_SUPABASE_*) : un message plutôt qu'une page blanche.
+  const [startup] = useState<{ repos: Repos } | { error: string }>(() => {
+    try {
+      return { repos: getRepos() };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+  });
 
   const setRecovering = useCallback((value: boolean) => {
     writeRecovering(value);
@@ -78,8 +86,9 @@ export function AuthProvider({
   }, []);
 
   useEffect(() => {
+    if (!('repos' in startup)) return;
     let loadingTimer: ReturnType<typeof setTimeout> | undefined;
-    const unsubscribe = getRepos().auth.onAuthChange((event, nextSession) => {
+    const unsubscribe = startup.repos.auth.onAuthChange((event, nextSession) => {
       // Les clés de cache ne contiennent pas l'id utilisateur : tout changement d'utilisateur
       // (A→rien, rien→B, A→B) vide le cache, y compris des requêtes relancées sans session.
       const userId = nextSession?.user.id ?? null;
@@ -111,7 +120,7 @@ export function AuthProvider({
       clearTimeout(loadingTimer);
       unsubscribe();
     };
-  }, [queryClient, setRecovering, hadAuthCode]);
+  }, [queryClient, setRecovering, hadAuthCode, startup]);
 
   const endRecovery = useCallback(() => setRecovering(false), [setRecovering]);
   const clearLinkError = useCallback(() => setLinkError(null), []);
@@ -119,6 +128,15 @@ export function AuthProvider({
     () => ({ session, loading, recovering, endRecovery, linkError, clearLinkError }),
     [session, loading, recovering, endRecovery, linkError, clearLinkError],
   );
+  if ('error' in startup) {
+    return (
+      <main className="grid min-h-dvh place-items-center p-6">
+        <p role="alert" className="max-w-md text-center text-sm font-semibold text-status-bad-ink">
+          {startup.error}
+        </p>
+      </main>
+    );
+  }
   return <AuthContext value={value}>{children}</AuthContext>;
 }
 
