@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DataError, NOT_ALLOWED_ERROR } from '../../data/errors';
+import { DataError, SIGNUP_FAILED_ERROR } from '../../data/errors';
 import { SignupPage } from './SignupPage';
 
 const auth = vi.hoisted(() => ({ signUp: vi.fn() }));
@@ -53,11 +53,13 @@ describe('SignupPage', () => {
       password: 'secret123',
     });
   });
-  it('explique un email non autorisé', async () => {
-    auth.signUp.mockRejectedValueOnce(new DataError(NOT_ALLOWED_ERROR));
+  it('explique un échec d’inscription', async () => {
+    auth.signUp.mockRejectedValueOnce(new DataError(SIGNUP_FAILED_ERROR));
     renderPage();
     await fill();
-    expect(await screen.findByRole('alert')).toHaveTextContent('n’est pas autorisé');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Inscription impossible pour le moment',
+    );
   });
   it('relie le consentement à la page Confidentialité, dans un nouvel onglet', () => {
     renderPage();

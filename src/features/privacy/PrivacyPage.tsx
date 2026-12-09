@@ -4,7 +4,7 @@ import { LINK_CLASS } from '../../ui/AuthLayout';
 const SECTIONS = [
   {
     title: 'Données conservées',
-    body: 'Ton email et ton profil (prénom si tu le donnes, tolérances, nutriments suivis en plus, date de ton consentement), tes objectifs, tes aliments personnels, tes repas et leurs aliments, et tes repas favoris. Ce sont des données de santé. Supabase Auth garde aussi des journaux techniques de connexion (adresse IP, dates de connexion).',
+    body: 'Ton email (vérifié à l’inscription par un lien de confirmation) et ton profil (prénom si tu le donnes, tolérances, nutriments suivis en plus, date de ton consentement), tes objectifs, tes aliments personnels, tes repas et leurs aliments, et tes repas favoris. Ce sont des données de santé. Supabase Auth garde aussi des journaux techniques de connexion (adresse IP, dates de connexion).',
   },
   {
     title: 'Pourquoi',

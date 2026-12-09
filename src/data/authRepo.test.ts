@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAuthRepo } from './authRepo';
-import { DataError, GENERIC_ERROR, NOT_ALLOWED_ERROR } from './errors';
+import { DataError, GENERIC_ERROR, SIGNUP_FAILED_ERROR } from './errors';
 import type { AppSupabaseClient } from './supabaseClient';
 
 function setup() {
@@ -36,6 +36,16 @@ describe('authRepo', () => {
       new DataError('Email ou mot de passe incorrect.'),
     );
   });
+  it('demande de confirmer l’email quand la connexion est refusée pour ce motif', async () => {
+    const { auth, repo } = setup();
+    auth.signInWithPassword.mockResolvedValueOnce({
+      data: { session: null },
+      error: { code: 'email_not_confirmed', status: 400, message: 'Email not confirmed' },
+    });
+    await expect(repo.signIn({ email: 'a@b.fr', password: 'x' })).rejects.toEqual(
+      new DataError('Confirme d’abord ton email avec le lien que tu as reçu, puis connecte-toi.'),
+    );
+  });
   it('inscrit avec le consentement et le prénom dans les métadonnées', async () => {
     const { auth, repo } = setup();
     await repo.signUp({ email: 'Theo@exemple.fr', password: 'secret123', displayName: ' Théo ' });
@@ -45,7 +55,7 @@ describe('authRepo', () => {
       options: { data: { consent: true, display_name: 'Théo' } },
     });
   });
-  it('signale un email non autorisé', async () => {
+  it('signale un échec d’inscription', async () => {
     const { auth, repo } = setup();
     auth.signUp.mockResolvedValueOnce({
       data: { user: null, session: null },
@@ -53,7 +63,7 @@ describe('authRepo', () => {
     });
     await expect(
       repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }),
-    ).rejects.toEqual(new DataError(NOT_ALLOWED_ERROR));
+    ).rejects.toEqual(new DataError(SIGNUP_FAILED_ERROR));
   });
   it('refuse un prénom de plus de 80 caractères sans appeler Supabase', async () => {
     const { auth, repo } = setup();

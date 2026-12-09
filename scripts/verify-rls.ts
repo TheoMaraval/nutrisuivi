@@ -3,7 +3,7 @@
  * sur le projet Supabase réel.
  * Usage : npm run verify:rls
  * Lit dans .env.local : VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY et SUPABASE_SECRET_KEY.
- * Crée des utilisateurs de test autorisés le temps du script, puis supprime tout ce qu'il a créé.
+ * Crée des utilisateurs de test (email confirmé) le temps du script, puis supprime tout ce qu'il a créé.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { randomBytes } from 'node:crypto';
@@ -90,7 +90,6 @@ const emails = {
   a: `rls-a-${tag}@example.com`,
   b: `rls-b-${tag}@example.com`,
   noConsent: `rls-c-${tag}@example.com`,
-  outsider: `rls-x-${tag}@example.com`,
 };
 const createdUsers = new Map<string, string>(); // id → email, pour le nettoyage
 
@@ -154,19 +153,7 @@ async function expectIsolated(
 }
 
 async function main(): Promise<void> {
-  must(
-    await admin
-      .from('allowed_emails')
-      .insert([{ email: emails.a }, { email: emails.b }, { email: emails.noConsent }])
-      .select(),
-    'allowlist de test',
-  );
-
   // Inscription
-  check(
-    Boolean((await createUser(emails.outsider, true)).error),
-    'Inscription : un email hors allowlist est refusé',
-  );
   check(
     Boolean((await createUser(emails.noConsent, false)).error),
     'Inscription : sans consentement, le compte est refusé',
@@ -355,11 +342,6 @@ async function main(): Promise<void> {
   checkCode(catalogInsert.error, '42501', 'food_catalog : un utilisateur ne peut pas y écrire');
 
   // Tables protégées
-  const allowRead = await b.client.from('allowed_emails').select('email');
-  check(
-    Boolean(allowRead.error) || allowRead.data?.length === 0,
-    'allowed_emails : illisible pour un utilisateur',
-  );
   const anonCatalog = await anon.from('food_catalog').select('id').limit(1);
   check(
     Boolean(anonCatalog.error) || anonCatalog.data?.length === 0,
@@ -447,15 +429,6 @@ async function cleanup(): Promise<void> {
     } catch (error) {
       fail(email, error instanceof Error ? error.message : String(error));
     }
-  }
-  try {
-    const { error } = await admin
-      .from('allowed_emails')
-      .delete()
-      .in('email', Object.values(emails));
-    if (error) fail('allowlist de test', error.message);
-  } catch (error) {
-    fail('allowlist de test', error instanceof Error ? error.message : String(error));
   }
 }
 

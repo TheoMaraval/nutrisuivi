@@ -3,7 +3,7 @@ import {
   authErrorMessage,
   DataError,
   GENERIC_ERROR,
-  NOT_ALLOWED_ERROR,
+  SIGNUP_FAILED_ERROR,
   unwrap,
   userMessage,
 } from './errors';
@@ -31,7 +31,7 @@ describe('authErrorMessage', () => {
     ['flow_state_not_found', DIFFERENT_BROWSER],
     [
       'email_address_not_authorized',
-      'Impossible d’envoyer un email à cette adresse pour le moment. Réessaie plus tard ou contacte le propriétaire de l’app.',
+      'Impossible d’envoyer un email à cette adresse pour le moment. Vérifie l’adresse ou réessaie plus tard.',
     ],
     [
       'email_not_confirmed',
@@ -54,10 +54,12 @@ describe('authErrorMessage', () => {
       status: 500,
       message: 'Database error saving new user',
     };
-    expect(authErrorMessage(error, { signUp: true })).toBe(NOT_ALLOWED_ERROR);
-    expect(authErrorMessage({ message: error.message }, { signUp: true })).toBe(NOT_ALLOWED_ERROR);
+    expect(authErrorMessage(error, { signUp: true })).toBe(SIGNUP_FAILED_ERROR);
+    expect(authErrorMessage({ message: error.message }, { signUp: true })).toBe(
+      SIGNUP_FAILED_ERROR,
+    );
     expect(authErrorMessage({ code: 'unexpected_failure' }, { signUp: true })).toBe(
-      NOT_ALLOWED_ERROR,
+      SIGNUP_FAILED_ERROR,
     );
     expect(authErrorMessage(error)).toBe(GENERIC_ERROR);
   });

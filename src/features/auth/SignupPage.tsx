@@ -38,7 +38,7 @@ export function SignupPage() {
   return (
     <AuthLayout
       title="Créer un compte"
-      subtitle="Réservé aux emails autorisés par le propriétaire de l’app."
+      subtitle="Crée ton compte en quelques secondes."
       footer={
         <p>
           Déjà un compte ?{' '}

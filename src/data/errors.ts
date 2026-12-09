@@ -7,8 +7,8 @@ export class DataError extends Error {
 }
 
 export const GENERIC_ERROR = 'Une erreur est survenue. Réessaie dans un instant.';
-export const NOT_ALLOWED_ERROR =
-  'Cet email n’est pas autorisé à créer un compte. Demande au propriétaire de l’app de t’ajouter.';
+export const SIGNUP_FAILED_ERROR =
+  'Inscription impossible pour le moment. Vérifie ta saisie et réessaie.';
 const RATE_LIMITED = 'Trop de tentatives. Réessaie dans quelques minutes.';
 const NETWORK = 'Connexion impossible. Vérifie ton réseau.';
 export const LINK_EXPIRED = 'Ce lien a expiré ou a déjà servi. Redemande un email.';
@@ -35,7 +35,7 @@ const AUTH_MESSAGES: Record<string, string> = {
   flow_state_not_found: OTHER_BROWSER,
   bad_code_verifier: OTHER_BROWSER,
   email_address_not_authorized:
-    'Impossible d’envoyer un email à cette adresse pour le moment. Réessaie plus tard ou contacte le propriétaire de l’app.',
+    'Impossible d’envoyer un email à cette adresse pour le moment. Vérifie l’adresse ou réessaie plus tard.',
   email_not_confirmed: 'Confirme d’abord ton email avec le lien que tu as reçu, puis connecte-toi.',
   validation_failed: 'Email ou mot de passe invalide.',
   signup_disabled: 'Les inscriptions sont fermées pour le moment.',
@@ -57,7 +57,7 @@ function isNetworkError(error: { name?: string; message?: string }): boolean {
 
 /**
  * Message en français pour une erreur Supabase Auth ; jamais de détail technique.
- * Avec `signUp`, un échec serveur est un refus du trigger d'inscription (email hors allowlist).
+ * Avec `signUp`, un échec serveur est un refus du trigger d'inscription (consentement manquant).
  */
 export function authErrorMessage(error: AuthErrorLike, context?: { signUp?: boolean }): string {
   if (
@@ -65,7 +65,7 @@ export function authErrorMessage(error: AuthErrorLike, context?: { signUp?: bool
     (error.code === 'unexpected_failure' ||
       error.message?.includes('Database error saving new user'))
   ) {
-    return NOT_ALLOWED_ERROR;
+    return SIGNUP_FAILED_ERROR;
   }
   if (error.code && Object.hasOwn(AUTH_MESSAGES, error.code)) return AUTH_MESSAGES[error.code];
   if (error.status === 429) return RATE_LIMITED;

@@ -55,6 +55,7 @@ describe('PrivacyPage', () => {
       /aliments personnels/,
       /repas/,
       /favoris/,
+      /vérifié à l’inscription/,
       /adresse IP/,
     ]) {
       expect(stored).toHaveTextContent(item);

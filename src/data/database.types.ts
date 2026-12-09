@@ -8,19 +8,6 @@ export type Database = {
   };
   public: {
     Tables: {
-      allowed_emails: {
-        Row: {
-          email: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          email: string;
-        };
-        Update: {
-          email?: string;
-        };
-        Relationships: [];
-      };
       favorite_meals: {
         Row: {
           created_at: string;
