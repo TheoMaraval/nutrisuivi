@@ -5900,6 +5900,7 @@ Expected: FAIL (module introuvable).
 ```tsx
 import { Check, RotateCcw, Trash2, X } from 'lucide-react';
 import {
+  clearLineValue,
   resetLineValue,
   setLineQuantity,
   setLineValue,
@@ -5910,7 +5911,6 @@ import {
   BASE_NUTRIENTS,
   isExtraNutrient,
   NUTRIENT_LABELS,
-  withValue,
   type ExtraNutrient,
   type NutrientKey,
 } from '../../domain/nutrients';
@@ -5959,8 +5959,9 @@ export function LineEditor({ line, extras, onChange, onRemove, onDone }: LineEdi
   const keys: NutrientKey[] = [...BASE_NUTRIENTS, ...(isFood ? extras : [])];
 
   function changeValue(key: NutrientKey, value: number | null) {
-    // Seul un supplément peut être vidé (les champs de base sont requis) : il redevient inconnu.
-    if (value === null) onChange({ ...line, values: withValue(line.values, key, null) });
+    // Seul un supplément peut être vidé (les champs de base sont requis) : il redevient inconnu,
+    // et reste inconnu si la quantité change (correction manuelle, badge « corrigé »).
+    if (value === null) onChange(clearLineValue(line, key));
     else onChange(setLineValue(line, key, value));
   }
 
