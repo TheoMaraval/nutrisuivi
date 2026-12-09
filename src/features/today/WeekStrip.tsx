@@ -4,7 +4,7 @@ import type { DayStatus } from '../../domain/dayStatus';
 import type { IsoDate } from '../../domain/period';
 import type { DayEvaluation } from '../../domain/stats';
 import { STATUS_STYLE } from '../../ui/status';
-import { dayOfMonth, dayPath, longDate, weekdayInitial } from './dayLabels';
+import { dayOfMonth, dayPath, longDate, weekdayInitial } from '../shared/dayLabels';
 
 interface WeekStripProps {
   /** Les 7 jours de la semaine affichée, du lundi au dimanche. */

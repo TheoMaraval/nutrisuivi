@@ -11,10 +11,10 @@ import { evaluateDays } from '../../domain/stats';
 import { Button } from '../../ui/Button';
 import { useEntry } from '../entry/EntryProvider';
 import { DaySummaryCard } from './DaySummaryCard';
-import { dayPath, dayTitle, longDate, weekLabel } from './dayLabels';
+import { dayPath, dayTitle, longDate, weekLabel } from '../shared/dayLabels';
 import { MealList } from './MealList';
 import { NutrientTiles } from './NutrientTiles';
-import { useToday } from './useToday';
+import { useToday } from '../shared/useToday';
 import { WeekStrip } from './WeekStrip';
 
 /** `/` : aujourd'hui. `/jour/:date` : un jour passé ; une date invalide, future ou d'aujourd'hui ramène à `/`. */

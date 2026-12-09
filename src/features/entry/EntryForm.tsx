@@ -23,12 +23,12 @@ import { formatNumber, formatNutrient } from '../../ui/format';
 import { panelId, Segmented, tabId } from '../../ui/Segmented';
 import { Sheet } from '../../ui/Sheet';
 import { TextField } from '../../ui/TextField';
-import { dayTitle } from '../today/dayLabels';
+import { dayTitle } from '../shared/dayLabels';
 import { FavoritePicker } from './FavoritePicker';
 import { FoodPicker } from './FoodPicker';
 import { LineEditor, LineSummary } from './LineEditor';
 import { QuickEntryForm } from './QuickEntryForm';
-import { SLOT_STYLE } from './slotStyle';
+import { SLOT_STYLE } from '../shared/slotStyle';
 
 /** Ouverture du panneau : ajout à une date (moment présélectionné ou non), ou édition d'un repas. */
 export type EntryRequest =

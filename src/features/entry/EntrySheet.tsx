@@ -4,7 +4,7 @@ import type { Meal } from '../../domain/meals';
 import type { ExtraNutrient } from '../../domain/nutrients';
 import { Button } from '../../ui/Button';
 import { Sheet } from '../../ui/Sheet';
-import { useToday } from '../today/useToday';
+import { useToday } from '../shared/useToday';
 import { EntryForm, entryTitle, type EntryRequest, type EntrySubmission } from './EntryForm';
 
 const NO_EXTRAS: readonly ExtraNutrient[] = [];
