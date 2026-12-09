@@ -36,7 +36,7 @@
 1. **`vite-plugin-pwa` 2.0.0, compatible Vite 8.** Vérifié avec `npm view` le 2026-12-09 : peer `vite: ^3.1.0 || … || ^8.0.0`, dépendances `workbox-build` et `workbox-window` `^7.4.1` (dernière version 7.4.1), Node ≥ 20.19 (le projet tourne en 22). Pas de repli nécessaire. Mode `generateSW` : le service worker est généré, rien à écrire à la main.
 2. **Le service worker ne met en cache que l'interface** (HTML, JS, CSS, icônes, polices latines). Aucune règle `runtimeCaching` : les réponses de Supabase (données de santé) ne sont jamais stockées par le service worker. Le cache TanStack Query reste en mémoire, sans persistance : hors ligne, l'app montre ce qui a déjà été chargé pendant la session, comme le dit la spec §9.
 3. **Mise à jour proposée, pas automatique** (`registerType: 'prompt'`) : après une publication, un bandeau « Nouvelle version disponible » propose « Mettre à jour » ou « Plus tard ». Une mise à jour automatique rechargerait la page pendant une saisie ; la proposition garde l'ancienne version cohérente jusqu'au clic.
-4. **Icônes** : un seul dessin, `public/icon.svg` (quatre éléments : fond encre `#0b1b17`, trois anneaux kcal / protéines / marque), décliné par `@vite-pwa/assets-generator` 2.0.0 (préréglage `minimal2023Preset`, sans marge : le dessin tient déjà dans la zone sûre des icônes masquables) en `favicon.ico`, `pwa-64x64.png`, `pwa-192x192.png`, `pwa-512x512.png`, `maskable-icon-512x512.png`, `apple-touch-icon-180x180.png`. Les PNG sont **générés une fois et commités** (`npm run icons` pour les refaire) : la CI ne dépend pas de sharp pour construire.
+4. **Icônes** : le logo choisi par le propriétaire (pomme au bol, dégradé vert `#55b259` → turquoise `#28afa5`, fourni en JPEG le 2026-12-09), vectorisé (potrace) en un seul tracé dans `public/icon.svg`, fond transparent. Il est décliné par `@vite-pwa/assets-generator` 2.0.0 (préréglage `minimal2023Preset` tel quel : marge de 5 % sur fond transparent pour le favicon et les icônes standard, marge de 30 % sur fond blanc pour l'icône masquable et l'icône iPhone) en `favicon.ico`, `pwa-64x64.png`, `pwa-192x192.png`, `pwa-512x512.png`, `maskable-icon-512x512.png`, `apple-touch-icon-180x180.png`. Les PNG sont **générés une fois et commités** (`npm run icons` pour les refaire) : la CI ne dépend pas de sharp pour construire.
 5. **Polices** : point reporté du plan 1, option « restreindre `globPatterns` ». Les imports `@fontsource-variable/*` ne changent pas (les paquets variables ne fournissent pas de CSS par sous-ensemble) ; le précache ne prend que `*-latin-wght-normal-*.woff2`. Le navigateur ne télécharge de toute façon que les sous-ensembles dont la page a besoin (`unicode-range`) ; le texte français (é, œ, ’, espace fine U+202F) est entièrement dans `latin`.
 6. **Mutations hors ligne : `networkMode: 'always'`** (point reporté du plan 3). Une mutation de repas tente sa requête même hors ligne, échoue, restaure le cache et affiche le toast « La saisie n’a pas été enregistrée. Réessaie. » : plus de repas optimiste fantôme qui se perd à la fermeture de l'app. Les requêtes de lecture gardent le mode `online` par défaut.
 7. **Saisie hors ligne bloquée en amont** (spec §9) : le bouton « + », « Ajouter un repas » de l'écran Jour et le glissement « Supprimer » restent visibles, mais hors ligne ils affichent le toast « Hors ligne : la saisie reviendra avec le réseau. » au lieu d'agir. Si le réseau tombe panneau ouvert, « Ajouter au … » affiche ce toast et **garde le panneau et la saisie**. Toucher un repas l'ouvre toujours (consultation). `navigator.onLine === false` est fiable ; `true` ne garantit pas que Supabase réponde, d'où la décision 6 en filet de sécurité.
@@ -563,23 +563,9 @@ Expected: installation sans erreur (sharp arrive avec ses binaires précompilés
 Run: `grep -c '"node_modules/@img/sharp-linux-x64"' package-lock.json`
 Expected: `1` (le binaire Linux est dans le verrou : `npm ci` passera en CI).
 
-- [ ] **Step 2: Dessiner `public/icon.svg`**
+- [ ] **Step 2: Le logo `public/icon.svg`**
 
-```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#0b1b17"/>
-  <g fill="none" stroke-linecap="round" stroke-width="34" transform="rotate(-90 256 256)">
-    <circle cx="256" cy="256" r="158" stroke="#ff3d6e" stroke-opacity="0.22"/>
-    <circle cx="256" cy="256" r="158" stroke="#ff3d6e" stroke-dasharray="745 993"/>
-    <circle cx="256" cy="256" r="114" stroke="#a78bfa" stroke-opacity="0.22"/>
-    <circle cx="256" cy="256" r="114" stroke="#a78bfa" stroke-dasharray="430 717"/>
-    <circle cx="256" cy="256" r="70" stroke="#34d399" stroke-opacity="0.22"/>
-    <circle cx="256" cy="256" r="70" stroke="#34d399" stroke-dasharray="374 440"/>
-  </g>
-</svg>
-```
-
-Anneaux à 75 %, 60 % et 85 % ; le bord extérieur (rayon 175) reste dans la zone sûre d'une icône masquable (cercle de rayon 204,8 = 40 % de 512).
+Déjà commité par le contrôleur : le logo du propriétaire vectorisé, un seul `<path>` rempli d'un `linearGradient` `#55b259` → `#28afa5`, fond transparent, `viewBox` carré. Ne pas le redessiner ni le modifier ; vérifier seulement qu'il existe (`head -c 300 public/icon.svg`).
 
 - [ ] **Step 3: Configurer et lancer la génération**
 
@@ -588,20 +574,12 @@ Anneaux à 75 %, 60 % et 85 % ; le bord extérieur (rayon 175) reste dans la zon
 ```ts
 import { defineConfig, minimal2023Preset } from '@vite-pwa/assets-generator/config';
 
-// Icônes générées une fois depuis public/icon.svg et commitées (`npm run icons` pour les refaire).
-// Le dessin occupe déjà la zone sûre des icônes masquables : aucune marge ajoutée.
+// Icônes générées une fois depuis public/icon.svg (logo du propriétaire) et commitées
+// (`npm run icons` pour les refaire). Préréglage tel quel : marge de 5 % sur fond transparent
+// (favicon, pwa-*), marge de 30 % sur fond blanc (icône masquable, icône iPhone).
 export default defineConfig({
   headLinkOptions: { preset: '2023' },
-  preset: {
-    ...minimal2023Preset,
-    transparent: { ...minimal2023Preset.transparent, padding: 0 },
-    maskable: {
-      ...minimal2023Preset.maskable,
-      padding: 0,
-      resizeOptions: { background: '#0b1b17' },
-    },
-    apple: { ...minimal2023Preset.apple, padding: 0, resizeOptions: { background: '#0b1b17' } },
-  },
+  preset: minimal2023Preset,
   images: ['public/icon.svg'],
 });
 ```
@@ -615,7 +593,7 @@ export default defineConfig({
 Run: `npm run icons && ls public`
 Expected: `apple-touch-icon-180x180.png  favicon.ico  icon.svg  maskable-icon-512x512.png  pwa-192x192.png  pwa-512x512.png  pwa-64x64.png`. Si le générateur produit d'autres noms, garder les siens et les reporter tels quels dans `index.html` (étape 4) et dans le manifest (tâche 5).
 
-Ouvrir `public/pwa-512x512.png` et `public/apple-touch-icon-180x180.png` (outil de lecture d'images) : fond encre plein jusqu'aux bords, trois anneaux centrés, aucun bord blanc.
+Ouvrir `public/pwa-512x512.png`, `public/maskable-icon-512x512.png` et `public/apple-touch-icon-180x180.png` (outil de lecture d'images) : la pomme au bol centrée et entière ; fond transparent pour `pwa-*`, fond blanc avec marge pour l'icône masquable et l'icône iPhone.
 
 Run: `npm run typecheck`
 Expected: vert (`pwa-assets.config.ts` est couvert par `tsconfig.node.json`).
