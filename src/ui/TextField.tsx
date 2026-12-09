@@ -24,7 +24,7 @@ export function TextField({ label, hint, error, id, className, ref, ...input }: 
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={message ? messageId : undefined}
-        className="h-12 w-full rounded-control border border-line bg-card px-3.5 text-base text-ink outline-hidden transition-colors duration-200 placeholder:text-mut focus-visible:border-brand-to focus-visible:ring-2 focus-visible:ring-brand-from/40 aria-invalid:border-status-bad"
+        className="h-12 w-full rounded-control border border-field-line bg-bg px-3.5 text-base text-ink outline-hidden transition-colors duration-200 placeholder:text-mut focus-visible:border-brand-to focus-visible:ring-2 focus-visible:ring-brand-from/40 aria-invalid:border-status-bad"
         {...input}
       />
       {message && (

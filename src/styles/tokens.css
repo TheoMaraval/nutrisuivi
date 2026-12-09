@@ -6,6 +6,8 @@
   --ink: #0b1b17;
   --mut: #5b6b66;
   --line: #e3ece8;
+  /* Bordure des champs : contraste ≥ 3:1 sur --card (WCAG 1.4.11), contrairement à --line. */
+  --field-line: #7a8c86;
   --card: #ffffff;
   --bg: #f3f7f5;
   --track: #eef3f1;
@@ -27,6 +29,7 @@
     --ink: #f2f6f5;
     --mut: #8c9aa6;
     --line: #1c2636;
+    --field-line: #5b6b7a;
     --card: #111827;
     --bg: #05080f;
     --track: #1c2636;
@@ -68,6 +71,7 @@
   --color-ink: var(--ink);
   --color-mut: var(--mut);
   --color-line: var(--line);
+  --color-field-line: var(--field-line);
   --color-card: var(--card);
   --color-bg: var(--bg);
   --color-track: var(--track);
