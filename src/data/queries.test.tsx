@@ -8,6 +8,7 @@ import {
   createQueryClient,
   queryKeys,
   useCreateFavorite,
+  useDaySummaries,
   useDeleteMeal,
   useFavorites,
   useFoods,
@@ -24,6 +25,7 @@ const repos = vi.hoisted(() => ({
   foods: { list: vi.fn() },
   favorites: { list: vi.fn(), create: vi.fn() },
   meals: { listBetween: vi.fn(), save: vi.fn(), remove: vi.fn() },
+  summaries: { listBetween: vi.fn() },
 }));
 vi.mock('./repos', () => ({ getRepos: () => repos }));
 
@@ -126,6 +128,16 @@ describe('lectures', () => {
     await waitFor(() => expect(favorites.result.current.data).toEqual(['favori']));
     await waitFor(() => expect(meals.result.current.data).toEqual([BREAKFAST]));
     expect(repos.meals.listBetween).toHaveBeenCalledWith('2026-12-07', '2026-12-13');
+  });
+
+  it('useDaySummaries lit les totaux de la période', async () => {
+    repos.summaries.listBetween.mockResolvedValue(['jour']);
+    const { wrapper } = wrapperFor();
+    const { result } = renderHook(() => useDaySummaries('2026-12-01', '2026-12-31'), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.data).toEqual(['jour']));
+    expect(repos.summaries.listBetween).toHaveBeenCalledWith('2026-12-01', '2026-12-31');
   });
 });
 
@@ -243,6 +255,31 @@ describe('mutations de repas concurrentes', () => {
     expect(client.getQueryState(WEEK)?.isInvalidated).toBe(false);
     await act(async () => second.resolve());
     await waitFor(() => expect(client.getQueryState(WEEK)?.isInvalidated).toBe(true));
+  });
+
+  it('relit aussi les résumés de jours, après la dernière mutation seulement', async () => {
+    const month = queryKeys.summariesBetween('2026-12-01', '2026-12-31');
+    const first = deferred<void>();
+    const second = deferred<void>();
+    repos.meals.save.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { client, result } = renderMealMutations();
+    client.setQueryData(month, []);
+    act(() => result.current.first.mutate(BREAKFAST_INPUT));
+    act(() => result.current.second.mutate(LUNCH_INPUT));
+    await act(async () => first.resolve());
+    await waitFor(() => expect(repos.meals.save).toHaveBeenCalledTimes(2));
+    expect(client.getQueryState(month)?.isInvalidated).toBe(false);
+    await act(async () => second.resolve());
+    await waitFor(() => expect(client.getQueryState(month)?.isInvalidated).toBe(true));
+  });
+
+  it('une suppression relit aussi les résumés de jours', async () => {
+    const month = queryKeys.summariesBetween('2026-12-01', '2026-12-31');
+    repos.meals.remove.mockResolvedValue(undefined);
+    const { client, result } = renderMealMutations();
+    client.setQueryData(month, []);
+    await act(() => result.current.remove.mutateAsync(BREAKFAST));
+    await waitFor(() => expect(client.getQueryState(month)?.isInvalidated).toBe(true));
   });
 
   it('l’échec d’un enregistrement ne retire que son repas', async () => {

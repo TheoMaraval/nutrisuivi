@@ -29,7 +29,11 @@ export function toMeal(row: MealWithItems): Meal {
 
 export function createMealsRepo(client: AppSupabaseClient) {
   return {
-    /** Repas des jours `from` à `to` inclus, avec leurs lignes. */
+    /**
+     * Repas des jours `from` à `to` inclus, avec leurs lignes. Réservé aux courtes périodes
+     * (l'écran Jour charge une semaine) : PostgREST plafonne la réponse à 1 000 repas sans le
+     * signaler. Historique et Bilan passent par `summariesRepo` (`daily_summaries`).
+     */
     async listBetween(from: IsoDate, to: IsoDate): Promise<Meal[]> {
       const rows = unwrap(
         await client
