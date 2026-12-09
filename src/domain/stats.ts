@@ -2,7 +2,10 @@ import { dayStatus, DEFAULT_TOLERANCES, type DayStatus, type Tolerances } from '
 import { averageNutrients, type Nutrients } from './nutrients';
 import { addDaysIso, type IsoDate } from './period';
 
-/** Agrégat d'un jour saisi, tel que renvoyé par `daily_summaries`. */
+/**
+ * Agrégat d'un jour saisi : totaux, nombre de lignes et objectif en vigueur (`goalForDate`).
+ * Construit par `summarizeDays` depuis les repas chargés, ou depuis `daily_summaries` (plan 4).
+ */
 export interface DaySummary {
   day: IsoDate;
   totals: Nutrients;
