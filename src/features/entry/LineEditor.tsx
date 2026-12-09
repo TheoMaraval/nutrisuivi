@@ -1,4 +1,5 @@
 import { Check, RotateCcw, Trash2, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import {
   clearLineValue,
   resetLineValue,
@@ -37,7 +38,7 @@ function unitOf(key: NutrientKey): string {
 }
 
 function lineName(line: DraftLine): string {
-  return line.label.trim() || 'cette ligne';
+  return line.label.trim() || 'Sans nom';
 }
 
 interface LineEditorProps {
@@ -55,8 +56,14 @@ interface LineEditorProps {
  */
 export function LineEditor({ line, extras, onChange, onRemove, onDone }: LineEditorProps) {
   const isFood = line.foodId !== null;
+  const container = useRef<HTMLDivElement>(null);
   const recalculable = line.per100g !== null;
   const keys: NutrientKey[] = [...BASE_NUTRIENTS, ...(isFood ? extras : [])];
+
+  // Le focus passe à la ligne ouverte (et non à un champ : pas de clavier qui surgit sur mobile).
+  useEffect(() => {
+    container.current?.focus({ preventScroll: false });
+  }, []);
 
   function changeValue(key: NutrientKey, value: number | null) {
     // Seul un supplément peut être vidé (les champs de base sont requis) : il redevient inconnu,
@@ -66,7 +73,13 @@ export function LineEditor({ line, extras, onChange, onRemove, onDone }: LineEdi
   }
 
   return (
-    <div className="rounded-tile bg-card p-4 shadow-card ring-2 ring-brand-from/50">
+    <div
+      ref={container}
+      role="group"
+      aria-label={`Modifier : ${lineName(line)}`}
+      tabIndex={-1}
+      className="rounded-tile bg-card p-4 shadow-card outline-none ring-2 ring-brand-from/50"
+    >
       {isFood ? (
         <p className="font-head text-lg font-bold">{line.label}</p>
       ) : (
@@ -92,7 +105,7 @@ export function LineEditor({ line, extras, onChange, onRemove, onDone }: LineEdi
       {isFood && !recalculable && (
         <p className="mt-1 text-sm text-mut">
           {line.quantityG !== null ? `${formatNumber(line.quantityG, 1)} g · ` : ''}
-          aliment introuvable : valeurs figées.
+          Aliment introuvable : valeurs figées.
         </p>
       )}
 
@@ -112,7 +125,7 @@ export function LineEditor({ line, extras, onChange, onRemove, onDone }: LineEdi
             {recalculable && line.overridden.includes(key) && (
               <button
                 type="button"
-                aria-label={`Rétablir le calcul automatique : ${NUTRIENT_LABELS[key]}`}
+                aria-label={`${NUTRIENT_LABELS[key]} corrigé, rétablir le calcul automatique`}
                 onClick={() => onChange(resetLineValue(line, key))}
                 className="mt-1 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1 rounded-full bg-status-mid-bg px-2 text-[11px] font-bold text-status-mid-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to"
               >
@@ -163,7 +176,7 @@ export function LineSummary({ line, onEdit, onRemove }: LineSummaryProps) {
         className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-tile px-4 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-to"
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{line.label.trim() || 'Sans nom'}</span>
+          <span className="block truncate font-semibold">{name}</span>
           <span className="block text-xs text-mut">
             {detail}
             {line.overridden.length > 0 ? ' · corrigé' : ''}

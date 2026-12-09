@@ -53,7 +53,7 @@ describe('LineEditor', () => {
     await userEvent.clear(field('Protéines (g)'));
     await userEvent.type(field('Protéines (g)'), '10');
     const reset = screen.getByRole('button', {
-      name: 'Rétablir le calcul automatique : Protéines',
+      name: 'Protéines corrigé, rétablir le calcul automatique',
     });
     expect(reset).toHaveTextContent('corrigé');
     await userEvent.click(screen.getByRole('button', { name: 'Plus 10 g' }));
@@ -62,14 +62,14 @@ describe('LineEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Moins 10 g' }));
     await userEvent.click(reset);
     expect(field('Protéines (g)')).toHaveValue('8,1');
-    expect(screen.queryByRole('button', { name: /^Rétablir/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /rétablir le calcul automatique/ })).toBeNull();
   });
   it('propose les nutriments supplémentaires activés pour un aliment', async () => {
     render(<Harness initial={foodLine('l1', OATS, 60)} extras={['fiber']} />);
     expect(field('Fibres (g)')).toHaveValue('');
     await userEvent.type(field('Fibres (g)'), '6');
     expect(
-      screen.getByRole('button', { name: 'Rétablir le calcul automatique : Fibres' }),
+      screen.getByRole('button', { name: 'Fibres corrigé, rétablir le calcul automatique' }),
     ).toBeInTheDocument();
   });
   it('édite une saisie rapide sans quantité ni correction', async () => {
@@ -83,9 +83,30 @@ describe('LineEditor', () => {
     expect(screen.queryByRole('textbox', { name: 'Fibres (g)' })).toBeNull();
     await userEvent.clear(field('Énergie (kcal)'));
     await userEvent.type(field('Énergie (kcal)'), '900');
-    expect(screen.queryByRole('button', { name: /^Rétablir/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /rétablir le calcul automatique/ })).toBeNull();
     await userEvent.clear(field('Nom'));
     expect(screen.getByText('Donne un nom à cette saisie.')).toBeInTheDocument();
+  });
+  it('prend le focus à l’ouverture, sans ouvrir le clavier', () => {
+    render(<Harness initial={foodLine('l1', OATS)} />);
+    expect(screen.getByRole('group', { name: 'Modifier : Flocons d’avoine' })).toHaveFocus();
+  });
+  it('fige les valeurs d’un aliment introuvable', () => {
+    const lost: DraftLine = {
+      ...foodLine('l1', OATS, 60),
+      per100g: null,
+      overridden: ['protein'],
+    };
+    render(<Harness initial={lost} />);
+    expect(screen.getByText('60 g · Aliment introuvable : valeurs figées.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Plus 10 g' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /rétablir le calcul automatique/ })).toBeNull();
+    expect(field('Énergie (kcal)')).toHaveValue('220');
+  });
+  it('nomme « Sans nom » une saisie sans nom', () => {
+    render(<Harness initial={quickLine('q1', '', { kcal: 1, protein: 0, fat: 0, carbs: 0 })} />);
+    expect(screen.getByRole('group', { name: 'Modifier : Sans nom' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retirer Sans nom' })).toBeInTheDocument();
   });
   it('retire la ligne ou referme l’éditeur', async () => {
     const onRemove = vi.fn();
@@ -111,9 +132,7 @@ describe('LineSummary', () => {
     expect(onRemove).toHaveBeenCalled();
   });
   it('signale une saisie rapide et une valeur corrigée', () => {
-    const line = {
-      ...quickLine('q1', 'Restaurant', { kcal: 850, protein: 40, fat: 35, carbs: 90 }),
-    };
+    const line = quickLine('q1', 'Restaurant', { kcal: 850, protein: 40, fat: 35, carbs: 90 });
     const { unmount } = render(<LineSummary line={line} onEdit={vi.fn()} onRemove={vi.fn()} />);
     expect(screen.getByText('Saisie rapide')).toBeInTheDocument();
     unmount();

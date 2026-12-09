@@ -40,4 +40,15 @@ describe('FoodPicker', () => {
     await userEvent.type(search, 'pain de mie');
     expect(screen.getByText('Aucun aliment ne correspond à « pain de mie ».')).toBeInTheDocument();
   });
+  it('annonce le nombre de résultats', async () => {
+    const { search } = setup();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    await userEvent.type(search, 'flocons');
+    expect(screen.getByRole('status')).toHaveTextContent('1 aliment');
+    await userEvent.clear(search);
+    await userEvent.type(search, 'e');
+    expect(screen.getByRole('status')).toHaveTextContent(/^\d+ aliments$/);
+    await userEvent.type(search, 'xyz');
+    expect(screen.getByRole('status')).toHaveTextContent('Aucun aliment ne correspond à « exyz ».');
+  });
 });

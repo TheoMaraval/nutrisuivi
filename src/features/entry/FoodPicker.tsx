@@ -37,11 +37,17 @@ export function FoodPicker({ foods, onPick }: FoodPickerProps) {
         />
       </div>
       {!searching && <p className="mt-2 text-sm text-mut">Ex. « flocons », « oeuf », « riz ».</p>}
-      {searching && results.length === 0 && (
-        <p role="status" className="mt-3 text-sm text-mut">
-          Aucun aliment ne correspond à « {query.trim()} ».
-        </p>
-      )}
+      {/* Zone d'annonce toujours montée : seul son texte change ; visible quand rien ne correspond. */}
+      <p
+        role="status"
+        className={searching && results.length === 0 ? 'mt-3 text-sm text-mut' : 'sr-only'}
+      >
+        {!searching
+          ? ''
+          : results.length === 0
+            ? `Aucun aliment ne correspond à « ${query.trim()} ».`
+            : `${results.length} aliment${results.length > 1 ? 's' : ''}`}
+      </p>
       {results.length > 0 && (
         <ul className="mt-2 flex flex-col">
           {results.map((food) => {
