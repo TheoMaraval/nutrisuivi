@@ -45,8 +45,8 @@ export function ForgotPasswordPage() {
     >
       {sent ? (
         <FormAlert tone="success">
-          Si un compte existe pour cet email, tu vas recevoir un lien. Ouvre-le sur cet appareil,
-          dans ce navigateur.
+          Si un compte existe pour cet email, tu vas recevoir un lien pour choisir un nouveau mot de
+          passe.
         </FormAlert>
       ) : (
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">

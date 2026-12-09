@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router';
+import { EmailLinkPage } from '../features/auth/EmailLinkPage';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { LoginPage } from '../features/auth/LoginPage';
@@ -24,6 +25,7 @@ export function AppRoutes() {
             <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
           </Route>
           <Route path="/confidentialite" element={<PrivacyPage />} />
+          <Route path="/lien" element={<EmailLinkPage />} />
           <Route element={<RequireAuth />}>
             <Route element={<RequireRecovery />}>
               <Route path="/nouveau-mot-de-passe" element={<NewPasswordPage />} />

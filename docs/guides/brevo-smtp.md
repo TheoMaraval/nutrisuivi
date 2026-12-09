@@ -33,11 +33,12 @@ Menu **Transactionnel › Email › Temps réel**, onglet **Paramètres SMTP** (
    - **Reset password** : sujet « Ton lien pour changer de mot de passe NutriSuivi », corps = contenu de `supabase/templates/recovery.html`.
 3. **Authentication › Sign In / Providers › Email** : **Confirm email** reste coché.
 4. **Authentication › Rate Limits** : la limite d'emails par heure passe à 30 avec un SMTP personnalisé. C'est suffisant pour commencer.
+5. Les modèles envoient `{{ .RedirectTo }}?token_hash=…` : l'app valide le lien seulement après un clic, ce qui empêche les analyseurs de liens des messageries (Microsoft Safe Links) de le consommer. `RedirectTo` vaut l'adresse de l'app d'où l'email a été demandé, si elle figure dans **Authentication › URL Configuration › Redirect URLs** ; sinon la Site URL.
 
 ## 4. Vérifier
 
 1. Lance l'app (`npm run dev`) et crée un compte avec une adresse qui n'est pas membre de l'équipe Supabase.
 2. L'email arrive en français, avec le bouton « Confirmer mon adresse ».
-3. Le lien ouvre l'app connectée, sur « Tes objectifs ».
+3. Le lien ouvre l'écran « Confirme ton adresse » ; le bouton « Confirmer mon adresse » ouvre l'app connectée, sur « Tes objectifs ». Le lien marche dans n'importe quel navigateur, mais une seule fois.
 
 Si l'email n'arrive pas : regarde les spams, puis **Brevo › Transactional › Logs** et les logs d'authentification de Supabase.
