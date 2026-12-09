@@ -2,7 +2,7 @@
 
 L'inscription est ouverte à tous et l'adresse email doit être confirmée. Le serveur d'email par défaut de Supabase n'écrit qu'aux membres de l'équipe du projet, avec une limite d'environ 2 emails par heure : sans serveur d'envoi externe, une personne extérieure ne reçoit jamais son lien. Brevo est gratuit jusqu'à 300 emails par jour.
 
-Tu fais ces étapes toi-même : elles demandent tes identifiants. Ne colle jamais la clé SMTP dans le chat ni dans le dépôt.
+Tu fais ces étapes toi-même : elles demandent tes identifiants. La clé SMTP ne va que dans le tableau de bord Supabase : ni dans `.env.local`, ni dans le dépôt, ni dans le chat. L'app ne l'utilise jamais, c'est Supabase qui envoie les emails.
 
 ## 1. Compte Brevo et expéditeur
 
@@ -11,11 +11,12 @@ Tu fais ces étapes toi-même : elles demandent tes identifiants. Ne colle jamai
    - Nom : `NutriSuivi`.
    - Email : une adresse que tu contrôles. Brevo envoie un code de vérification.
    - Si tu as un nom de domaine, préfère **Domains › Add a domain** et ajoute les enregistrements DNS (SPF, DKIM, DMARC) qu'il indique : les emails arrivent bien mieux qu'avec une adresse Gmail ou Hotmail comme expéditeur.
-3. **Suivi des clics désactivé** : **Transactional › Settings › Tracking**, décoche le suivi des clics. Sinon Brevo réécrit les liens et casse les liens de confirmation.
+3. **Suivi des clics** : sur l'offre gratuite, Brevo ne permet pas de le couper (seulement sur demande, en offre Enterprise). Les liens passent par une redirection Brevo avant d'arriver chez Supabase, ce qui fonctionne. Si un lien de confirmation arrive cassé, vérifie-le dans **Transactionnel › Email › Logs**.
+4. **Expéditeur Gmail ou Hotmail** : Brevo affiche un avertissement DKIM/DMARC, car ces domaines ne l'autorisent pas à signer en leur nom. Ça suffit pour tester, mais les emails risquent de finir en spam. La vraie solution est un nom de domaine à toi (voir le point 2).
 
 ## 2. Identifiants SMTP
 
-Menu **SMTP & API › SMTP** :
+Menu **Transactionnel › Email › Temps réel**, onglet **Paramètres SMTP** (ou **Paramètres › SMTP et API**) :
 - **Serveur** : `smtp-relay.brevo.com`
 - **Port** : `587`
 - **Identifiant** : l'adresse de connexion SMTP affichée (de la forme `xxxx@smtp-brevo.com`)
