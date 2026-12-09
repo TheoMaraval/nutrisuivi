@@ -78,16 +78,23 @@ export function userMessage(error: unknown): string {
   return error instanceof DataError ? error.message : GENERIC_ERROR;
 }
 
+function toDataError(error: unknown): DataError {
+  const { code, message } = error as { code?: string; message?: string };
+  let text = GENERIC_ERROR;
+  if (code === 'PGRST301' || code === 'PGRST303') text = SESSION_EXPIRED;
+  else if (isNetworkError({ message })) text = NETWORK;
+  return new DataError(text, { cause: error });
+}
+
 /** Données d'une réponse PostgREST, ou DataError (la cause garde le détail). */
 export function unwrap<T>(result: { data: T | null; error: unknown }): NonNullable<T> {
   const { data, error } = result;
-  if (error) {
-    const { code, message } = error as { code?: string; message?: string };
-    let text = GENERIC_ERROR;
-    if (code === 'PGRST301' || code === 'PGRST303') text = SESSION_EXPIRED;
-    else if (isNetworkError({ message })) text = NETWORK;
-    throw new DataError(text, { cause: error });
-  }
+  if (error) throw toDataError(error);
   if (data == null) throw new DataError(GENERIC_ERROR, { cause: new Error('Réponse vide') });
   return data;
+}
+
+/** Pour une requête sans données en retour (suppression) : DataError en cas d'échec. */
+export function ensureOk(result: { error: unknown }): void {
+  if (result.error) throw toDataError(result.error);
 }

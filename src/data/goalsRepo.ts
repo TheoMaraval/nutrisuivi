@@ -1,6 +1,7 @@
 import type { Goal } from '../domain/goals';
-import { roundNutrient, type ExtraNutrient, type Nutrients } from '../domain/nutrients';
+import type { Nutrients } from '../domain/nutrients';
 import { isIsoDate, type IsoDate } from '../domain/period';
+import { nutrientsFromColumns, nutrientsToColumns } from './columns';
 import type { Database } from './database.types';
 import { DataError, GENERIC_ERROR, unwrap } from './errors';
 import type { AppSupabaseClient } from './supabaseClient';
@@ -15,22 +16,8 @@ export function toGoal(row: GoalRow): Goal {
   }
   return {
     effectiveFrom: row.effective_from,
-    values: {
-      kcal: row.kcal,
-      protein: row.protein,
-      fat: row.fat,
-      carbs: row.carbs,
-      fiber: row.fiber,
-      sugars: row.sugars,
-      salt: row.salt,
-      sat_fat: row.sat_fat,
-    },
+    values: nutrientsFromColumns(row),
   };
-}
-
-function extra(key: ExtraNutrient, values: Nutrients): number | null {
-  const value = values[key];
-  return value == null ? null : roundNutrient(key, value);
 }
 
 export function createGoalsRepo(client: AppSupabaseClient) {
@@ -49,17 +36,7 @@ export function createGoalsRepo(client: AppSupabaseClient) {
         await client
           .from('goals')
           .upsert(
-            {
-              effective_from: effectiveFrom,
-              kcal: roundNutrient('kcal', values.kcal),
-              protein: roundNutrient('protein', values.protein),
-              fat: roundNutrient('fat', values.fat),
-              carbs: roundNutrient('carbs', values.carbs),
-              fiber: extra('fiber', values),
-              sugars: extra('sugars', values),
-              salt: extra('salt', values),
-              sat_fat: extra('sat_fat', values),
-            },
+            { effective_from: effectiveFrom, ...nutrientsToColumns(values) },
             { onConflict: 'user_id,effective_from' },
           )
           .select()

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   authErrorMessage,
   DataError,
+  ensureOk,
   GENERIC_ERROR,
   SIGNUP_FAILED_ERROR,
   unwrap,
@@ -122,5 +123,17 @@ describe('unwrap', () => {
   });
   it('lève aussi une DataError si la réponse est vide', () => {
     expect(() => unwrap({ data: null, error: null })).toThrow(DataError);
+  });
+});
+
+describe('ensureOk', () => {
+  it('ne fait rien sans erreur', () => {
+    expect(() => ensureOk({ error: null })).not.toThrow();
+  });
+  it('lève la même DataError que unwrap', () => {
+    expect(() => ensureOk({ error: { message: 'Failed to fetch' } })).toThrow(
+      'Connexion impossible. Vérifie ton réseau.',
+    );
+    expect(() => ensureOk({ error: { message: 'boom' } })).toThrow(GENERIC_ERROR);
   });
 });
