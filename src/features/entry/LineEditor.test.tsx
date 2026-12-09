@@ -53,7 +53,7 @@ describe('LineEditor', () => {
     await userEvent.clear(field('Protéines (g)'));
     await userEvent.type(field('Protéines (g)'), '10');
     const reset = screen.getByRole('button', {
-      name: 'Protéines corrigé, rétablir le calcul automatique',
+      name: 'Protéines : valeur corrigée, rétablir le calcul automatique',
     });
     expect(reset).toHaveTextContent('corrigé');
     await userEvent.click(screen.getByRole('button', { name: 'Plus 10 g' }));
@@ -69,7 +69,9 @@ describe('LineEditor', () => {
     expect(field('Fibres (g)')).toHaveValue('');
     await userEvent.type(field('Fibres (g)'), '6');
     expect(
-      screen.getByRole('button', { name: 'Fibres corrigé, rétablir le calcul automatique' }),
+      screen.getByRole('button', {
+        name: 'Fibres : valeur corrigée, rétablir le calcul automatique',
+      }),
     ).toBeInTheDocument();
   });
   it('édite une saisie rapide sans quantité ni correction', async () => {

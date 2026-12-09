@@ -44,7 +44,7 @@ describe('FoodPicker', () => {
     const { search } = setup();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
     await userEvent.type(search, 'flocons');
-    expect(screen.getByRole('status')).toHaveTextContent('1 aliment');
+    expect(screen.getByRole('status')).toHaveTextContent(/^1 aliment$/);
     await userEvent.clear(search);
     await userEvent.type(search, 'e');
     expect(screen.getByRole('status')).toHaveTextContent(/^\d+ aliments$/);

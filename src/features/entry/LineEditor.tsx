@@ -62,7 +62,7 @@ export function LineEditor({ line, extras, onChange, onRemove, onDone }: LineEdi
 
   // Le focus passe à la ligne ouverte (et non à un champ : pas de clavier qui surgit sur mobile).
   useEffect(() => {
-    container.current?.focus({ preventScroll: false });
+    container.current?.focus();
   }, []);
 
   function changeValue(key: NutrientKey, value: number | null) {
@@ -125,7 +125,7 @@ export function LineEditor({ line, extras, onChange, onRemove, onDone }: LineEdi
             {recalculable && line.overridden.includes(key) && (
               <button
                 type="button"
-                aria-label={`${NUTRIENT_LABELS[key]} corrigé, rétablir le calcul automatique`}
+                aria-label={`${NUTRIENT_LABELS[key]} : valeur corrigée, rétablir le calcul automatique`}
                 onClick={() => onChange(resetLineValue(line, key))}
                 className="mt-1 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1 rounded-full bg-status-mid-bg px-2 text-[11px] font-bold text-status-mid-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to"
               >
