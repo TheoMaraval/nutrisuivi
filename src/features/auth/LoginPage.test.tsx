@@ -1,0 +1,83 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DataError } from '../../data/errors';
+import { LoginPage } from './LoginPage';
+
+const auth = vi.hoisted(() => ({ signIn: vi.fn() }));
+vi.mock('../../data/repos', () => ({ getRepos: () => ({ auth }) }));
+const authState = vi.hoisted(() => ({ linkError: null as string | null, clearLinkError: vi.fn() }));
+vi.mock('./AuthProvider', () => ({ useAuth: () => authState }));
+
+function renderPage() {
+  render(
+    <MemoryRouter>
+      <LoginPage />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  auth.signIn.mockReset().mockResolvedValue(undefined);
+  authState.linkError = null;
+  authState.clearLinkError.mockReset();
+});
+
+describe('LoginPage', () => {
+  it('valide les champs avant d’appeler Supabase', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(await screen.findByText('Saisis ton email.')).toBeInTheDocument();
+    expect(screen.getByText('Saisis ton mot de passe.')).toBeInTheDocument();
+    expect(auth.signIn).not.toHaveBeenCalled();
+  });
+  it('se connecte avec les identifiants saisis', async () => {
+    renderPage();
+    await userEvent.type(screen.getByLabelText('Email'), 'theo@exemple.fr');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'secret123');
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(auth.signIn).toHaveBeenCalledWith({ email: 'theo@exemple.fr', password: 'secret123' });
+  });
+  it('affiche l’erreur traduite', async () => {
+    auth.signIn.mockRejectedValueOnce(new DataError('Email ou mot de passe incorrect.'));
+    renderPage();
+    await userEvent.type(screen.getByLabelText('Email'), 'theo@exemple.fr');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'faux');
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Email ou mot de passe incorrect.');
+  });
+  it('propose l’inscription et le mot de passe oublié', () => {
+    renderPage();
+    expect(screen.getByRole('link', { name: 'Créer un compte' })).toHaveAttribute(
+      'href',
+      '/inscription',
+    );
+    expect(screen.getByRole('link', { name: 'Mot de passe oublié ?' })).toHaveAttribute(
+      'href',
+      '/mot-de-passe-oublie',
+    );
+  });
+  it('explique un lien de réinitialisation expiré et propose d’en redemander un', async () => {
+    authState.linkError = 'Ce lien a expiré ou a déjà servi. Redemande un email.';
+    renderPage();
+    expect(screen.getByRole('alert')).toHaveTextContent('Ce lien a expiré');
+    const link = screen.getByRole('link', { name: 'Redemander un lien' });
+    expect(link).toHaveAttribute('href', '/mot-de-passe-oublie');
+    await userEvent.click(link);
+    expect(authState.clearLinkError).toHaveBeenCalled();
+  });
+  it('oublie l’erreur de lien à la tentative de connexion', async () => {
+    authState.linkError = 'Ce lien a expiré ou a déjà servi. Redemande un email.';
+    renderPage();
+    await userEvent.type(screen.getByLabelText('Email'), 'theo@exemple.fr');
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'secret123');
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(authState.clearLinkError).toHaveBeenCalled();
+  });
+  it('n’affiche aucune alerte sans erreur de lien', () => {
+    renderPage();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Redemander un lien' })).not.toBeInTheDocument();
+  });
+});

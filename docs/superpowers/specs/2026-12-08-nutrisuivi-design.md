@@ -22,13 +22,13 @@ L'utilisateur saisit chaque repas ou collation, soit en choisissant des aliments
 
 ## 2. Utilisateurs et périmètre
 
-- **Utilisateurs** : le propriétaire et quelques proches. Inscription limitée à une liste d'emails autorisés.
+- **Utilisateurs** : le propriétaire, ses proches et toute personne qui s'inscrit. Inscription ouverte, adresse email vérifiée (décision du 2026-12-09, qui remplace la liste d'emails autorisés).
 - **Appareil cible** : iPhone (PWA installable sur l'écran d'accueil), utilisable aussi sur ordinateur.
 - **Langue** : français uniquement. Dates et nombres au format `fr-FR` (virgule décimale).
 
 ### Dans le périmètre v1
 
-1. Comptes : inscription (email autorisé + consentement), connexion, déconnexion, mot de passe oublié, changement de mot de passe.
+1. Comptes : inscription (email vérifié + consentement), connexion, déconnexion, mot de passe oublié, changement de mot de passe.
 2. Objectifs journaliers historisés (date d'effet) : kcal, protéines, lipides, glucides et, si activés, fibres, sucres, sel, AG saturés.
 3. Saisie par moment (petit-déjeuner, déjeuner, dîner, collation) :
    - par aliments de la base, avec quantité en grammes, valeurs calculées et correction manuelle possible ;
@@ -127,7 +127,6 @@ Toutes les tables applicatives ont `user_id uuid not null references auth.users 
 
 | Table | Colonnes principales | Notes |
 |---|---|---|
-| `allowed_emails` | `email text pk` | Gérée depuis le tableau de bord Supabase. Aucun accès client (RLS sans politique). |
 | `profiles` | `user_id pk`, `display_name`, `tolerance_kcal_pct int default 10`, `tolerance_macro_pct int default 15`, `extra_nutrients text[] default '{}'`, `consented_at timestamptz` | Créé automatiquement à l'inscription. `extra_nutrients` ⊂ {`fiber`,`sugars`,`salt`,`sat_fat`}. |
 | `goals` | `id`, `user_id`, `effective_from date`, nutriments (de base `not null`, supplémentaires nullable), `created_at` | Unicité (`user_id`, `effective_from`). |
 | `food_catalog` | `id`, `name`, `category`, nutriments pour 100 g, `default_portion_g` | Global, lecture seule. Sert uniquement à initialiser les aliments de chaque utilisateur. |
@@ -138,7 +137,6 @@ Toutes les tables applicatives ont `user_id uuid not null references auth.users 
 
 ### Fonctions et triggers SQL
 
-- `enforce_allowed_email()` — trigger `before insert on auth.users` : rejette l'inscription si `lower(new.email)` n'est pas dans `allowed_emails`.
 - `handle_new_user()` — trigger `after insert on auth.users` : crée le `profile` et copie `food_catalog` dans `foods` pour ce nouvel utilisateur.
 - `daily_summaries(p_from date, p_to date)` — `security invoker`, renvoie une ligne par jour **saisi** : `day`, sommes des nutriments, `entries_count`.
 
@@ -189,7 +187,7 @@ Navigation par barre d'onglets flottante : **Jour · Historique · [+] · Bilan 
 
 | Écran | Contenu |
 |---|---|
-| **Connexion / Inscription** | Email, mot de passe, lien « Mot de passe oublié ». L'inscription ajoute une case de consentement obligatoire et un lien vers la page Confidentialité. Message clair si l'email n'est pas autorisé. |
+| **Connexion / Inscription** | Email, mot de passe, lien « Mot de passe oublié ». L'inscription ajoute une case de consentement obligatoire et un lien vers la page Confidentialité. Après l'inscription, message de succès invitant à ouvrir le lien de confirmation reçu par email. |
 | **Premier lancement** | Saisie des objectifs initiaux (préremplis 1 650 / 100 / 55 / 180, modifiables). |
 | **Jour** | Date et bandeau des 7 jours avec pastille de statut ; carte anneaux + « X kcal restantes » + badge de statut ; tuiles P/L/G (valeur / objectif + barre) ; tuiles des nutriments supplémentaires activés ; liste des repas par moment avec sous-total. Un tap sur un repas permet de le modifier, un glissement vers la gauche de le supprimer (avec annulation possible). |
 | **Ajout / édition** (panneau du bas) | Choix du moment ; onglets **Aliments** (recherche, quantité −/+ et raccourcis portion/50/100/150 g, tuiles de valeurs éditables, badge « corrigé », plusieurs aliments par repas), **Saisie rapide**, **Favoris** ; total du repas ; bouton principal « Ajouter au … » ; option « Enregistrer comme favori ». |
@@ -249,9 +247,9 @@ Référence visuelle : `docs/design/maquettes.html`.
 Les données nutritionnelles d'une personne identifiée sont traitées comme des **données de santé** (catégorie particulière, art. 9 RGPD). Base légale : **consentement explicite**.
 
 - **Authentification** : Supabase Auth, email et mot de passe (8 caractères minimum), flow PKCE.
-- **Confirmation d'email désactivée** : l'allowlist suffit. La réinitialisation du mot de passe passe par un SMTP personnalisé (Brevo, offre gratuite).
-- **Inscription restreinte** par `allowed_emails`, appliquée dans la base (trigger), et pas seulement dans l'interface.
-- **RLS** sur toutes les tables applicatives. `food_catalog` est lisible par les utilisateurs authentifiés uniquement. `allowed_emails` n'est accessible depuis aucun client.
+- **Inscription ouverte, confirmation d'email activée** : l'adresse doit être confirmée avant la première connexion. Les emails (confirmation, réinitialisation) partent par un SMTP personnalisé (Brevo, offre gratuite) avec des modèles en français (`supabase/templates/`).
+- **Protection contre les robots** : limites de débit de Supabase Auth ; CAPTCHA invisible (Cloudflare Turnstile) avant la mise en ligne publique.
+- **RLS** sur toutes les tables applicatives. `food_catalog` est lisible par les utilisateurs authentifiés uniquement.
 - **Consentement** :
   - case non précochée à l'inscription, horodatée dans `profiles.consented_at` ;
   - la page Confidentialité indique les données stockées, leur finalité, l'hébergement (Supabase, UE), la durée de conservation (jusqu'à suppression du compte) et les droits de l'utilisateur.
@@ -300,7 +298,6 @@ Les données nutritionnelles d'une personne identifiée sont traitées comme des
 - **Couche `data/`** : testée via des mocks du client Supabase, pour la construction des requêtes et la gestion des erreurs.
 - **Isolation des données** : `scripts/verify-rls.ts`, lancé à la demande (`npm run verify:rls`) contre le projet Supabase :
   - crée deux utilisateurs de test et vérifie que A ne peut ni lire, ni modifier, ni supprimer les données de B, sur chaque table ;
-  - vérifie qu'un email hors allowlist ne peut pas s'inscrire ;
   - nettoie ensuite.
 - **CI** : `lint` → `typecheck` → `test` → `build` à chaque push et pull request. Le déploiement ne se fait que sur `main`, si tout passe.
 
@@ -316,9 +313,9 @@ Les données nutritionnelles d'une personne identifiée sont traitées comme des
   - migrations appliquées depuis `supabase/migrations/` (via le SQL editor ou la CLI Supabase) ;
   - URL de redirection autorisée = l'URL GitHub Pages (et `http://localhost:5173` en développement).
 - **Mot de passe oublié** : `resetPasswordForEmail` redirige vers l'URL racine de l'app. Au démarrage, l'app échange le `code` PKCE et, sur l'événement `PASSWORD_RECOVERY`, ouvre l'écran « Nouveau mot de passe ».
-- **SMTP** : Brevo (offre gratuite), configuré dans Supabase → Authentication → SMTP. Le guide pas à pas est dans le `README`.
+- **SMTP** : Brevo (offre gratuite), configuré dans Supabase → Authentication → SMTP. Le guide pas à pas est dans `docs/guides/brevo-smtp.md`.
 - **Anti-pause** : un workflow GitHub Actions planifié (lundi et jeudi) appelle `rpc/ping` avec la clé publishable. Ce workflow peut être désactivé par GitHub après 60 jours sans commit ; un projet en pause se réactive depuis le tableau de bord Supabase sans perte de données.
-- **README** : prérequis, création du projet Supabase, application des migrations, ajout d'emails autorisés, configuration SMTP, variables GitHub, développement local, déploiement.
+- **README** : prérequis, création du projet Supabase, application des migrations, configuration SMTP, variables GitHub, développement local, déploiement.
 
 ## 12. Aliments de départ (`food_catalog`)
 
@@ -337,7 +334,7 @@ Les liquides sont exprimés en grammes, avec l'approximation 1 ml ≈ 1 g affich
 
 ## 13. Critères d'acceptation v1
 
-1. Un email non autorisé ne peut pas créer de compte. Un email autorisé peut s'inscrire, se connecter, se déconnecter et réinitialiser son mot de passe.
+1. Une personne peut s'inscrire, confirmer son email, se connecter, se déconnecter et réinitialiser son mot de passe.
 2. Avec l'objectif 1 650 / 100 / 55 / 180, saisir 60 g de flocons d'avoine affiche 220 kcal, 8,1 g P, 4,2 g L, 35,4 g G (valeurs du catalogue), modifiables à la main.
 3. Une saisie rapide « Restaurant » de 850 kcal / 40 P / 35 L / 90 G met à jour les anneaux immédiatement.
 4. Changer l'objectif aujourd'hui ne modifie pas le statut des jours passés.

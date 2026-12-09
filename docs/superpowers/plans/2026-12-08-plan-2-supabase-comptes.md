@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Mise à jour du 2026-12-09 : inscription ouverte.** L'allowlist décrite dans ce plan (table `allowed_emails`, trigger `enforce_allowed_email`, contrôles de `verify:rls`) a été supprimée par la migration `20261209000005_open_signup.sql`. La confirmation d'email est activée, avec Brevo comme SMTP ([`docs/guides/brevo-smtp.md`](../../guides/brevo-smtp.md)). Le plan est conservé tel qu'il a été exécuté.
+
 **Goal:** Brancher NutriSuivi sur Supabase. Le plan couvre la base (schéma, RLS, triggers, fonctions, catalogue d'aliments), la couche `data/` testée et les écrans de compte : connexion, inscription avec consentement, mot de passe oublié et nouveau mot de passe. Il ajoute aussi le premier lancement avec la saisie des objectifs, les gardes de navigation et le script `verify:rls`, qui prouve l'isolation des données entre utilisateurs.
 
 **Architecture:**

@@ -16,15 +16,14 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 ## Prérequis à fournir par le propriétaire
 
 - **Avant le plan 2** : fait. Projet Supabase personnel `nutrisuivi` (Paris) ; URL et clé publishable dans `.env.local`.
-- **Pendant le plan 2** : réglages du tableau de bord Supabase et clé secrète locale pour `verify:rls` (détail dans le plan 2).
+- **Pendant le plan 2** : fait. Réglages du tableau de bord Supabase et clé secrète locale pour `verify:rls`.
+- **Maintenant (inscription ouverte)** : un compte Brevo branché comme SMTP de Supabase, avec les modèles français. Pas à pas : [`docs/guides/brevo-smtp.md`](../../guides/brevo-smtp.md).
 - **Avant le plan 6** :
   - dépôt public : fait (`TheoMaraval/nutrisuivi`, donc `VITE_BASE=/nutrisuivi/`) ;
-  - un compte Brevo pour le SMTP.
 
 ## Points reportés lors des revues du plan 1
 
 - **Plan 4 (Bilan)** : `evaluateDays` laisse `goal` à `null` les jours vides. Le graphique « kcal par jour vs objectif » doit retrouver l'objectif de ces jours avec `goalForDate`. `currentStreak` ne compte que dans la fenêtre fournie : charger environ 60 jours.
-- **Plan 2 (données)** : valider chaque date reçue de Supabase avec `isIsoDate` dans les mappers des repositories.
 - **Plan 6 (PWA / déploiement)** :
   - séparer `tsconfig` en app (`vite/client`) et node (`vite.config.ts`), pour que les types Node ne fuient pas dans `src/` ;
   - n'importer que le sous-ensemble `latin` des polices, ou restreindre `globPatterns` du précache PWA ;
@@ -39,13 +38,39 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
   - `key` limitée à `NutrientKey` ;
   - test d'unicité des identifiants de dégradé ;
   - test vérifiant que chaque `DayStatus` a un libellé non vide.
-- **Plan 2 (revue finale du plan 1)** :
-  - Objectif des jours antérieurs au premier objectif : `daily_summaries` doit appliquer la même règle que `goalForDate` (premier objectif). Sinon, une jointure naïve `effective_from <= day` renvoie NULL et casse le type `DaySummary.goal`.
-    - Soit le SQL reproduit la règle, avec un test qui compare son résultat à `goalForDate`.
-    - Soit la fonction ne renvoie que les totaux et le client résout l'objectif avec `goalForDate`.
-  - Envisager un type marqué `IsoDate` (`string & { __iso: true }`) pour que `isIsoDate` restreigne vraiment le type, avant que le plan 2 ne fasse circuler des chaînes brutes.
 - **Plan 3 (tuiles)** :
   - Afficher les objectifs en grammes avec `formatNutrient` (les objectifs sont en `numeric(7,1)`).
   - Calculer la progression avec `ringProgress` plutôt qu'une division sans garde.
   - Prévoir des couleurs, ou une couleur neutre de repli, pour les nutriments supplémentaires : `NUTRIENT_COLORS` ne couvre que les 4 nutriments de base.
 - **Plan 4 (bilan)** : `averageNutrients` transforme une valeur supplémentaire absente partout en 0. Il faut conserver `null`, ou filtrer selon `profile.extra_nutrients`, pour ne pas afficher « / 0 g ».
+
+## Points reportés lors des revues du plan 2
+
+Écarts du code réel par rapport au plan 2, issus des revues. Les plans suivants partent de ce code :
+- gardes supplémentaires : `RequireNoGoals` (sur `/bienvenue`) et `RequireRecovery` (sur `/nouveau-mot-de-passe`) ;
+- `consumeAuthLinkError` (`main.tsx`) et `linkError` dans le contexte d'authentification : les liens d'email expirés ou ouverts dans un autre navigateur s'affichent sur la page de connexion ;
+- `Button` en chargement : `aria-disabled` et non `disabled`, clics ignorés, texte masqué « Envoi en cours… » ;
+- objectifs validés par expression régulière avant conversion (entier pour les kcal, une décimale pour les macros) ;
+- `readSupabaseEnv` n'accepte qu'une origine et le build échoue si une clé secrète est configurée côté navigateur.
+
+À traiter :
+- **Plan 3** :
+  - limite d'erreur par écran (spec §9) et journalisation unique (`TodayPreview` utilise encore `console.error`) ;
+  - fusionner `RequireGoals` / `RequireNoGoals` en un seul `GoalsGate` ;
+  - `favorite_meals.items` est un jsonb sans clé étrangère : vérifier que les aliments référencés appartiennent à l'utilisateur ;
+  - réexporter le type `Session` depuis `src/data/` et interdire `@supabase/*` dans `src/features` par ESLint ;
+  - une seule constante TypeScript pour la longueur maximale du prénom (80).
+- **Plan 4** : `summariesRepo` construit `DaySummary` à partir de `daily_summaries` (totaux seuls) et de `goalForDate` ; mettre à jour le commentaire de `DaySummary` dans `stats.ts`.
+- **Plan 5** :
+  - le changement de mot de passe depuis les Réglages a besoin d'un autre chemin que `RequireRecovery`, qui ne s'ouvre qu'après un lien de réinitialisation ;
+  - brancher `delete_my_account` et l'export, puis mettre à jour la page Confidentialité.
+- **Plan 6** :
+  - redirect URLs Supabase : exactement `https://theomaraval.github.io/nutrisuivi/` et `http://localhost:5173/` ;
+  - le build de CI doit échouer si les variables `VITE_SUPABASE_*` manquent ;
+  - découper le bundle (~690 kB) et ajouter `.ts` à l'import de `vite.config.ts` une fois le `tsconfig` séparé ;
+  - le contrôle « aucune clé secrète dans le build » doit chercher une valeur de clé (`sb_secret_` suivi de caractères), pas la simple chaîne, présente légitimement dans le code de garde ;
+  - README : un lien de réinitialisation ne fonctionne que dans le navigateur qui l'a demandé.
+  - CAPTCHA invisible (Cloudflare Turnstile, pris en charge par Supabase Auth) sur l'inscription et le mot de passe oublié, avant la mise en ligne publique ;
+  - liens d'email résistants aux analyseurs (Microsoft Safe Links fait des GET sur les liens, constaté dans les logs d'auth) : passer aux liens `{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=…` vérifiés par `verifyOtp` après un clic dans l'app, plutôt qu'un `/verify` consommé au premier GET.
+- **Sécurité** : `RequireRecovery` est une garde d'interface, pas une frontière de sécurité ; une session de récupération est une session complète.
+- **Décision du 2026-12-09 : inscription ouverte.** L'allowlist est supprimée (migration `20261209000005_open_signup.sql`) ; « Confirm email » reste activé, ce qui impose Brevo dès maintenant (le SMTP par défaut n'écrit qu'à l'équipe du projet).

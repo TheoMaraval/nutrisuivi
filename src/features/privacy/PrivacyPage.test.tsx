@@ -1,0 +1,84 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { PrivacyPage } from './PrivacyPage';
+
+function renderFrom(initialEntries: string[]) {
+  render(
+    <MemoryRouter initialEntries={initialEntries}>
+      <Routes>
+        <Route path="/confidentialite" element={<PrivacyPage />} />
+        <Route
+          path="/inscription"
+          element={
+            <>
+              <p>page inscription</p>
+              <Link to="/confidentialite">voir</Link>
+            </>
+          }
+        />
+        <Route path="/" element={<p>page accueil</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe('PrivacyPage', () => {
+  it('décrit les données, l’hébergement, la conservation et les droits', () => {
+    renderFrom(['/confidentialite']);
+    expect(screen.getByRole('heading', { name: 'Confidentialité' })).toBeInTheDocument();
+    for (const section of [
+      'Données conservées',
+      'Pourquoi',
+      'Où',
+      'Combien de temps',
+      'Tes droits',
+    ]) {
+      expect(screen.getByRole('heading', { name: section })).toBeInTheDocument();
+    }
+    const where = screen.getByRole('heading', { name: 'Où' }).parentElement!;
+    expect(where).toHaveTextContent(/Supabase/);
+    expect(where).toHaveTextContent(/Union européenne/);
+    const retention = screen.getByRole('heading', { name: 'Combien de temps' }).parentElement!;
+    expect(retention).toHaveTextContent(/suppression de ton compte/);
+  });
+  it('liste exactement ce qui est stocké et les journaux de connexion', () => {
+    renderFrom(['/confidentialite']);
+    const stored = screen.getByRole('heading', { name: 'Données conservées' }).parentElement!;
+    for (const item of [
+      /prénom/,
+      /tolérances/,
+      /nutriments/,
+      /date de ton consentement/,
+      /objectifs/,
+      /aliments personnels/,
+      /repas/,
+      /favoris/,
+      /vérifié à l’inscription/,
+      /adresse IP/,
+    ]) {
+      expect(stored).toHaveTextContent(item);
+    }
+  });
+  it('n’annonce pas de fonctionnalité qui n’existe pas encore', () => {
+    renderFrom(['/confidentialite']);
+    expect(screen.queryByText(/Réglages ›/)).not.toBeInTheDocument();
+    const rights = screen.getByRole('heading', { name: 'Tes droits' }).parentElement!;
+    expect(rights).toHaveTextContent(/seront disponibles dans les réglages/);
+    expect(rights).toHaveTextContent(/propriétaire de l’app/);
+  });
+  it('« Retour » revient à la page précédente de l’app', async () => {
+    renderFrom(['/inscription']);
+    await userEvent.click(screen.getByRole('link', { name: 'voir' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Retour' }));
+    expect(screen.getByText('page inscription')).toBeInTheDocument();
+  });
+  it('« Retour » mène à l’accueil quand la page est ouverte directement', async () => {
+    renderFrom(['/confidentialite']);
+    const back = screen.getByRole('link', { name: 'Retour' });
+    expect(back).toHaveAttribute('href', '/');
+    await userEvent.click(back);
+    expect(screen.getByText('page accueil')).toBeInTheDocument();
+  });
+});

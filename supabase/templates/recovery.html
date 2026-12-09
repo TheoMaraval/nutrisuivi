@@ -1,0 +1,73 @@
+<!-- Sujet : Ton lien pour changer de mot de passe NutriSuivi -->
+<!doctype html>
+<html lang="fr">
+  <body style="margin: 0; padding: 0; background: #f3f7f5">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: #f3f7f5">
+      <tr>
+        <td align="center" style="padding: 32px 16px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            style="
+              max-width: 480px;
+              background: #ffffff;
+              border-radius: 20px;
+              font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+              color: #0b1b17;
+            "
+          >
+            <tr>
+              <td style="padding: 32px 32px 8px">
+                <p style="margin: 0; font-size: 18px; font-weight: 800">
+                  <span style="color: #0d9488">Nutri</span>Suivi
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 32px 0">
+                <h1 style="margin: 0 0 12px; font-size: 24px; line-height: 1.25">
+                  {{ if .Data.display_name }}Bonjour {{ .Data.display_name }},{{ else }}Bonjour,{{ end }}
+                </h1>
+                <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #3b4a45">
+                  Tu as demandé à changer ton mot de passe NutriSuivi. Clique sur le bouton pour en
+                  choisir un nouveau.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 0 32px">
+                <a
+                  href="{{ .ConfirmationURL }}"
+                  style="
+                    display: inline-block;
+                    padding: 14px 28px;
+                    border-radius: 14px;
+                    background: #10b981;
+                    color: #052e26;
+                    font-size: 16px;
+                    font-weight: 700;
+                    text-decoration: none;
+                  "
+                  >Choisir un nouveau mot de passe</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 24px 32px 32px">
+                <p style="margin: 0 0 8px; font-size: 14px; line-height: 1.6; color: #5b6b66">
+                  Ouvre ce lien une seule fois, dans le navigateur où tu as fait la demande. Il expire
+                  au bout d’une heure.
+                </p>
+                <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #5b6b66">
+                  Ce n’était pas toi ? Ignore cet email : ton mot de passe actuel reste valable.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

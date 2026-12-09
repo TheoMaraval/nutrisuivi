@@ -56,4 +56,35 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ['src/ui/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@supabase/*',
+                '@tanstack/*',
+                'react-router',
+                'react-router/*',
+                '**/data',
+                '**/data/**',
+                '**/features',
+                '**/features/**',
+                '**/app',
+                '**/app/**',
+              ],
+              message: 'src/ui ne dépend ni des données, ni des fonctionnalités, ni de l’app.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['scripts/**/*.ts'],
+    languageOptions: { globals: globals.node },
+  },
 );
