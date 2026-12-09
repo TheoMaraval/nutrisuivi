@@ -6,7 +6,7 @@
  * Crée des utilisateurs de test (email confirmé) le temps du script, puis supprime tout ce qu'il a créé.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { readSupabaseEnv } from '../src/data/env';
 
 /** Accepte une clé `sb_secret_…` ou un JWT dont le rôle est `service_role`. */
@@ -334,6 +334,79 @@ async function main(): Promise<void> {
   );
   const stillB = await admin.from('meals').select('user_id').eq('id', bMeal.id).single();
   check(stillB.data?.user_id === b.id, 'meals : le repas de B appartient toujours à B');
+
+  // save_meal : un repas complet pour soi, jamais sur l'identifiant ou l'aliment d'autrui.
+  const quickItem = {
+    food_id: null,
+    label: 'Saisie rapide',
+    quantity_g: null,
+    kcal: 500,
+    protein: 20,
+    fat: 10,
+    carbs: 60,
+    fiber: null,
+    sugars: null,
+    salt: null,
+    sat_fat: null,
+    overridden: [],
+  };
+  const saveArgs = (id: string, items: unknown[]) => ({
+    p_id: id,
+    p_eaten_on: '2026-02-02',
+    p_slot: 'dinner',
+    p_items: items,
+  });
+  const savedId = randomUUID();
+  const ownSave = await b.client.rpc('save_meal', saveArgs(savedId, [quickItem, quickItem]));
+  check(!ownSave.error && ownSave.data === savedId, 'save_meal : B enregistre son propre repas');
+  const savedItems = await b.client
+    .from('meal_items')
+    .select('position')
+    .eq('meal_id', savedId)
+    .order('position');
+  check(
+    savedItems.data?.map((row) => row.position).join(',') === '0,1',
+    'save_meal : les lignes sont enregistrées dans l’ordre',
+  );
+  const resave = await b.client.rpc('save_meal', saveArgs(savedId, [quickItem]));
+  const afterResave = await b.client
+    .from('meal_items')
+    .select('id', { count: 'exact', head: true })
+    .eq('meal_id', savedId);
+  check(
+    !resave.error && afterResave.count === 1,
+    'save_meal : réenregistrer remplace toutes les lignes',
+  );
+  const hijack = await b.client.rpc('save_meal', saveArgs(meal.id, [quickItem]));
+  checkCode(hijack.error, '42501', 'save_meal : B ne peut pas écraser le repas de A');
+  const aItems = await a.client
+    .from('meal_items')
+    .select('id', { count: 'exact', head: true })
+    .eq('meal_id', meal.id);
+  check(aItems.count === 1, 'save_meal : les lignes du repas de A sont intactes');
+  const foreignFoodSave = await b.client.rpc(
+    'save_meal',
+    saveArgs(randomUUID(), [{ ...quickItem, food_id: food.id, quantity_g: 100 }]),
+  );
+  checkCode(foreignFoodSave.error, '23503', 'save_meal : B ne peut pas référencer un aliment de A');
+  const emptySave = await b.client.rpc('save_meal', saveArgs(randomUUID(), []));
+  checkCode(emptySave.error, '22023', 'save_meal : un repas sans ligne est refusé');
+  check(
+    Boolean((await anon.rpc('save_meal', saveArgs(randomUUID(), [quickItem]))).error),
+    'save_meal : refusé sans connexion',
+  );
+
+  // favorite_meals.items : un favori ne cite que les aliments de son propriétaire.
+  const foreignFavorite = await b.client.from('favorite_meals').insert({
+    name: 'Favori pirate',
+    items: [{ ...quickItem, food_id: food.id, quantity_g: 100 }],
+  });
+  checkCode(foreignFavorite.error, '23503', 'favorite_meals : B ne peut pas citer un aliment de A');
+  const bFood = must(await b.client.from('foods').select('id').limit(1).single(), 'aliment de B');
+  const ownFavorite = await b.client
+    .from('favorite_meals')
+    .insert({ name: 'Favori B', items: [{ ...quickItem, food_id: bFood.id, quantity_g: 100 }] });
+  check(!ownFavorite.error, 'favorite_meals : B cite ses propres aliments');
 
   // food_catalog : lecture seule (aucun GRANT INSERT) : 42501.
   const catalogInsert = await b.client
