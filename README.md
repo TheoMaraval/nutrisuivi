@@ -11,11 +11,11 @@ Le projet est découpé en **6 plans** (détail dans la [feuille de route](docs/
 | 1   | Fondations et logique métier | ✅ fait (tag `plan-1-fondations`)       |
 | 2   | Supabase et comptes          | ✅ fait (tag `plan-2-supabase-comptes`) |
 | 3   | Saisie et écran du jour      | ✅ fait (tag `plan-3-saisie-jour`)      |
-| 4   | Historique et bilan          | ⏭️ prochain : plan à écrire             |
-| 5   | Réglages et RGPD             | à venir                                 |
+| 4   | Historique et bilan          | ✅ fait (tag `plan-4-historique-bilan`) |
+| 5   | Réglages et RGPD             | ⏭️ prochain : plan à écrire             |
 | 6   | PWA, CI/CD et mise en ligne  | à venir                                 |
 
-Aujourd'hui, on peut s'inscrire (email confirmé via Brevo), se connecter, fixer ses objectifs, réinitialiser son mot de passe, **saisir ses repas** (aliments, saisie rapide, favoris), les modifier ou les supprimer, et suivre sa journée et sa semaine sur l'écran Jour. Historique et Bilan arrivent au plan 4.
+Aujourd'hui, on peut s'inscrire (email confirmé via Brevo), se connecter, fixer ses objectifs, réinitialiser son mot de passe, **saisir ses repas** (aliments, saisie rapide, favoris), les modifier ou les supprimer, suivre sa journée et sa semaine sur l'écran Jour, **parcourir son historique** (calendrier mensuel coloré par statut) et **lire son bilan** de la semaine ou du mois (score, série, calories, moyennes, répartition P/L/G). Les réglages complets et l'export des données arrivent au plan 5.
 
 ## Reprendre sur une autre machine
 
@@ -102,7 +102,7 @@ Après un changement de schéma, régénère `src/data/database.types.ts` (conne
 src/
   domain/    logique métier pure (nutriments, objectifs, statuts, stats), testée à 100 %
   data/      seul endroit qui parle à Supabase : client, repositories, erreurs, hooks TanStack Query
-  features/  écrans par fonctionnalité (auth, onboarding, goals, privacy, today, entry, settings, placeholder)
+  features/  écrans par fonctionnalité (auth, onboarding, goals, privacy, today, entry, history, report, settings) et modules partagés (shared)
   app/       routes (HashRouter), gardes, coquille (barre d'onglets, bouton +)
   ui/        composants partagés (Button, TextField, Rings…) et format
   styles/    tokens du design system (Tailwind v4, clair et sombre)
@@ -117,7 +117,7 @@ Stack : React 19, TypeScript strict, Vite, Tailwind v4, TanStack Query, react-ro
 
 - [Spec de conception](docs/superpowers/specs/2026-12-08-nutrisuivi-design.md) : la référence fonctionnelle et technique.
 - [Feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md) : les 6 plans et les points reportés à traiter dans chacun.
-- Plans détaillés exécutés : [plan 1](docs/superpowers/plans/2026-12-08-plan-1-fondations-domaine.md), [plan 2](docs/superpowers/plans/2026-12-08-plan-2-supabase-comptes.md), [plan 3](docs/superpowers/plans/2026-12-09-plan-3-saisie-jour.md).
+- Plans détaillés exécutés : [plan 1](docs/superpowers/plans/2026-12-08-plan-1-fondations-domaine.md), [plan 2](docs/superpowers/plans/2026-12-08-plan-2-supabase-comptes.md), [plan 3](docs/superpowers/plans/2026-12-09-plan-3-saisie-jour.md), [plan 4](docs/superpowers/plans/2026-12-09-plan-4-historique-bilan.md).
 - [Maquettes](docs/design/maquettes.html) : à ouvrir dans un navigateur.
 - [Guide Brevo](docs/guides/brevo-smtp.md).
 - [`CLAUDE.md`](CLAUDE.md) : consignes pour reprendre le travail avec Claude Code.
@@ -126,4 +126,4 @@ Stack : React 19, TypeScript strict, Vite, Tailwind v4, TanStack Query, react-ro
 
 1. Ouvre le dossier du projet dans Claude Code : `CLAUDE.md` est lu automatiquement.
 2. Installe les plugins **Superpowers** et **UI UX Pro Max**, et connecte le connecteur **Supabase** avec ton compte **personnel**.
-3. Demande : « Écris le plan 4 ». Claude suit le cycle Superpowers : plan détaillé à partir du code réel, exécution par sous-agents avec revues, test réel par toi, puis tag et fusion dans `main`.
+3. Demande : « Écris le plan 5 ». Claude suit le cycle Superpowers : plan détaillé à partir du code réel, exécution par sous-agents avec revues, test réel par toi, puis tag et fusion dans `main`.

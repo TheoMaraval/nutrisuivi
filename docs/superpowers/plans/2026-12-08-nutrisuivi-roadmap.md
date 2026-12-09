@@ -2,7 +2,7 @@
 
 Spec de référence : [`docs/superpowers/specs/2026-12-08-nutrisuivi-design.md`](../specs/2026-12-08-nutrisuivi-design.md)
 
-**État au 2026-12-09 : plans 1 à 3 terminés** (tags `plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`). **Prochaine étape : écrire le plan 4.**
+**État au 2026-12-09 : plans 1 à 4 terminés** (tags `plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`). **Prochaine étape : écrire le plan 5.**
 
 La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fonctionne et se teste. Un plan n'est rédigé en détail qu'une fois le précédent terminé, à partir du code réel, pour que chemins, types et signatures restent exacts.
 
@@ -11,8 +11,8 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 | 1 | **Fondations et logique métier** — [plan détaillé](2026-12-08-plan-1-fondations-domaine.md) | Projet Vite/React/TS/Tailwind outillé (lint, typecheck, tests, couverture), tokens du design system, polices, tout `src/domain/` en TDD (100 % de couverture), composant `Rings` et écran d'aperçu statique | 3, 5, 7, 10 (domaine) | ✅ fait |
 | 2 | **Supabase et comptes** — [plan détaillé](2026-12-08-plan-2-supabase-comptes.md) | Migrations SQL (tables, RLS, triggers, fonctions), catalogue de ~60 aliments, client Supabase, repositories `auth` / `profile` / `goals`, écrans connexion / inscription / mot de passe oublié / premier lancement (objectifs), page Confidentialité, gardes de navigation, script `verify:rls` | 4, 8, 13.1, 13.6 | ✅ fait |
 | 3 | **Saisie et écran du jour** — [plan détaillé](2026-12-09-plan-3-saisie-jour.md) | Écran Jour réel (anneaux, tuiles, repas, navigation entre jours), panneau d'ajout complet (Aliments / Saisie rapide / Favoris), édition, suppression avec annulation, mutations optimistes, barre d'onglets + FAB | 5, 6 (Jour, Ajout), 9, 13.2–13.3 | ✅ fait |
-| 4 | **Historique et bilan** | Calendrier mensuel par statut, Bilan semaine / mois (score, série, barres kcal, moyennes, répartition P/L/G) | 5.6–5.9, 6 (Historique, Bilan), 13.4–13.5 | ⏭️ prochain |
-| 5 | **Réglages et RGPD** | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | à venir |
+| 4 | **Historique et bilan** — [plan détaillé](2026-12-09-plan-4-historique-bilan.md) | Calendrier mensuel par statut, Bilan semaine / mois (score, série, barres kcal, moyennes, répartition P/L/G) | 5.6–5.9, 6 (Historique, Bilan), 13.4–13.5 | ✅ fait |
+| 5 | **Réglages et RGPD** | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | ⏭️ prochain |
 | 6 | **PWA, CI/CD et mise en ligne** | `vite-plugin-pwa` (manifest, icônes, cache, bandeau hors ligne), workflow CI + déploiement GitHub Pages, workflow anti-pause, README pas à pas (Supabase, Brevo, variables GitHub) | 6 (hors ligne), 11, 13.7, 13.9 | à venir |
 
 ## Prérequis à fournir par le propriétaire
@@ -27,7 +27,7 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 
 ## Points reportés lors des revues du plan 1
 
-- **Plan 4 (Bilan)** : `evaluateDays` laisse `goal` à `null` les jours vides. Le graphique « kcal par jour vs objectif » doit retrouver l'objectif de ces jours avec `goalForDate`. `currentStreak` ne compte que dans la fenêtre fournie : charger environ 60 jours.
+- **Plan 4 (Bilan) — ✅ traité au plan 4** : `evaluateDays` laisse `goal` à `null` les jours vides. Le graphique « kcal par jour vs objectif » doit retrouver l'objectif de ces jours avec `goalForDate`. `currentStreak` ne compte que dans la fenêtre fournie : charger environ 60 jours.
 - **Plan 6 (PWA / déploiement)** :
   - séparer `tsconfig` en app (`vite/client`) et node (`vite.config.ts`), pour que les types Node ne fuient pas dans `src/` ;
   - n'importer que le sous-ensemble `latin` des polices, ou restreindre `globPatterns` du précache PWA ;
@@ -46,7 +46,7 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
   - Afficher les objectifs en grammes avec `formatNutrient` (les objectifs sont en `numeric(7,1)`).
   - Calculer la progression avec `ringProgress` plutôt qu'une division sans garde.
   - Prévoir des couleurs, ou une couleur neutre de repli, pour les nutriments supplémentaires : `NUTRIENT_COLORS` ne couvre que les 4 nutriments de base.
-- **Plan 4 (bilan)** : `averageNutrients` transforme une valeur supplémentaire absente partout en 0. Il faut conserver `null`, ou filtrer selon `profile.extra_nutrients`, pour ne pas afficher « / 0 g ».
+- **Plan 4 (bilan) — ✅ traité au plan 4** : `averageNutrients` transforme une valeur supplémentaire absente partout en 0. Il faut conserver `null`, ou filtrer selon `profile.extra_nutrients`, pour ne pas afficher « / 0 g ».
 
 ## Points reportés lors des revues du plan 2
 
@@ -64,7 +64,7 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
   - `favorite_meals.items` est un jsonb sans clé étrangère : vérifier que les aliments référencés appartiennent à l'utilisateur ;
   - réexporter le type `Session` depuis `src/data/` et interdire `@supabase/*` dans `src/features` par ESLint ;
   - une seule constante TypeScript pour la longueur maximale du prénom (80).
-- **Plan 4** : `summariesRepo` construit `DaySummary` à partir de `daily_summaries` (totaux seuls) et de `goalForDate` ; mettre à jour le commentaire de `DaySummary` dans `stats.ts`.
+- **Plan 4 — ✅ traité au plan 4** : `summariesRepo` construit `DaySummary` à partir de `daily_summaries` (totaux seuls) et de `goalForDate` ; mettre à jour le commentaire de `DaySummary` dans `stats.ts`.
 - **Plan 5** :
   - le changement de mot de passe depuis les Réglages a besoin d'un autre chemin que `RequireRecovery`, qui ne s'ouvre qu'après un lien de réinitialisation ;
   - brancher `delete_my_account` et l'export, puis mettre à jour la page Confidentialité.
@@ -88,7 +88,7 @@ Résolus :
 - ✅ **Plan 3, tâche 18** : `Session` est importé depuis `src/data/authRepo` partout ; aucun import `@supabase/*` hors de `src/data`.
 
 À traiter :
-- **Plan 4** :
+- **Plan 4 — ✅ traité au plan 4** :
   - après une mutation de repas, invalider aussi les requêtes de `daily_summaries` (ou passer par la clé `['meals']`) ;
   - un jour du calendrier mène à `/jour/:date` (déjà routé, `dayPath` dans `features/today/dayLabels.ts`) ;
   - `summarizeDays` existe déjà pour des repas chargés côté client ;
@@ -118,3 +118,58 @@ Résolus :
   - aucun test au niveau `App` des anneaux mis à jour pendant que l'enregistrement est en cours : le « immédiatement » du critère 13.3 n'est prouvé que par les tests des hooks ;
   - `EntryProvider.test` utilise la vraie date au chargement du module : figer l'heure avant de construire les données de test.
 - **Option** : `p_eaten_on` n'a pas de bornes de date dans `save_meal` (qualité des données, pas sécurité).
+
+## Points reportés lors du plan 4
+
+Issus de l'exécution et des revues du plan 4 (tag `plan-4-historique-bilan`). Les quatre points mineurs de la revue de qualité de la tâche 2 ont été perdus (session interrompue) et n'ont pas été reconstitués.
+
+Corrigés en cours de plan :
+- ✅ **Marqueurs de statut** : par rapport à la conception du plan, « Rien saisi » est un trait gris (`h-0.5 w-2`, forme distincte de « Dans la cible ») et non un point plein ; les repères sont dessinés dans la teinte `-ink` du statut (contraste d'environ 2:1 relevé à 4,7–6,2:1 sur fond teinté) ; le repère du jour sélectionné du bandeau de la semaine prend la couleur du texte (`bg-current`), le fond encre le rendait quasi invisible en sombre ; « Sans objectif » à 6 px, en `-ink` ;
+- ✅ **Barres kcal** : haut de barre en teinte `-ink`, ligne d'objectif en encre avec liseré couleur de carte, repère rogné à la colonne en vue mois ;
+- ✅ **Bilan** : répartition de l'énergie quand les jours n'ont que des kcal ; repère d'objectif des moyennes avec liseré ; « 1 sur 1 jour saisi » ;
+- ✅ **Historique** : tuile « Meilleure série » à « – » quand rien n'est saisi ; message du mois vide adapté à un mois passé ; trait « Rien saisi » à 6 px de haut (le numéro des jours vides n'est plus décalé) ;
+- ✅ **Commentaires et cache** : commentaires de `currentStreak` et de `DaySummary` ; clé de cache de `useDaySummaries` vérifiée ; limite PostgREST de 1 000 lignes du RPC documentée ;
+- ✅ **Outillage** : `testTimeout: 15_000` ajouté à Vitest (la suite complète dépassait 5 s sous charge, `EntryForm` en tête) ; fichier parasite `src/features/report/old.tsx` retiré (il cassait lint et typecheck).
+
+À vérifier au test réel :
+- **VoiceOver** : `PeriodNav` rend un `h2` à la fois `aria-live` et focalisé quand « suivante » devient indisponible, l'annonce peut être double. Piste : un `span` `sr-only` `aria-live` séparé (attention aux `getByText` des tests des écrans) ;
+- à 375 px : libellés des tuiles de l'Historique (« Meilleure série » en `text-xs` passe sans doute sur deux lignes, valeurs décalées) ; « Cible : Protéines 25 % · … » se coupe entre le nombre et « % » (espaces insécables, aussi `ScoreCard`) ;
+- à 375 px : mois de 31 jours du Bilan, une colonne fait environ 7,8 px et le repère « Écart » rogné reste proche du point de 6 px ;
+- couleurs des repères en clair et en sombre (bandeau de la semaine, calendrier, barres), et trait gris « Rien saisi » ;
+- contraste en clair : `status-none` (`#c9d6d1`) sur carte blanche (≈ 1,4:1, sous les 3:1 de WCAG 1.4.11, compensé par le libellé) et remplissages lipides / glucides sur leur piste (≈ 1,3–2,5:1, valeurs imprimées au-dessus) ; même motif que les anneaux du plan 3.
+
+Décisions du propriétaire à prendre :
+- l'Historique (`HistoryPage.tsx`) et le Bilan (`ReportPage.tsx`) ajoutent une entrée d'historique à chaque changement de mois, de période ou d'onglet Semaine / Mois : le retour arrière remonte les périodes. Garder (push) ou remplacer (`replace`) ?
+- l'échec de la seule fenêtre de série (90 j) masque tout le Bilan (`ReportPage.tsx`) : le garder, ou afficher le reste du bilan sans la série ?
+- Mois (octobre) → Semaine (26 oct – 1er nov) → Mois donne novembre et non octobre (décision 6 du plan appliquée à la lettre) : acceptable ?
+
+À surveiller :
+- les résumés de l'Historique et du Bilan ne sont pas optimistes : une relecture après la dernière mutation de repas. `onSettled` attend la relecture des repas et des résumés (`data/queries.ts`) et une mutation suivante attend derrière ; si lenteur, `void invalidateQueries(summaries)` ;
+- la série en cours est plafonnée à « 90 j et plus » (`STREAK_WINDOW_DAYS`) ;
+- `DayPage` évalue avec les tolérances par défaut pendant le chargement du profil, `useDayEvaluations` attend le profil : le bandeau peut brièvement différer de l'Historique si les tolérances diffèrent (différence voulue) ;
+- `MACROS` (`['protein','fat','carbs']`) est défini deux fois (`EnergySplitCard`, `MacroAverages`) : l'exporter depuis `domain/nutrients` ;
+- changement de période : squelette à chaque fois (pas de `placeholderData`), la page saute ; pendant le chargement, chaque jour passé du calendrier et du bandeau montre le trait « Rien saisi » (un espaceur neutre serait plus juste) ; tuiles à « – » avant la valeur (la spec §6 demande des placeholders) ;
+- `role="status"` monté déjà rempli (Historique, Bilan) : pas toujours annoncé par NVDA / JAWS ;
+- `Number()` d'une valeur absurde du RPC donne `NaN` sans erreur (`summariesRepo.ts`, risque nul : `coalesce` en SQL) ; `goalForDate` re-trie les objectifs à chaque jour ou barre (négligeable à 90 jours) ;
+- `useDayEvaluations` : `days` vide non vérifié (à documenter « non vide »), `evaluations`, `goals` et `retry` recréés à chaque rendu (`useMemo` si un écran les met en dépendance) ;
+- `calendarWeeks` accepte une période semaine (une ligne) ; `ICON_BUTTON` exporté depuis `PeriodNav.tsx` (style dans un module composant) ; `DayPage` ne profite pas du repli de focus de `PeriodNav` ; `NO_GOAL_MARKER` reste local à `WeekStrip` ;
+- tests absents ou à compléter : cas de bord d'arrondi (115,04 g non arrondi ; kcal 1815,4 / 1815,6 pour un objectif de 1650 à 10 %), `kcalBars([])`, jour saisi à 0 kcal, passage d'année et `du` mal formé dans `periodParams`, `useDayEvaluations` (erreur, cache puis relecture en échec), `MonthCalendar` (absence de teinte au chargement, autre année, anneau du jour), `HistoryPage` (décision 6 : ouvrir un jour, revenir, retrouver le mois), `KcalChart` (`aria-hidden`, repères, jours vides), `MacroAverages` (plafond à 125 %, supplément avec objectif, valeur `null`), `ReportPage` (série seule en échec, retry de la série, semaine à cheval sur deux mois, filtrage des suppléments), `PeriodNav` (focus conservé quand « Suivante » reste disponible) ; `STREAK_FROM` à utiliser dans `ReportPage.test.tsx` au lieu de `'2026-09-10'` ;
+- un jour saisi à 0 kcal montre un repère mais pas de barre ; le jour en cours n'est signalé que par `opacity-50`, sans entrée de légende ;
+- le contrôle de secrets du plan (`grep service_role dist`) donne un faux positif sur le garde-fou de `src/data/env.ts` ; aucune clé `sb_secret_` dans le build. Affiner le motif (voir le point du plan 6 sur le même sujet) ;
+- les commits des tâches 2 et 3 portent la ligne `Co-Authored-By: Claude Sonnet 5.5` (implémenteurs Sonnet) au lieu de la ligne Opus du plan ; sans conséquence.
+
+Polissage et accessibilité (à traiter avec une passe de finition) :
+- `role="list"` sur `StatusLegend`, `EnergySplitCard` et les listes sans puces (le `list-style: none` fait perdre le rôle liste à VoiceOver / Safari) ;
+- `MonthCalendar` : `aria-disabled` sur un `<span>` sans rôle n'a aucun effet (idem `WeekStrip`, le sens est porté par « , à venir ») ; `hover:opacity-80` baisse le contraste du texte et ne s'anime pas ; le contour de focus déborde d'environ 2 px sur la case voisine à 375 px ; « 1 » visible contre « 1er » dans le nom accessible (WCAG 2.5.3) ;
+- `StatTile` : libellé et valeur dans deux `<p>` non reliés ; espaces insécables avant les unités (« 71 % » ne doit pas se couper) ;
+- `KcalChart` : « Pointillés : objectif … » est lu par les lecteurs d'écran alors que le dessin est masqué (`aria-hidden` possible) ;
+- `MacroAverages` : « Fibres : – g en moyenne, sans objectif » est maladroit pour une valeur inconnue ; légende « Trait : ton objectif » absente ; pastille de couleur devant chaque libellé d'`EnergySplitCard` pour lier couleur et macro ;
+- cosmétique : `calendarWeeks` renvoie un type non `readonly` ; « 90 j et plus » (texte d'interface) dans un commentaire du domaine ; import de `HistoryPage` entre deux imports `auth` dans `routes.tsx` ; mock de `queries.test.tsx` qui renvoie `['jour']` au lieu d'un `DayTotals` ; helper `tile()` de `HistoryPage.test` lié au DOM de `StatTile`.
+
+Plan 5 (Réglages et RGPD) :
+- quand l'objectif change, l'Historique et le Bilan suivent sans relecture (objectif appliqué côté client) ;
+- les tolérances modifiées dans les Réglages doivent invalider `['profile']` pour recolorer le calendrier ;
+- un objectif de supplément à 0 est permis en base et afficherait « / 0 g » dans `MacroAverages` : traiter `goal <= 0` comme `null`, ou l'interdire dans l'écran des objectifs.
+
+Plan 6 (hors ligne) :
+- hors ligne, Historique et Bilan affichent les données en cache (`daily_summaries`) ; vérifier le message hors ligne sur ces écrans.
