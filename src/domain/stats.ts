@@ -10,7 +10,7 @@ export interface DayTotals {
   entriesCount: number;
 }
 
-/** Jour saisi avec l'objectif en vigueur : toujours construit par `attachGoals`. */
+/** Jour saisi avec l'objectif en vigueur ; en production, construit par `attachGoals`. */
 export interface DaySummary extends DayTotals {
   goal: Nutrients;
 }
@@ -134,7 +134,7 @@ export function streakWindow(today: IsoDate): IsoDate[] {
 
 /**
  * Jours verts consécutifs jusqu'à hier inclus ; un jour absent ou non vert arrête la série.
- * Limitée aux évaluations fournies : passer une fenêtre assez longue (ex. 60 jours).
+ * Limitée aux évaluations fournies : passer celles de `streakWindow(today)`.
  */
 export function currentStreak(evaluations: readonly DayEvaluation[], today: IsoDate): number {
   const byDay = new Map(evaluations.map((e) => [e.day, e]));
