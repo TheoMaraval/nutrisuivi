@@ -7,7 +7,13 @@ import { toMealInput } from '../../domain/meals';
 import { toIsoDate } from '../../domain/period';
 import { FOODS, meal, OATS_60G } from '../../test/fixtures';
 import { ToastProvider } from '../../ui/Toast';
-import { DELETE_FAILED, EntryProvider, SAVE_FAILED, useEntry } from './EntryProvider';
+import {
+  DELETE_FAILED,
+  EntryProvider,
+  FAVORITE_FAILED,
+  SAVE_FAILED,
+  useEntry,
+} from './EntryProvider';
 
 const repos = vi.hoisted(() => ({ save: vi.fn(), remove: vi.fn(), createFavorite: vi.fn() }));
 vi.mock('../../data/repos', () => ({
@@ -113,7 +119,7 @@ describe('EntryProvider', () => {
     setup();
     await userEvent.click(screen.getByText('supprimer'));
     expect(await screen.findByText('Repas supprimé')).toBeInTheDocument();
-    expect(repos.remove).toHaveBeenCalledWith('m1');
+    await waitFor(() => expect(repos.remove).toHaveBeenCalledWith('m1'));
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     await waitFor(() => expect(repos.save).toHaveBeenCalledWith(toMealInput(LUNCH)));
   });
@@ -123,6 +129,41 @@ describe('EntryProvider', () => {
     await userEvent.click(screen.getByText('supprimer'));
     expect(await screen.findByText(DELETE_FAILED)).toBeInTheDocument();
     expect(repos.save).not.toHaveBeenCalled();
+  });
+  it('ne crée pas le favori si l’enregistrement du repas échoue', async () => {
+    repos.save.mockRejectedValue(new Error('réseau'));
+    setup();
+    await addRestaurant({ favorite: true });
+    expect(await screen.findByText(SAVE_FAILED)).toBeInTheDocument();
+    expect(repos.createFavorite).not.toHaveBeenCalled();
+  });
+  it('annonce un favori non créé alors que le repas est enregistré', async () => {
+    repos.createFavorite.mockRejectedValue(new Error('réseau'));
+    setup();
+    await addRestaurant({ favorite: true });
+    expect(await screen.findByText(FAVORITE_FAILED)).toBeInTheDocument();
+    expect(repos.save).toHaveBeenCalledTimes(1);
+  });
+  it('« Annuler » pendant la suppression : rien n’est rétabli si elle échoue', async () => {
+    let reject!: (error: Error) => void;
+    repos.remove.mockReturnValue(new Promise<void>((_, r) => (reject = r)));
+    setup();
+    await userEvent.click(screen.getByText('supprimer'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
+    reject(new Error('réseau'));
+    expect(await screen.findByText(DELETE_FAILED)).toBeInTheDocument();
+    expect(repos.save).not.toHaveBeenCalled();
+  });
+  it('« Annuler » pendant la suppression : le repas est rétabli une fois elle terminée', async () => {
+    let resolve!: () => void;
+    repos.remove.mockReturnValue(new Promise<void>((r) => (resolve = r)));
+    setup();
+    await userEvent.click(screen.getByText('supprimer'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
+    expect(repos.save).not.toHaveBeenCalled();
+    resolve();
+    await waitFor(() => expect(repos.save).toHaveBeenCalledTimes(1));
+    expect(repos.save).toHaveBeenCalledWith(toMealInput(LUNCH));
   });
   it('exige un EntryProvider', () => {
     expect(() => renderHook(() => useEntry())).toThrow('EntryProvider');

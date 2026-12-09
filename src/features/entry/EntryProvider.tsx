@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { useCreateFavorite, useDeleteMeal, useFoods, useSaveMeal } from '../../data/queries';
 import { toMealInput, type Meal } from '../../domain/meals';
 import type { IsoDate } from '../../domain/period';
@@ -29,50 +29,64 @@ export function EntryProvider({ children }: { children: ReactNode }) {
   const [request, setRequest] = useState<EntryRequest | null>(null);
   useFoods(); // préchargement : le panneau s'ouvre sans attendre les aliments
 
-  function failure(message: string, context: string) {
-    return (error: unknown) => {
-      logError(error, context);
-      toast({ message, tone: 'error' });
-    };
-  }
-  const saveMeal = useSaveMeal({ onError: failure(SAVE_FAILED, 'Enregistrement du repas') });
-  const removeMeal = useDeleteMeal({ onError: failure(DELETE_FAILED, 'Suppression du repas') });
-  const createFavorite = useCreateFavorite({
+  const failure = (message: string, context: string) => (error: unknown) => {
+    logError(error, context);
+    toast({ message, tone: 'error' });
+  };
+  const { mutate: saveMeal, mutateAsync: saveMealAsync } = useSaveMeal({
+    onError: failure(SAVE_FAILED, 'Enregistrement du repas'),
+  });
+  const { mutateAsync: removeMealAsync } = useDeleteMeal({
+    onError: failure(DELETE_FAILED, 'Suppression du repas'),
+  });
+  const { mutate: createFavorite } = useCreateFavorite({
     onError: failure(FAVORITE_FAILED, 'Création du favori'),
   });
 
-  const close = () => setRequest(null);
+  const close = useCallback(() => setRequest(null), []);
 
   function submit({ meal, favorite }: EntrySubmission) {
     close();
-    saveMeal.mutate(meal);
-    if (favorite) createFavorite.mutate(favorite);
-  }
-
-  function deleteMeal(meal: Meal) {
-    close();
-    // L'échec est déjà annoncé par onError ; ici, on retient seulement s'il y a quelque chose à rétablir.
-    const deleted = removeMeal.mutateAsync(meal).then(
-      () => true,
-      () => false,
-    );
-    toast({
-      message: 'Repas supprimé',
-      action: {
-        label: 'Annuler',
-        onAction: () =>
-          void deleted.then((ok) => {
-            if (ok) saveMeal.mutate(toMealInput(meal));
-          }),
+    // Le favori n'est créé qu'une fois le repas enregistré ; l'échec est déjà annoncé par onError.
+    void saveMealAsync(meal).then(
+      () => {
+        if (favorite) createFavorite(favorite);
       },
-    });
+      () => {},
+    );
   }
 
-  const value: EntryContextValue = {
-    openAdd: (date, slot) => setRequest({ mode: 'add', date, slot }),
-    openEdit: (meal) => setRequest({ mode: 'edit', meal }),
-    deleteMeal,
-  };
+  const deleteMeal = useCallback(
+    (meal: Meal) => {
+      close();
+      // L'échec est déjà annoncé par onError ; ici, on retient seulement s'il y a quelque chose à rétablir.
+      const deleted = removeMealAsync(meal).then(
+        () => true,
+        () => false,
+      );
+      toast({
+        message: 'Repas supprimé',
+        action: {
+          label: 'Annuler',
+          onAction: () =>
+            void deleted.then((ok) => {
+              if (ok) saveMeal(toMealInput(meal));
+            }),
+        },
+      });
+    },
+    [close, removeMealAsync, saveMeal, toast],
+  );
+
+  const openAdd = useCallback(
+    (date: IsoDate, slot?: MealSlot) => setRequest({ mode: 'add', date, slot }),
+    [],
+  );
+  const openEdit = useCallback((meal: Meal) => setRequest({ mode: 'edit', meal }), []);
+  const value = useMemo<EntryContextValue>(
+    () => ({ openAdd, openEdit, deleteMeal }),
+    [openAdd, openEdit, deleteMeal],
+  );
 
   return (
     <EntryContext value={value}>
