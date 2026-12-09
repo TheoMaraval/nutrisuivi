@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useCreateFavorite, useDeleteMeal, useFoods, useSaveMeal } from '../../data/queries';
 import { toMealInput, type Meal } from '../../domain/meals';
 import type { IsoDate } from '../../domain/period';
@@ -30,6 +39,11 @@ export function EntryProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [request, setRequest] = useState<EntryRequest | null>(null);
   const online = useOnline();
+  // Les callbacks de toast vivent plus longtemps que le rendu qui les a créés : ils lisent l'état courant.
+  const onlineRef = useRef(online);
+  useEffect(() => {
+    onlineRef.current = online;
+  }, [online]);
   const offlineNotice = useCallback(() => toast({ message: OFFLINE_ENTRY }), [toast]);
   useFoods(); // préchargement : le panneau s'ouvre sans attendre les aliments
 
@@ -76,16 +90,20 @@ export function EntryProvider({ children }: { children: ReactNode }) {
         () => true,
         () => false,
       );
-      toast({
-        message: 'Repas supprimé',
-        action: {
-          label: 'Annuler',
-          onAction: () =>
-            void deleted.then((ok) => {
-              if (ok) saveMeal(toMealInput(meal));
-            }),
+      // Hors ligne au moment du tap, on garde l'annulation plutôt que de perdre le repas.
+      const undo = {
+        label: 'Annuler',
+        onAction: () => {
+          if (!onlineRef.current) {
+            toast({ message: OFFLINE_ENTRY, action: undo });
+            return;
+          }
+          void deleted.then((ok) => {
+            if (ok) saveMeal(toMealInput(meal));
+          });
         },
-      });
+      };
+      toast({ message: 'Repas supprimé', action: undo });
     },
     [close, offlineNotice, online, removeMealAsync, saveMeal, toast],
   );

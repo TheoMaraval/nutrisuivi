@@ -194,6 +194,20 @@ describe('EntryProvider hors ligne', () => {
     expect(repos.remove).not.toHaveBeenCalled();
     expect(screen.getByText(OFFLINE_ENTRY)).toBeInTheDocument();
   });
+  it('« Annuler » une suppression hors ligne garde l’annulation jusqu’au retour du réseau', async () => {
+    setup();
+    await userEvent.click(screen.getByText('supprimer'));
+    await waitFor(() => expect(repos.remove).toHaveBeenCalledWith('m1'));
+    await screen.findByRole('button', { name: 'Annuler' });
+    act(goOffline);
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(repos.save).not.toHaveBeenCalled();
+    expect(screen.getByText(OFFLINE_ENTRY)).toBeInTheDocument();
+    // L'annulation reste proposée : une fois le réseau revenu, le repas est rétabli.
+    act(goOnline);
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(repos.save).toHaveBeenCalledWith(toMealInput(LUNCH)));
+  });
   it('garde le panneau et la saisie si le réseau tombe avant l’enregistrement', async () => {
     setup();
     await addRestaurant({ beforeSubmit: goOffline });
