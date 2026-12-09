@@ -21,6 +21,15 @@ function renderStrip(selected = TODAY) {
 }
 
 describe('WeekStrip', () => {
+  it('dessine le repère du jour sélectionné dans la couleur du texte, sur le fond encre', () => {
+    renderStrip('2026-12-07');
+    const selected = screen.getByRole('link', { name: 'Lundi 7 décembre, Dans la cible' });
+    const marker = selected.querySelector('[data-status="on_target"]');
+    expect(marker).toHaveClass('bg-current');
+    expect(marker?.className).not.toMatch(/status-/);
+    const other = screen.getByRole('link', { name: /^Mardi 8 décembre/ });
+    expect(other.querySelector('[data-status]')?.className).toMatch(/status-none-ink/);
+  });
   it('donne un lien par jour passé, avec son statut en texte', () => {
     renderStrip();
     expect(screen.getByRole('navigation', { name: 'Jours de la semaine' })).toBeInTheDocument();

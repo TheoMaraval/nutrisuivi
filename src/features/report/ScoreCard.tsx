@@ -40,7 +40,7 @@ export function ScoreCard({ stats, streak }: ScoreCardProps) {
             <span aria-hidden className="pb-1 text-2xl">
               {`/ ${loggedDays}`}
             </span>
-            <span className="sr-only">{`${onTargetDays} sur ${loggedDays} jours saisis`}</span>
+            <span className="sr-only">{`${onTargetDays} sur ${loggedDays} ${loggedDays > 1 ? 'jours saisis' : 'jour saisi'}`}</span>
           </p>
           <p className="mt-1 text-sm font-semibold">
             {`${formatNumber(rate * 100)} % des jours terminés saisis`}

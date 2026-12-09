@@ -248,7 +248,7 @@ describe('App', () => {
     ).toBeInTheDocument();
     // Le jour en cours (9 décembre) est exclu du score : seul le 8 compte.
     expect(await screen.findByRole('region', { name: 'Jours dans l’objectif' })).toHaveTextContent(
-      '0 sur 1 jours saisis',
+      '0 sur 1 jour saisi',
     );
     await userEvent.click(screen.getByRole('tab', { name: 'Mois' }));
     expect(
