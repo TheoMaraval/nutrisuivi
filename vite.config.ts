@@ -13,6 +13,25 @@ export default defineConfig(({ command, mode }) => {
   return {
     base: publicBase(process.env.VITE_BASE),
     plugins: [react(), tailwindcss()],
+    build: {
+      rolldownOptions: {
+        output: {
+          // Vendeurs à part : chunks sous 500 kB, et empreintes stables d'une publication à
+          // l'autre (le navigateur et le service worker ne retéléchargent que le code de l'app).
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react',
+                test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/,
+                priority: 30,
+              },
+              { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/, priority: 20 },
+              { name: 'vendor', test: /node_modules[\\/]/, priority: 10 },
+            ],
+          },
+        },
+      },
+    },
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
