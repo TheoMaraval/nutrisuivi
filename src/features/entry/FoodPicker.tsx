@@ -1,15 +1,17 @@
 import { Plus, Search } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type Ref } from 'react';
 import { CATEGORY_LABELS, searchFoods, type Food } from '../../domain/foods';
 import { formatNumber } from '../../ui/format';
 
 interface FoodPickerProps {
   foods: readonly Food[];
   onPick: (food: Food) => void;
+  /** Pour rendre le focus au champ de recherche depuis le panneau. */
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 /** Recherche dans les aliments de l'utilisateur ; un toucher ajoute l'aliment au repas. */
-export function FoodPicker({ foods, onPick }: FoodPickerProps) {
+export function FoodPicker({ foods, onPick, inputRef }: FoodPickerProps) {
   const id = useId();
   const [query, setQuery] = useState('');
   const results = useMemo(() => searchFoods(foods, query), [foods, query]);
@@ -27,6 +29,7 @@ export function FoodPicker({ foods, onPick }: FoodPickerProps) {
         />
         <input
           id={id}
+          ref={inputRef}
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}

@@ -1,5 +1,5 @@
 import { Check, RotateCcw, Trash2, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type Ref } from 'react';
 import {
   clearLineValue,
   resetLineValue,
@@ -160,10 +160,12 @@ interface LineSummaryProps {
   line: DraftLine;
   onEdit: () => void;
   onRemove: () => void;
+  /** Pour rendre le focus au bouton de modification quand la ligne se referme. */
+  editRef?: Ref<HTMLButtonElement>;
 }
 
 /** Ligne refermée : nom, quantité (ou « Saisie rapide »), kcal. */
-export function LineSummary({ line, onEdit, onRemove }: LineSummaryProps) {
+export function LineSummary({ line, onEdit, onRemove, editRef }: LineSummaryProps) {
   const name = lineName(line);
   const detail = line.quantityG !== null ? `${formatNumber(line.quantityG, 1)} g` : 'Saisie rapide';
   const kcal = formatNumber(line.values.kcal);
@@ -171,6 +173,7 @@ export function LineSummary({ line, onEdit, onRemove }: LineSummaryProps) {
     <div className="flex items-center rounded-tile bg-card shadow-card">
       <button
         type="button"
+        ref={editRef}
         onClick={onEdit}
         aria-label={`Modifier ${name}, ${detail}, ${kcal} kcal`}
         className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-tile px-4 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-to"
