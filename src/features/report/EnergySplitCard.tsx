@@ -21,9 +21,16 @@ export function EnergySplitCard({ real, target }: EnergySplitCardProps) {
       <p className="mt-0.5 text-xs font-semibold text-mut">
         Part des kcal apportée par chaque macro (4, 9 et 4 kcal par gramme).
       </p>
-      {real ? (
+      {real || target ? (
         <div className="mt-3 flex flex-col gap-3">
-          <SplitRow label="Réel" split={real} />
+          {real ? (
+            <SplitRow label="Réel" split={real} />
+          ) : (
+            // Une cible sans réel : des jours sont saisis, mais seulement en kcal (saisie rapide).
+            <p className="text-sm text-mut">
+              Les jours saisis n’ont que des kcal : aucune macro à répartir pour l’instant.
+            </p>
+          )}
           {target && <SplitRow label="Cible" split={target} />}
         </div>
       ) : (

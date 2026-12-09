@@ -86,7 +86,7 @@ function MacroRow({ nutrient, value, goal }: MacroRowProps) {
             }}
           />
           <div
-            className="absolute -top-1 h-4.5 w-[3px] rounded-sm bg-ink"
+            className="absolute -top-1 h-4.5 w-[3px] rounded-sm bg-ink shadow-[0_0_0_1px_var(--card)]"
             style={{ left: `${GOAL_AT * 100}%` }}
           />
         </div>
