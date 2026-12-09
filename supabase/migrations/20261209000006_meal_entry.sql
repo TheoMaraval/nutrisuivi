@@ -65,9 +65,10 @@ $$;
 revoke execute on function public.save_meal(uuid, date, text, jsonb, text) from public, anon;
 grant execute on function public.save_meal(uuid, date, text, jsonb, text) to authenticated;
 
--- favorite_meals.items est du jsonb, sans clé étrangère : chaque ligne doit être un objet, et
--- tout aliment référencé doit appartenir au propriétaire du favori (comme la clé composite
--- (food_id, user_id) de meal_items). security invoker : seuls ses propres aliments sont visibles.
+-- favorite_meals.items est du jsonb, sans clé étrangère : chaque ligne doit être un objet
+-- (sinon 22023), et tout aliment référencé doit appartenir au propriétaire du favori (sinon 23503,
+-- comme la clé composite (food_id, user_id) de meal_items).
+-- security invoker : seuls ses propres aliments sont visibles.
 create function public.check_favorite_items()
 returns trigger
 language plpgsql
@@ -78,17 +79,25 @@ begin
   if jsonb_typeof(new.items) is distinct from 'array' or jsonb_array_length(new.items) > 50 then
     raise exception 'favorite_items_invalid' using errcode = '22023';
   end if;
+  -- Forme : chaque ligne est un objet ; food_id, s'il est présent, est une chaîne ou null
+  -- (clé absente : item -> 'food_id' vaut NULL SQL, la ligne n'est pas refusée).
   if exists (
     select 1
     from jsonb_array_elements(new.items) as lines(item)
     where jsonb_typeof(item) <> 'object'
-      or (
-        jsonb_typeof(item -> 'food_id') = 'string'
-        and not exists (
-          select 1
-          from public.foods f
-          where f.id = (item ->> 'food_id')::uuid and f.user_id = new.user_id
-        )
+      or jsonb_typeof(item -> 'food_id') not in ('string', 'null')
+  ) then
+    raise exception 'favorite_items_invalid' using errcode = '22023';
+  end if;
+  -- Propriété : tout aliment cité appartient au propriétaire du favori.
+  if exists (
+    select 1
+    from jsonb_array_elements(new.items) as lines(item)
+    where jsonb_typeof(item -> 'food_id') = 'string'
+      and not exists (
+        select 1
+        from public.foods f
+        where f.id = (item ->> 'food_id')::uuid and f.user_id = new.user_id
       )
   ) then
     raise exception 'favorite_food_not_owned' using errcode = '23503';
