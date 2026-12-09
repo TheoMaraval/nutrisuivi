@@ -4,8 +4,9 @@ Lis d'abord le [README](README.md) (état du projet, installation), puis la [feu
 
 ## État
 
-- Plans 1 à 4 terminés, fusionnés dans `main` et tagués (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`).
-- **Prochaine étape : écrire le plan 5** (réglages et RGPD) avec `superpowers:writing-plans`, à partir du code réel et de la spec, en intégrant les points « Plan 5 » de la feuille de route.
+- Plans 1 à 3 terminés, fusionnés dans `main` et tagués (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`).
+- Plan 4 terminé et revu sur `feat/plan-4-historique-bilan` ; **il attend le test réel du propriétaire** (tâche 13, étapes 2 et 4) avant le tag `plan-4-historique-bilan` et la fusion dans `main`.
+- Décision du 2026-12-09 : **le plan 6 (PWA, CI/CD et mise en ligne) passe avant le plan 5**, pour donner tôt un lien aux amis du propriétaire ; Réglages et RGPD viennent ensuite. **Prochaine étape : écrire puis exécuter le plan 6**, sur une branche tirée de `feat/plan-4-historique-bilan` tant que le plan 4 n'est pas fusionné, en intégrant les points « Plan 6 » de la feuille de route.
 - Décision du 2026-12-09 : inscription ouverte à tous, « Confirm email » activé, emails envoyés par Brevo. L'allowlist décrite dans le plan 2 n'existe plus.
 
 ## Méthode

@@ -12,10 +12,10 @@ Le projet est découpé en **6 plans** (détail dans la [feuille de route](docs/
 | 2   | Supabase et comptes          | ✅ fait (tag `plan-2-supabase-comptes`) |
 | 3   | Saisie et écran du jour      | ✅ fait (tag `plan-3-saisie-jour`)      |
 | 4   | Historique et bilan          | ✅ fait (tag `plan-4-historique-bilan`) |
-| 5   | Réglages et RGPD             | ⏭️ prochain : plan à écrire             |
-| 6   | PWA, CI/CD et mise en ligne  | à venir                                 |
+| 5   | Réglages et RGPD             | après le plan 6                         |
+| 6   | PWA, CI/CD et mise en ligne  | ⏭️ prochain : plan à écrire             |
 
-Aujourd'hui, on peut s'inscrire (email confirmé via Brevo), se connecter, fixer ses objectifs, réinitialiser son mot de passe, **saisir ses repas** (aliments, saisie rapide, favoris), les modifier ou les supprimer, suivre sa journée et sa semaine sur l'écran Jour, **parcourir son historique** (calendrier mensuel coloré par statut) et **lire son bilan** de la semaine ou du mois (score, série, calories, moyennes, répartition P/L/G). Les réglages complets et l'export des données arrivent au plan 5.
+Aujourd'hui, on peut s'inscrire (email confirmé via Brevo), se connecter, fixer ses objectifs, réinitialiser son mot de passe, **saisir ses repas** (aliments, saisie rapide, favoris), les modifier ou les supprimer, suivre sa journée et sa semaine sur l'écran Jour, **parcourir son historique** (calendrier mensuel coloré par statut) et **lire son bilan** de la semaine ou du mois (score, série, calories, moyennes, répartition P/L/G). La mise en ligne (plan 6) passe avant les réglages complets et l'export des données (plan 5).
 
 ## Reprendre sur une autre machine
 
@@ -126,4 +126,4 @@ Stack : React 19, TypeScript strict, Vite, Tailwind v4, TanStack Query, react-ro
 
 1. Ouvre le dossier du projet dans Claude Code : `CLAUDE.md` est lu automatiquement.
 2. Installe les plugins **Superpowers** et **UI UX Pro Max**, et connecte le connecteur **Supabase** avec ton compte **personnel**.
-3. Demande : « Écris le plan 5 ». Claude suit le cycle Superpowers : plan détaillé à partir du code réel, exécution par sous-agents avec revues, test réel par toi, puis tag et fusion dans `main`.
+3. Demande : « Écris le plan 6 ». Claude suit le cycle Superpowers : plan détaillé à partir du code réel, exécution par sous-agents avec revues, test réel par toi, puis tag et fusion dans `main`.
