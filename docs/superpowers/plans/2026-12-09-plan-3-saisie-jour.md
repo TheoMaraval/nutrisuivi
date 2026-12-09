@@ -6214,6 +6214,7 @@ git commit -m "feat(saisie): recherche d'aliments et édition d'une ligne avec b
 - **Focus après fermeture d'une ligne** : `LineEditor` prend le focus sur son conteneur à l'ouverture (tâche 14). Après « Terminé », le focus va au bouton de modification de la `LineSummary` de cette ligne ; après « Retirer », au bouton de modification de la ligne suivante (ou précédente), et au champ de recherche (onglet Aliments) s'il ne reste aucune ligne. Sinon le focus tombe sur `<body>` et le piège du panneau le renvoie au bouton de fermeture. Un test par cas.
 - **Saisie rapide et favoris** : après l'ajout d'une saisie rapide ou d'un favori (aucune ligne ouverte), le focus reste dans l'onglet ; l'ajout est annoncé (région `role="status"` du formulaire, par exemple « Ligne ajoutée au repas. »).
 - **À vérifier à l'écran (tâche 19)** : le badge « corrigé » apparaît sous un champ dès la première frappe et fait grandir la rangée ; si le saut gêne à 375 px, réserver sa hauteur sur les lignes d'aliment.
+- **À vérifier à l'écran (tâche 19, revue de la tâche 15)** : en édition, le pied du panneau (totaux, alerte, bouton principal, « Supprimer ce repas ») fait environ 200 px ; clavier ouvert à 375 px, la zone qui défile peut devenir très petite. Si c'est le cas, déplacer « Supprimer ce repas » dans le contenu qui défile.
 
 - [ ] **Step 1: Tester la liste des favoris**
 
