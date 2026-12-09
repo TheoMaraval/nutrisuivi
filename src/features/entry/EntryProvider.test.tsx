@@ -1,0 +1,130 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createQueryClient } from '../../data/queries';
+import { toMealInput } from '../../domain/meals';
+import { toIsoDate } from '../../domain/period';
+import { FOODS, meal, OATS_60G } from '../../test/fixtures';
+import { ToastProvider } from '../../ui/Toast';
+import { DELETE_FAILED, EntryProvider, SAVE_FAILED, useEntry } from './EntryProvider';
+
+const repos = vi.hoisted(() => ({ save: vi.fn(), remove: vi.fn(), createFavorite: vi.fn() }));
+vi.mock('../../data/repos', () => ({
+  getRepos: () => ({
+    foods: { list: () => Promise.resolve(FOODS) },
+    profile: { get: () => Promise.resolve({ extraNutrients: [] }) },
+    favorites: { list: () => Promise.resolve([]), create: repos.createFavorite },
+    meals: { save: repos.save, remove: repos.remove },
+  }),
+}));
+
+const DAY = toIsoDate(new Date());
+const LUNCH = meal('m1', 'lunch', [OATS_60G], { eatenOn: DAY });
+
+function Harness() {
+  const { openAdd, deleteMeal } = useEntry();
+  return (
+    <>
+      <button onClick={() => openAdd(DAY, 'breakfast')}>ajouter</button>
+      <button onClick={() => deleteMeal(LUNCH)}>supprimer</button>
+    </>
+  );
+}
+
+function setup() {
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <ToastProvider>
+        <EntryProvider>
+          <Harness />
+        </EntryProvider>
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+}
+
+async function addRestaurant({ favorite = false } = {}) {
+  await userEvent.click(screen.getByText('ajouter'));
+  const sheet = await screen.findByRole('dialog', { name: 'Ajouter' });
+  await userEvent.click(within(sheet).getByRole('tab', { name: 'Saisie rapide' }));
+  await userEvent.type(within(sheet).getByRole('textbox', { name: 'Nom' }), 'Restaurant');
+  await userEvent.type(within(sheet).getByRole('textbox', { name: 'Énergie (kcal)' }), '850');
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter au repas' }));
+  if (favorite) {
+    await userEvent.click(
+      within(sheet).getByRole('checkbox', { name: 'Enregistrer comme favori' }),
+    );
+  }
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter au petit-déjeuner' }));
+}
+
+// Le spy reste une variable : la règle `no-console` interdit d'écrire `console.error` hors de logError.
+const consoleError = vi.fn();
+
+beforeEach(() => {
+  repos.save.mockReset().mockResolvedValue(undefined);
+  repos.remove.mockReset().mockResolvedValue(undefined);
+  repos.createFavorite.mockReset().mockResolvedValue({});
+  consoleError.mockClear();
+  vi.spyOn(console, 'error').mockImplementation(consoleError);
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe('EntryProvider', () => {
+  it('enregistre le repas saisi et referme le panneau', async () => {
+    setup();
+    await addRestaurant();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(repos.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eatenOn: DAY,
+        slot: 'breakfast',
+        items: [
+          expect.objectContaining({
+            label: 'Restaurant',
+            values: expect.objectContaining({ kcal: 850 }),
+          }),
+        ],
+      }),
+    );
+    expect(repos.createFavorite).not.toHaveBeenCalled();
+  });
+  it('crée aussi le favori demandé', async () => {
+    setup();
+    await addRestaurant({ favorite: true });
+    await waitFor(() =>
+      expect(repos.createFavorite).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Restaurant', defaultSlot: 'breakfast' }),
+      ),
+    );
+  });
+  it('annonce un enregistrement raté et le journalise', async () => {
+    repos.save.mockRejectedValue(new Error('réseau'));
+    setup();
+    await addRestaurant();
+    expect(await screen.findByText(SAVE_FAILED)).toBeInTheDocument();
+    expect(consoleError).toHaveBeenCalledWith(
+      '[NutriSuivi] Enregistrement du repas',
+      expect.any(Error),
+    );
+  });
+  it('supprime tout de suite et rétablit le repas avec « Annuler »', async () => {
+    setup();
+    await userEvent.click(screen.getByText('supprimer'));
+    expect(await screen.findByText('Repas supprimé')).toBeInTheDocument();
+    expect(repos.remove).toHaveBeenCalledWith('m1');
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(repos.save).toHaveBeenCalledWith(toMealInput(LUNCH)));
+  });
+  it('annonce une suppression ratée et ne rétablit rien', async () => {
+    repos.remove.mockRejectedValue(new Error('réseau'));
+    setup();
+    await userEvent.click(screen.getByText('supprimer'));
+    expect(await screen.findByText(DELETE_FAILED)).toBeInTheDocument();
+    expect(repos.save).not.toHaveBeenCalled();
+  });
+  it('exige un EntryProvider', () => {
+    expect(() => renderHook(() => useEntry())).toThrow('EntryProvider');
+  });
+});
