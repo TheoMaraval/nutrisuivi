@@ -19,6 +19,7 @@ export interface ToastOptions {
 type ShowToast = (options: ToastOptions) => void;
 
 const ToastContext = createContext<ShowToast | null>(null);
+const DismissContext = createContext<(() => void) | null>(null);
 
 /** Un seul toast à la fois, en bas de l'écran, au-dessus de la barre d'onglets. */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -43,6 +44,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [arm],
   );
 
+  const dismiss = useCallback(() => {
+    clearTimeout(timer.current);
+    setToast(null);
+  }, []);
+
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function act(onAction: () => void) {
@@ -66,7 +72,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext value={show}>
-      {children}
+      <DismissContext value={dismiss}>{children}</DismissContext>
       <div
         role="status"
         aria-live="polite"
@@ -104,4 +110,11 @@ export function useToast(): ShowToast {
   const show = useContext(ToastContext);
   if (!show) throw new Error('useToast doit être utilisé dans un ToastProvider.');
   return show;
+}
+
+/** Efface le toast affiché et son action (changement de compte : l'action viserait l'ancien). */
+export function useDismissToast(): () => void {
+  const dismiss = useContext(DismissContext);
+  if (!dismiss) throw new Error('useDismissToast doit être utilisé dans un ToastProvider.');
+  return dismiss;
 }

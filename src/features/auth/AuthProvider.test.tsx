@@ -4,6 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthListener } from '../../data/authRepo';
 import { createQueryClient } from '../../data/queries';
+import { ToastProvider, useToast } from '../../ui/Toast';
 import { AuthProvider, useAuth } from './AuthProvider';
 
 const listeners = vi.hoisted(() => ({ current: null as AuthListener | null }));
@@ -29,6 +30,7 @@ const RECOVERY_KEY = 'nutrisuivi.recovering';
 
 function Probe({ onRender }: { onRender?: (state: string) => void }) {
   const { session, loading, recovering, endRecovery, linkError, clearLinkError } = useAuth();
+  const toast = useToast();
   onRender?.(`${loading ? 'chargement' : 'prêt'}|${session ? 'session' : 'aucune'}|${recovering}`);
   return (
     <div>
@@ -37,6 +39,13 @@ function Probe({ onRender }: { onRender?: (state: string) => void }) {
       <button onClick={endRecovery}>fin</button>
       <p>lien:{linkError ?? 'aucun'}</p>
       <button onClick={clearLinkError}>oublier</button>
+      <button
+        onClick={() =>
+          toast({ message: 'Repas supprimé', action: { label: 'Annuler', onAction: () => {} } })
+        }
+      >
+        supprimer
+      </button>
     </div>
   );
 }
@@ -48,9 +57,11 @@ function renderProvider(
 ) {
   const view = render(
     <QueryClientProvider client={client}>
-      <AuthProvider initialLinkError={initialLinkError}>
-        <Probe onRender={onRender} />
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider initialLinkError={initialLinkError}>
+          <Probe onRender={onRender} />
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>,
   );
   return { client, ...view };
@@ -185,6 +196,28 @@ describe('AuthProvider', () => {
     client.setQueryData(['goals'], ['de u1']);
     act(() => listeners.current?.('TOKEN_REFRESHED', SESSION));
     expect(client.getQueryData(['goals'])).toEqual(['de u1']);
+  });
+  it.each([
+    ['à la déconnexion', 'SIGNED_OUT' as const, null],
+    ['quand un autre utilisateur se connecte', 'SIGNED_IN' as const, SESSION_B],
+  ])(
+    'efface le toast affiché %s : son « Annuler » ne vise plus le bon compte',
+    (_, event, nextSession) => {
+      renderProvider();
+      act(() => listeners.current?.('SIGNED_IN', SESSION));
+      act(() => screen.getByRole('button', { name: 'supprimer' }).click());
+      expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument();
+      act(() => listeners.current?.(event, nextSession));
+      expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
+      expect(screen.queryByText('Repas supprimé')).toBeNull();
+    },
+  );
+  it('garde le toast quand le jeton du même utilisateur est rafraîchi', () => {
+    renderProvider();
+    act(() => listeners.current?.('SIGNED_IN', SESSION));
+    act(() => screen.getByRole('button', { name: 'supprimer' }).click());
+    act(() => listeners.current?.('TOKEN_REFRESHED', SESSION));
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument();
   });
   it('expose l’erreur de lien lue au démarrage et permet de l’oublier', () => {
     renderProvider(createQueryClient(), undefined, 'Ce lien a expiré.');

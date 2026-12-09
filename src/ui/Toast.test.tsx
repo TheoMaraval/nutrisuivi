@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ToastProvider, useToast } from './Toast';
+import { ToastProvider, useDismissToast, useToast } from './Toast';
 
 function Trigger({ onUndo }: { onUndo?: () => void }) {
   const toast = useToast();
@@ -74,6 +74,26 @@ describe('Toast', () => {
     const consoleError = vi.fn();
     vi.spyOn(console, 'error').mockImplementation(consoleError);
     expect(() => renderHook(() => useToast())).toThrow('ToastProvider');
+    expect(() => renderHook(() => useDismissToast())).toThrow('ToastProvider');
+  });
+  it('efface le toast affiché et sa minuterie sur demande', () => {
+    function Dismiss() {
+      const dismiss = useDismissToast();
+      return <button onClick={dismiss}>effacer</button>;
+    }
+    const onUndo = vi.fn();
+    render(
+      <ToastProvider>
+        <Trigger onUndo={onUndo} />
+        <Dismiss />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText('supprimer'));
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('effacer'));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(onUndo).not.toHaveBeenCalled();
   });
   it('met la minuterie en pause pendant le focus et la relance à la sortie', () => {
     render(

@@ -52,24 +52,51 @@ describe('ErrorBoundary', () => {
       if (fail) throw new Error('panne');
       return <p>écran ok</p>;
     }
+    const onError = vi.fn();
     const { rerender } = render(
-      <ErrorBoundary resetKey="a">
+      <ErrorBoundary resetKey="a" onError={onError}>
         <Screen fail />
       </ErrorBoundary>,
     );
     expect(screen.getByRole('alert')).toBeInTheDocument();
     rerender(
-      <ErrorBoundary resetKey="a">
+      <ErrorBoundary resetKey="a" onError={onError}>
         <Screen fail={false} />
       </ErrorBoundary>,
     );
     expect(screen.getByRole('alert')).toBeInTheDocument();
     rerender(
-      <ErrorBoundary resetKey="b">
+      <ErrorBoundary resetKey="b" onError={onError}>
         <Screen fail={false} />
       </ErrorBoundary>,
     );
     expect(screen.getByText('écran ok')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+  it('retombe en panne si l’écran échoue de nouveau après une réinitialisation', () => {
+    function Screen({ fail }: { fail: boolean }) {
+      if (fail) throw new Error('panne');
+      return <p>écran ok</p>;
+    }
+    const onError = vi.fn();
+    const { rerender } = render(
+      <ErrorBoundary resetKey="a" onError={onError}>
+        <Screen fail />
+      </ErrorBoundary>,
+    );
+    rerender(
+      <ErrorBoundary resetKey="b" onError={onError}>
+        <Screen fail={false} />
+      </ErrorBoundary>,
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    rerender(
+      <ErrorBoundary resetKey="c" onError={onError}>
+        <Screen fail />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Cet écran a rencontré un problème.');
+    expect(onError).toHaveBeenCalledTimes(2);
   });
 });

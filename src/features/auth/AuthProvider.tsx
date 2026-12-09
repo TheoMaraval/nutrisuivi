@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { getRepos, type Repos } from '../../data/repos';
+import { useDismissToast } from '../../ui/Toast';
 import { hasAuthCode, pkceFailureMessage } from './authLinkError';
 
 export interface AuthContextValue {
@@ -64,6 +65,7 @@ export function AuthProvider({
   initialLinkError?: string | null;
 }) {
   const queryClient = useQueryClient();
+  const dismissToast = useDismissToast();
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [recovering, setRecoveringState] = useState(readRecovering);
@@ -91,10 +93,13 @@ export function AuthProvider({
     const unsubscribe = startup.repos.auth.onAuthChange((event, nextSession) => {
       // Les clés de cache ne contiennent pas l'id utilisateur : tout changement d'utilisateur
       // (A→rien, rien→B, A→B) vide le cache, y compris des requêtes relancées sans session.
+      // Le toast affiché part aussi : son action (« Annuler » une suppression) réenregistrerait
+      // un repas de l'ancien compte dans le nouveau.
       const userId = nextSession?.user.id ?? null;
       if (userId !== userIdRef.current || event === 'SIGNED_OUT') {
         userIdRef.current = userId;
         queryClient.clear();
+        dismissToast();
       }
       if (event === 'PASSWORD_RECOVERY') setRecovering(true);
       else if (!nextSession) setRecovering(false);
@@ -123,7 +128,7 @@ export function AuthProvider({
       clearTimeout(loadingTimer);
       unsubscribe();
     };
-  }, [queryClient, setRecovering, hadAuthCode, startup]);
+  }, [queryClient, dismissToast, setRecovering, hadAuthCode, startup]);
 
   const endRecovery = useCallback(() => setRecovering(false), [setRecovering]);
   const clearLinkError = useCallback(() => setLinkError(null), []);
