@@ -7,12 +7,14 @@ import { ErrorBoundary, ReloadFallback } from '../../ui/ErrorBoundary';
 import { logError } from '../../ui/logError';
 import { Sheet } from '../../ui/Sheet';
 import { useToast } from '../../ui/Toast';
+import { useOnline } from '../../ui/useOnline';
 import type { EntryRequest, EntrySubmission } from './EntryForm';
 import { EntrySheet } from './EntrySheet';
 
 export const SAVE_FAILED = 'La saisie n’a pas été enregistrée. Réessaie.';
 export const DELETE_FAILED = 'Le repas n’a pas été supprimé. Réessaie.';
 export const FAVORITE_FAILED = 'Le favori n’a pas été enregistré. Réessaie.';
+export const OFFLINE_ENTRY = 'Hors ligne : la saisie reviendra avec le réseau.';
 
 export interface EntryContextValue {
   /** Ouvre le panneau d'ajout pour `date` ; sans `slot`, le moment est choisi selon l'heure. */
@@ -27,6 +29,8 @@ const EntryContext = createContext<EntryContextValue | null>(null);
 export function EntryProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [request, setRequest] = useState<EntryRequest | null>(null);
+  const online = useOnline();
+  const offlineNotice = useCallback(() => toast({ message: OFFLINE_ENTRY }), [toast]);
   useFoods(); // préchargement : le panneau s'ouvre sans attendre les aliments
 
   const failure = (message: string, context: string) => (error: unknown) => {
@@ -46,6 +50,10 @@ export function EntryProvider({ children }: { children: ReactNode }) {
   const close = useCallback(() => setRequest(null), []);
 
   function submit({ meal, favorite }: EntrySubmission) {
+    if (!online) {
+      offlineNotice();
+      return;
+    }
     close();
     // Le favori n'est créé qu'une fois le repas enregistré ; l'échec est déjà annoncé par onError.
     void saveMealAsync(meal).then(
@@ -58,6 +66,10 @@ export function EntryProvider({ children }: { children: ReactNode }) {
 
   const deleteMeal = useCallback(
     (meal: Meal) => {
+      if (!online) {
+        offlineNotice();
+        return;
+      }
       close();
       // L'échec est déjà annoncé par onError ; ici, on retient seulement s'il y a quelque chose à rétablir.
       const deleted = removeMealAsync(meal).then(
@@ -75,12 +87,18 @@ export function EntryProvider({ children }: { children: ReactNode }) {
         },
       });
     },
-    [close, removeMealAsync, saveMeal, toast],
+    [close, offlineNotice, online, removeMealAsync, saveMeal, toast],
   );
 
   const openAdd = useCallback(
-    (date: IsoDate, slot?: MealSlot) => setRequest({ mode: 'add', date, slot }),
-    [],
+    (date: IsoDate, slot?: MealSlot) => {
+      if (!online) {
+        offlineNotice();
+        return;
+      }
+      setRequest({ mode: 'add', date, slot });
+    },
+    [offlineNotice, online],
   );
   const openEdit = useCallback((meal: Meal) => setRequest({ mode: 'edit', meal }), []);
   const value = useMemo<EntryContextValue>(

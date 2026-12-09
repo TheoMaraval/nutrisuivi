@@ -1,16 +1,18 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClient } from '../../data/queries';
 import { toMealInput } from '../../domain/meals';
 import { toIsoDate } from '../../domain/period';
 import { FOODS, meal, OATS_60G } from '../../test/fixtures';
+import { goOffline, goOnline, resetOnline, setOnline } from '../../test/network';
 import { ToastProvider } from '../../ui/Toast';
 import {
   DELETE_FAILED,
   EntryProvider,
   FAVORITE_FAILED,
+  OFFLINE_ENTRY,
   SAVE_FAILED,
   useEntry,
 } from './EntryProvider';
@@ -50,7 +52,10 @@ function setup() {
   );
 }
 
-async function addRestaurant({ favorite = false } = {}) {
+async function addRestaurant({
+  favorite = false,
+  beforeSubmit,
+}: { favorite?: boolean; beforeSubmit?: () => void } = {}) {
   await userEvent.click(screen.getByText('ajouter'));
   const sheet = await screen.findByRole('dialog', { name: 'Ajouter' });
   await userEvent.click(within(sheet).getByRole('tab', { name: 'Saisie rapide' }));
@@ -62,6 +67,7 @@ async function addRestaurant({ favorite = false } = {}) {
       within(sheet).getByRole('checkbox', { name: 'Enregistrer comme favori' }),
     );
   }
+  if (beforeSubmit) act(beforeSubmit);
   await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter au petit-déjeuner' }));
 }
 
@@ -75,7 +81,10 @@ beforeEach(() => {
   consoleError.mockClear();
   vi.spyOn(console, 'error').mockImplementation(consoleError);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  resetOnline();
+  vi.restoreAllMocks();
+});
 
 describe('EntryProvider', () => {
   it('enregistre le repas saisi et referme le panneau', async () => {
@@ -167,5 +176,38 @@ describe('EntryProvider', () => {
   });
   it('exige un EntryProvider', () => {
     expect(() => renderHook(() => useEntry())).toThrow('EntryProvider');
+  });
+});
+
+describe('EntryProvider hors ligne', () => {
+  it('« ajouter » explique que la saisie est indisponible au lieu d’ouvrir le panneau', async () => {
+    setOnline(false);
+    setup();
+    await userEvent.click(screen.getByText('ajouter'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText(OFFLINE_ENTRY)).toBeInTheDocument();
+  });
+  it('ne supprime rien hors ligne et l’explique', async () => {
+    setOnline(false);
+    setup();
+    await userEvent.click(screen.getByText('supprimer'));
+    expect(repos.remove).not.toHaveBeenCalled();
+    expect(screen.getByText(OFFLINE_ENTRY)).toBeInTheDocument();
+  });
+  it('garde le panneau et la saisie si le réseau tombe avant l’enregistrement', async () => {
+    setup();
+    await addRestaurant({ beforeSubmit: goOffline });
+    expect(repos.save).not.toHaveBeenCalled();
+    expect(screen.getByText(OFFLINE_ENTRY)).toBeInTheDocument();
+    // Le réseau revient : la même saisie s'enregistre sans rien retaper.
+    const sheet = screen.getByRole('dialog', { name: 'Ajouter' });
+    act(goOnline);
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Ajouter au petit-déjeuner' }));
+    await waitFor(() => expect(repos.save).toHaveBeenCalledOnce());
+    expect(repos.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [expect.objectContaining({ values: expect.objectContaining({ kcal: 850 }) })],
+      }),
+    );
   });
 });
