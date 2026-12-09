@@ -14,14 +14,14 @@ interface SheetProps {
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/**
- * Panneau modal qui monte du bas de l'écran : focus pris à l'ouverture et rendu à la fermeture,
- * Tab piégé dans le panneau, Échap et le fond ferment, défilement de la page bloqué.
- */
 /** Panneaux ouverts, du plus ancien au plus récent : le premier fige le défilement, le dernier le rend. */
 const openSheets: object[] = [];
 let savedOverflow = '';
 
+/**
+ * Panneau modal qui monte du bas de l'écran : focus pris à l'ouverture et rendu à la fermeture,
+ * Tab piégé dans le panneau, Échap et le fond ferment, défilement de la page bloqué.
+ */
 export function Sheet({ open, title, onClose, children, footer }: SheetProps) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
