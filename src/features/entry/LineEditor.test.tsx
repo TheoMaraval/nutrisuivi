@@ -1,0 +1,124 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { foodLine, quickLine, type DraftLine } from '../../domain/draft';
+import type { ExtraNutrient } from '../../domain/nutrients';
+import { OATS } from '../../test/fixtures';
+import { LineEditor, LineSummary } from './LineEditor';
+
+function Harness({
+  initial,
+  extras = [],
+  onRemove = vi.fn(),
+  onDone = vi.fn(),
+}: {
+  initial: DraftLine;
+  extras?: ExtraNutrient[];
+  onRemove?: () => void;
+  onDone?: () => void;
+}) {
+  const [line, setLine] = useState(initial);
+  return (
+    <LineEditor
+      line={line}
+      extras={extras}
+      onChange={setLine}
+      onRemove={onRemove}
+      onDone={onDone}
+    />
+  );
+}
+
+const field = (name: string) => screen.getByRole('textbox', { name });
+
+async function setQuantity(grams: string) {
+  await userEvent.clear(field('Quantité (g)'));
+  await userEvent.type(field('Quantité (g)'), grams);
+}
+
+describe('LineEditor', () => {
+  it('recalcule les valeurs d’un aliment selon la quantité (critère 13.2)', async () => {
+    render(<Harness initial={foodLine('l1', OATS)} />);
+    expect(screen.getByText('Flocons d’avoine')).toBeInTheDocument();
+    expect(field('Quantité (g)')).toHaveValue('40');
+    await setQuantity('60');
+    expect(field('Énergie (kcal)')).toHaveValue('220');
+    expect(field('Protéines (g)')).toHaveValue('8,1');
+    expect(field('Lipides (g)')).toHaveValue('4,2');
+    expect(field('Glucides (g)')).toHaveValue('35,4');
+  });
+  it('garde une valeur corrigée à la main et permet de la rétablir', async () => {
+    render(<Harness initial={foodLine('l1', OATS, 60)} />);
+    await userEvent.clear(field('Protéines (g)'));
+    await userEvent.type(field('Protéines (g)'), '10');
+    const reset = screen.getByRole('button', {
+      name: 'Rétablir le calcul automatique : Protéines',
+    });
+    expect(reset).toHaveTextContent('corrigé');
+    await userEvent.click(screen.getByRole('button', { name: 'Plus 10 g' }));
+    expect(field('Protéines (g)')).toHaveValue('10');
+    expect(field('Énergie (kcal)')).toHaveValue('257'); // 70 g : 256,9 kcal
+    await userEvent.click(screen.getByRole('button', { name: 'Moins 10 g' }));
+    await userEvent.click(reset);
+    expect(field('Protéines (g)')).toHaveValue('8,1');
+    expect(screen.queryByRole('button', { name: /^Rétablir/ })).toBeNull();
+  });
+  it('propose les nutriments supplémentaires activés pour un aliment', async () => {
+    render(<Harness initial={foodLine('l1', OATS, 60)} extras={['fiber']} />);
+    expect(field('Fibres (g)')).toHaveValue('');
+    await userEvent.type(field('Fibres (g)'), '6');
+    expect(
+      screen.getByRole('button', { name: 'Rétablir le calcul automatique : Fibres' }),
+    ).toBeInTheDocument();
+  });
+  it('édite une saisie rapide sans quantité ni correction', async () => {
+    render(
+      <Harness
+        initial={quickLine('q1', 'Restaurant', { kcal: 850, protein: 40, fat: 35, carbs: 90 })}
+        extras={['fiber']}
+      />,
+    );
+    expect(screen.queryByRole('textbox', { name: 'Quantité (g)' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Fibres (g)' })).toBeNull();
+    await userEvent.clear(field('Énergie (kcal)'));
+    await userEvent.type(field('Énergie (kcal)'), '900');
+    expect(screen.queryByRole('button', { name: /^Rétablir/ })).toBeNull();
+    await userEvent.clear(field('Nom'));
+    expect(screen.getByText('Donne un nom à cette saisie.')).toBeInTheDocument();
+  });
+  it('retire la ligne ou referme l’éditeur', async () => {
+    const onRemove = vi.fn();
+    const onDone = vi.fn();
+    render(<Harness initial={foodLine('l1', OATS)} onRemove={onRemove} onDone={onDone} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer Flocons d’avoine' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Terminé' }));
+    expect(onRemove).toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalled();
+  });
+});
+
+describe('LineSummary', () => {
+  it('résume la ligne et permet de l’ouvrir ou de la retirer', async () => {
+    const onEdit = vi.fn();
+    const onRemove = vi.fn();
+    render(<LineSummary line={foodLine('l1', OATS, 60)} onEdit={onEdit} onRemove={onRemove} />);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Modifier Flocons d’avoine, 60 g, 220 kcal' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer Flocons d’avoine' }));
+    expect(onEdit).toHaveBeenCalled();
+    expect(onRemove).toHaveBeenCalled();
+  });
+  it('signale une saisie rapide et une valeur corrigée', () => {
+    const line = {
+      ...quickLine('q1', 'Restaurant', { kcal: 850, protein: 40, fat: 35, carbs: 90 }),
+    };
+    const { unmount } = render(<LineSummary line={line} onEdit={vi.fn()} onRemove={vi.fn()} />);
+    expect(screen.getByText('Saisie rapide')).toBeInTheDocument();
+    unmount();
+    const corrected = { ...foodLine('l1', OATS, 60), overridden: ['protein' as const] };
+    render(<LineSummary line={corrected} onEdit={vi.fn()} onRemove={vi.fn()} />);
+    expect(screen.getByText('60 g · corrigé')).toBeInTheDocument();
+  });
+});
