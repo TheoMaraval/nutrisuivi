@@ -110,12 +110,21 @@ describe('PortionLine', () => {
     expect(next.values.kcal).toBe(50);
   });
 
-  it('recalcule une correction restaurée sans valeur', () => {
+  it('garde un supplément vidé à la main au changement de quantité', () => {
     const line = {
       quantityG: 60,
       values: { ...computePortion(OATS, 60), fiber: null },
       overridden: ['fiber' as const],
     };
+    const next = changeQuantity(line, OATS, 100);
+    expect(next.values.fiber).toBeNull();
+    expect(next.overridden).toEqual(['fiber']);
+  });
+
+  it('recalcule une correction dont la valeur a disparu', () => {
+    const values = computePortion(OATS, 60);
+    delete values.fiber;
+    const line = { quantityG: 60, values, overridden: ['fiber' as const] };
     const next = changeQuantity(line, OATS, 100);
     expect(next.values.fiber).toBe(10);
     expect(next.overridden).toEqual([]);

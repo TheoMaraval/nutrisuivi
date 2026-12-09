@@ -27,7 +27,7 @@ describe('goalSchema', () => {
   it('refuse zéro, le texte et les valeurs démesurées', () => {
     expect(firstMessage({ fat: '0' })).toBe('Doit être supérieur à 0.');
     expect(firstMessage({ carbs: 'beaucoup' })).toBe('Nombre invalide.');
-    expect(firstMessage({ kcal: '10000' })).toBe('9 999 maximum.');
+    expect(firstMessage({ kcal: '10000' })).toBe('9 999 maximum.');
   });
   it('refuse plus d’une décimale, qui violerait la base une fois arrondie', () => {
     expect(firstMessage({ protein: '0,04' })).toBe('Une décimale maximum.');
@@ -36,7 +36,7 @@ describe('goalSchema', () => {
   });
   it('vérifie les bornes sur la valeur saisie', () => {
     expect(firstMessage({ protein: '0,0' })).toBe('Doit être supérieur à 0.');
-    expect(firstMessage({ protein: '9999,9' })).toBe('9 999 maximum.');
+    expect(firstMessage({ protein: '9999,9' })).toBe('9 999 maximum.');
     expect(firstMessage({ kcal: '0' })).toBe('Doit être supérieur à 0.');
     expect(goalSchema.parse({ ...DEFAULT_GOAL_INPUT, protein: '0,1' }).protein).toBe(0.1);
     expect(goalSchema.parse({ ...DEFAULT_GOAL_INPUT, carbs: '9999' }).carbs).toBe(9999);

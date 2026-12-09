@@ -1,9 +1,18 @@
-import type { BaseNutrient } from '../domain/nutrients';
+import { isExtraNutrient, type NutrientKey } from '../domain/nutrients';
 
-/** Dégradés des anneaux et barres, du clair au foncé (spec §7). */
-export const NUTRIENT_COLORS: Record<BaseNutrient, { from: string; to: string }> = {
-  kcal: { from: '#FF8A5B', to: '#FF3D6E' },
-  protein: { from: '#B79BFF', to: '#7C3AED' },
-  fat: { from: '#FFD166', to: '#F59E0B' },
-  carbs: { from: '#5EDBFF', to: '#0EA5E9' },
-};
+export interface NutrientColor {
+  from: string;
+  to: string;
+}
+
+function ringVar(name: string): NutrientColor {
+  return { from: `var(--ring-${name}-from)`, to: `var(--ring-${name}-to)` };
+}
+
+/**
+ * Dégradé d'un nutriment, du clair au foncé : variables CSS de tokens.css (néon en mode sombre).
+ * Les nutriments supplémentaires partagent une teinte neutre.
+ */
+export function nutrientColor(key: NutrientKey): NutrientColor {
+  return ringVar(isExtraNutrient(key) ? 'extra' : key);
+}

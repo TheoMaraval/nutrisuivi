@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { MAX_NUTRIENT_VALUE } from '../../domain/limits';
+import { formatNumber } from '../../ui/format';
 
 /** Chiffres, avec éventuellement une partie décimale : ni signe, ni exposant, ni hexadécimal. */
 const DECIMAL = /^\d+([.,]\d+)?$/;
@@ -21,7 +23,12 @@ function positive(label: string, { integer = false } = {}) {
       integer ? 'Nombre entier attendu.' : 'Une décimale maximum.',
     )
     .transform((value) => Number(value.replace(',', '.')))
-    .pipe(z.number().gt(0, 'Doit être supérieur à 0.').max(9999, '9 999 maximum.'));
+    .pipe(
+      z
+        .number()
+        .gt(0, 'Doit être supérieur à 0.')
+        .max(MAX_NUTRIENT_VALUE, `${formatNumber(MAX_NUTRIENT_VALUE)} maximum.`),
+    );
 }
 
 /** Saisie d'objectifs : chaînes du formulaire (virgule acceptée) → nombres. */

@@ -141,6 +141,8 @@ Toutes les tables applicatives ont `user_id uuid not null references auth.users 
 - `daily_summaries(p_from date, p_to date)` — `security invoker`, renvoie une ligne par jour **saisi** : `day`, sommes des nutriments, `entries_count`.
 
   Ni l'objectif en vigueur ni le statut du jour ne sont calculés en SQL. Le client résout l'objectif avec `domain/goals.ts` (`goalForDate`) et le statut avec `domain/dayStatus.ts` : chaque règle n'existe qu'à un seul endroit.
+- `save_meal(p_id, p_eaten_on, p_slot, p_items, p_name)` — `security invoker` : crée ou remplace un repas et toutes ses lignes en une transaction (identifiant généré par le client, ce qui rend les mises à jour optimistes et l'annulation d'une suppression exactes).
+- `check_favorite_items()` — trigger `before insert or update` sur `favorite_meals` : `items` est un tableau de 1 à 50 lignes et chaque `food_id` cité appartient au propriétaire du favori.
 - `delete_my_account()` — `security definer`, supprime `auth.users` où `id = auth.uid()` (cascade sur toutes les tables).
 - `ping()` — exécutable par `anon`, renvoie `1`. Sert uniquement au maintien en activité du projet.
 

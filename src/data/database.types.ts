@@ -343,6 +343,16 @@ export type Database = {
         Returns: undefined;
       };
       ping: { Args: Record<PropertyKey, never>; Returns: number };
+      save_meal: {
+        Args: {
+          p_eaten_on: string;
+          p_id: string;
+          p_items: Json;
+          p_name?: string;
+          p_slot: string;
+        };
+        Returns: string;
+      };
     };
     Enums: {
       [_ in never]: never;

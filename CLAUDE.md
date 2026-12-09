@@ -4,8 +4,8 @@ Lis d'abord le [README](README.md) (état du projet, installation), puis la [feu
 
 ## État
 
-- Plans 1 et 2 terminés, fusionnés dans `main` et tagués (`plan-1-fondations`, `plan-2-supabase-comptes`).
-- **Prochaine étape : écrire le plan 3** (saisie et écran du jour) avec `superpowers:writing-plans`, à partir du code réel et de la spec, en intégrant les points « Plan 3 » de la feuille de route.
+- Plans 1, 2 et 3 terminés, fusionnés dans `main` et tagués (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`).
+- **Prochaine étape : écrire le plan 4** (historique et bilan) avec `superpowers:writing-plans`, à partir du code réel et de la spec, en intégrant les points « Plan 4 » de la feuille de route.
 - Décision du 2026-12-09 : inscription ouverte à tous, « Confirm email » activé, emails envoyés par Brevo. L'allowlist décrite dans le plan 2 n'existe plus.
 
 ## Méthode

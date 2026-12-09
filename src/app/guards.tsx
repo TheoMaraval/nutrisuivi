@@ -71,23 +71,16 @@ function GoalsError({ error, onRetry }: { error: unknown; onRetry: () => void })
 }
 
 /**
- * L'app n'a de sens qu'avec des objectifs : sans objectif, on passe par le premier lancement.
- * Un rafraîchissement raté garde les données en cache : on ne montre l'erreur que sans données.
+ * Garde d'objectifs. `need="goals"` : l'app n'a de sens qu'avec des objectifs, sans eux on passe
+ * par le premier lancement. `need="no-goals"` : le premier lancement est réservé aux comptes sans
+ * objectif. Un rafraîchissement raté garde les données en cache : l'erreur ne s'affiche que sans données.
  */
-export function RequireGoals() {
+export function GoalsGate({ need }: { need: 'goals' | 'no-goals' }) {
   const goals = useGoals();
   if (goals.data) {
-    return goals.data.length === 0 ? <Navigate to="/bienvenue" replace /> : <Outlet />;
-  }
-  if (goals.isError) return <GoalsError error={goals.error} onRetry={() => void goals.refetch()} />;
-  return <Splash />;
-}
-
-/** Le premier lancement n'est réservé qu'aux comptes sans objectif. */
-export function RequireNoGoals() {
-  const goals = useGoals();
-  if (goals.data) {
-    return goals.data.length === 0 ? <Outlet /> : <Navigate to="/" replace />;
+    const hasGoals = goals.data.length > 0;
+    if (need === 'goals') return hasGoals ? <Outlet /> : <Navigate to="/bienvenue" replace />;
+    return hasGoals ? <Navigate to="/" replace /> : <Outlet />;
   }
   if (goals.isError) return <GoalsError error={goals.error} onRetry={() => void goals.refetch()} />;
   return <Splash />;

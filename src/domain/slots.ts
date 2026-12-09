@@ -8,6 +8,18 @@ export const SLOT_LABELS: Readonly<Record<MealSlot, string>> = Object.freeze({
   snack: 'Collation',
 });
 
+/** Ordre d'affichage dans la journée : la collation se place entre déjeuner et dîner (spec §5.11). */
+export const DAY_SLOTS: readonly MealSlot[] = Object.freeze([
+  'breakfast',
+  'lunch',
+  'snack',
+  'dinner',
+]);
+
+export function isMealSlot(value: string): value is MealSlot {
+  return (MEAL_SLOTS as readonly string[]).includes(value);
+}
+
 /** Moment présélectionné : avant 10 h 30, 10 h 30–14 h 30, 14 h 30–18 h, après 18 h. */
 export function defaultSlotForTime(date: Date): MealSlot {
   const minutes = date.getHours() * 60 + date.getMinutes();

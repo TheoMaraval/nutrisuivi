@@ -35,3 +35,9 @@ export function fakeTableClient(query: ReturnType<typeof fakeQuery>) {
   const from = vi.fn(() => query.builder);
   return { client: { from } as unknown as AppSupabaseClient, from };
 }
+
+/** Client dont `rpc(fonction, arguments)` renvoie toujours la même requête factice. */
+export function fakeRpcClient(query: ReturnType<typeof fakeQuery>) {
+  const rpc = vi.fn(() => query.builder);
+  return { client: { rpc } as unknown as AppSupabaseClient, rpc };
+}
