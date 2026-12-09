@@ -70,6 +70,35 @@ describe('WeekStrip', () => {
     expect(shape('close')).toContain('border-2');
     expect(shape('close')).toContain('bg-transparent');
   });
+  it('dit « Sans objectif » pour un jour saisi que aucun objectif ne couvre, sans toucher aux jours vides', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <WeekStrip
+          days={DAYS}
+          selected={TODAY}
+          today={TODAY}
+          loggedDays={new Set(['2026-12-07', '2026-12-08'])}
+        />
+      </MemoryRouter>,
+    );
+    // Lundi a un résumé (objectif en vigueur) : son statut ne change pas.
+    expect(
+      screen.getByRole('link', { name: 'Lundi 7 décembre, Dans la cible' }),
+    ).toBeInTheDocument();
+    // Mardi a des repas mais aucun résumé (pas d'objectif) : « Sans objectif ».
+    expect(
+      screen.getByRole('link', { name: 'Mardi 8 décembre, Sans objectif' }),
+    ).toBeInTheDocument();
+    // Mercredi est vide : « Rien saisi » inchangé.
+    expect(
+      screen.getByRole('link', { name: 'Mercredi 9 décembre, Rien saisi, en cours' }),
+    ).toBeInTheDocument();
+    const dash = container.querySelector('[data-status="no_goal"]');
+    const dot = container.querySelector('[data-status="empty"]');
+    expect(dash).not.toBeNull();
+    expect(dash?.getAttribute('class')).toContain('h-0.5');
+    expect(dash?.getAttribute('class')).not.toBe(dot?.getAttribute('class'));
+  });
   it('ne rend pas les jours à venir cliquables', () => {
     renderStrip();
     expect(
