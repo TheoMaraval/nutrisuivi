@@ -5,6 +5,7 @@ import { createQueryClient } from '../data/queries';
 import { AuthProvider } from '../features/auth/AuthProvider';
 import { ToastProvider } from '../ui/Toast';
 import { AppRoutes } from './routes';
+import { StatusBanners } from './StatusBanners';
 
 /** `linkError` : erreur de lien d'email lue dans l'URL par main.tsx, avant le montage du routeur. */
 export function App({ linkError = null }: { linkError?: string | null }) {
@@ -12,6 +13,7 @@ export function App({ linkError = null }: { linkError?: string | null }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
+        <StatusBanners />
         <AuthProvider initialLinkError={linkError}>
           <HashRouter>
             <AppRoutes />
