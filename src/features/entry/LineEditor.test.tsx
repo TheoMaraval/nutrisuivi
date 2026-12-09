@@ -12,11 +12,13 @@ function Harness({
   extras = [],
   onRemove = vi.fn(),
   onDone = vi.fn(),
+  onInvalidChange,
 }: {
   initial: DraftLine;
   extras?: ExtraNutrient[];
   onRemove?: () => void;
   onDone?: () => void;
+  onInvalidChange?: (invalid: boolean) => void;
 }) {
   const [line, setLine] = useState(initial);
   return (
@@ -26,6 +28,7 @@ function Harness({
       onChange={setLine}
       onRemove={onRemove}
       onDone={onDone}
+      onInvalidChange={onInvalidChange}
     />
   );
 }
@@ -118,6 +121,51 @@ describe('LineEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Terminé' }));
     expect(onRemove).toHaveBeenCalled();
     expect(onDone).toHaveBeenCalled();
+  });
+});
+
+describe('LineEditor : valeurs en erreur', () => {
+  it('signale une ligne invalide tant qu’un de ses champs est en erreur', async () => {
+    const onInvalidChange = vi.fn();
+    render(<Harness initial={foodLine('l1', OATS, 60)} onInvalidChange={onInvalidChange} />);
+    await userEvent.clear(field('Protéines (g)'));
+    expect(screen.getByText('Saisis une valeur.')).toBeInTheDocument();
+    expect(onInvalidChange.mock.calls).toEqual([[true]]);
+    await userEvent.type(field('Lipides (g)'), '5'); // « 4,25 »
+    expect(screen.getByText('Une décimale maximum.')).toBeInTheDocument();
+    expect(onInvalidChange.mock.calls).toEqual([[true]]);
+    await userEvent.type(field('Protéines (g)'), '9');
+    expect(onInvalidChange.mock.calls).toEqual([[true]]);
+    await userEvent.type(field('Lipides (g)'), '{Backspace}');
+    expect(onInvalidChange.mock.calls).toEqual([[true], [false]]);
+  });
+  it('signale une quantité invalide', async () => {
+    const onInvalidChange = vi.fn();
+    render(<Harness initial={foodLine('l1', OATS, 60)} onInvalidChange={onInvalidChange} />);
+    await userEvent.type(field('Quantité (g)'), ',55'); // « 60,55 »
+    expect(screen.getByText('Une décimale maximum.')).toBeInTheDocument();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true);
+    await userEvent.type(field('Quantité (g)'), '{Backspace}');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false);
+  });
+  it('redevient valide quand un recalcul remplace la valeur en erreur', async () => {
+    const onInvalidChange = vi.fn();
+    render(<Harness initial={foodLine('l1', OATS, 60)} onInvalidChange={onInvalidChange} />);
+    await userEvent.clear(field('Protéines (g)'));
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Plus 10 g' }));
+    expect(field('Protéines (g)')).toHaveValue('9,5');
+    expect(onInvalidChange.mock.calls).toEqual([[true], [false]]);
+  });
+  it('redevient valide quand l’éditeur se referme sur une valeur en erreur', async () => {
+    const onInvalidChange = vi.fn();
+    const { unmount } = render(
+      <Harness initial={foodLine('l1', OATS, 60)} onInvalidChange={onInvalidChange} />,
+    );
+    await userEvent.type(field('Quantité (g)'), ',55');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true);
+    unmount();
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false);
   });
 });
 

@@ -60,4 +60,31 @@ describe('MealList', () => {
     expect(screen.getByText('Rien de saisi ce jour-là')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Saisir un repas' })).toBeInTheDocument();
   });
+
+  describe('focus quand un repas disparaît', () => {
+    const handlers = () => ({ onEdit: vi.fn(), onDelete: vi.fn(), onAdd: vi.fn() });
+
+    it('passe au titre « Repas » quand le repas qui avait le focus disparaît', () => {
+      const h = handlers();
+      const { rerender } = render(<MealList meals={MEALS} isToday {...h} />);
+      screen.getByRole('button', { name: 'Modifier : Pomme, 80 kcal' }).focus();
+      rerender(<MealList meals={[DINNER, COFFEE, BREAKFAST]} isToday {...h} />);
+      expect(screen.getByRole('heading', { name: 'Repas' })).toHaveFocus();
+    });
+    it('passe au titre aussi quand le dernier repas du jour disparaît', () => {
+      const h = handlers();
+      const { rerender } = render(<MealList meals={[SNACK]} isToday {...h} />);
+      screen.getByRole('button', { name: 'Modifier : Pomme, 80 kcal' }).focus();
+      rerender(<MealList meals={[]} isToday {...h} />);
+      expect(screen.getByRole('heading', { name: 'Repas' })).toHaveFocus();
+    });
+    it('ne déplace pas le focus quand un autre repas disparaît', () => {
+      const h = handlers();
+      const { rerender } = render(<MealList meals={MEALS} isToday {...h} />);
+      const dinner = screen.getByRole('button', { name: 'Modifier : Soupe, Pain, 420 kcal' });
+      dinner.focus();
+      rerender(<MealList meals={[DINNER, COFFEE, BREAKFAST]} isToday {...h} />);
+      expect(dinner).toHaveFocus();
+    });
+  });
 });

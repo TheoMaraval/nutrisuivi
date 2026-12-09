@@ -48,15 +48,29 @@ interface LineEditorProps {
   onChange: (line: DraftLine) => void;
   onRemove: () => void;
   onDone: () => void;
+  /**
+   * Un champ de la ligne affiche une erreur (`true`) ou plus aucun (`false`, y compris quand
+   * l'éditeur se referme : le texte invalide est alors abandonné, la valeur gardée reste).
+   */
+  onInvalidChange?: (invalid: boolean) => void;
 }
 
 /**
  * Ligne ouverte. Aliment : quantité −/+, raccourcis, valeurs recalculées sauf celles corrigées
  * (badge « corrigé » pour rétablir). Saisie rapide : nom et valeurs directes.
  */
-export function LineEditor({ line, extras, onChange, onRemove, onDone }: LineEditorProps) {
+export function LineEditor({
+  line,
+  extras,
+  onChange,
+  onRemove,
+  onDone,
+  onInvalidChange,
+}: LineEditorProps) {
   const isFood = line.foodId !== null;
   const container = useRef<HTMLDivElement>(null);
+  // Champs en erreur (« quantity » ou un nutriment) : la ligne est invalide tant qu'il en reste un.
+  const invalidFields = useRef(new Set<string>());
   const recalculable = line.per100g !== null;
   const keys: NutrientKey[] = [...BASE_NUTRIENTS, ...(isFood ? extras : [])];
 
@@ -64,6 +78,17 @@ export function LineEditor({ line, extras, onChange, onRemove, onDone }: LineEdi
   useEffect(() => {
     container.current?.focus();
   }, []);
+
+  function fieldValidity(field: string) {
+    return (valid: boolean) => {
+      const fields = invalidFields.current;
+      const before = fields.size > 0;
+      if (valid) fields.delete(field);
+      else fields.add(field);
+      const after = fields.size > 0;
+      if (after !== before) onInvalidChange?.(after);
+    };
+  }
 
   function changeValue(key: NutrientKey, value: number | null) {
     // Seul un supplément peut être vidé (les champs de base sont requis) : il redevient inconnu,
@@ -99,6 +124,7 @@ export function LineEditor({ line, extras, onChange, onRemove, onDone }: LineEdi
             value={line.quantityG}
             portionG={line.portionG}
             onChange={(quantity) => onChange(setLineQuantity(line, quantity))}
+            onValidityChange={fieldValidity('quantity')}
           />
         </div>
       )}
@@ -120,6 +146,7 @@ export function LineEditor({ line, extras, onChange, onRemove, onDone }: LineEdi
               required={!isExtraNutrient(key)}
               value={line.values[key] ?? null}
               onValueChange={(value) => changeValue(key, value)}
+              onValidityChange={fieldValidity(key)}
               inputClassName="px-2 text-center"
             />
             {recalculable && line.overridden.includes(key) && (

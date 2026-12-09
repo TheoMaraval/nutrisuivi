@@ -62,6 +62,7 @@ export function entryTitle(request: EntryRequest): string {
 }
 
 const QUICK_PENDING = 'Ajoute ou efface la saisie rapide en cours.';
+const LINE_INVALID = 'Corrige les valeurs en rouge.';
 
 function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
@@ -114,6 +115,8 @@ export function EntryForm({
   // Tentatives d'enregistrement refusées : la clé de l'alerte change, pour qu'elle soit ré-annoncée.
   const [attempts, setAttempts] = useState(0);
   const [quickPending, setQuickPending] = useState(false);
+  // Un champ de la ligne ouverte (une seule à la fois) est en erreur : sa valeur gardée est l'ancienne.
+  const [lineInvalid, setLineInvalid] = useState(false);
   const [announcement, setAnnouncement] = useState('');
 
   // Focus à rendre après le prochain rendu : boutons « Modifier » des lignes refermées, champ de recherche.
@@ -130,7 +133,14 @@ export function EntryForm({
     (element ?? document.getElementById(tabId(idPrefix, tab)))?.focus();
   });
 
-  const problem = attempts === 0 ? null : quickPending ? QUICK_PENDING : draftError(lines);
+  const problem =
+    attempts === 0
+      ? null
+      : lineInvalid
+        ? LINE_INVALID
+        : quickPending
+          ? QUICK_PENDING
+          : draftError(lines);
   const totals = draftTotals(lines);
 
   function addLines(added: DraftLine[], open: string | null = null, slotNote = '') {
@@ -186,7 +196,7 @@ export function EntryForm({
   }
 
   function submit() {
-    if (quickPending || draftError(lines)) {
+    if (lineInvalid || quickPending || draftError(lines)) {
       setAttempts((count) => count + 1);
       return;
     }
@@ -277,6 +287,7 @@ export function EntryForm({
                       onChange={updateLine}
                       onRemove={() => removeLine(line.key)}
                       onDone={() => closeLine(line.key)}
+                      onInvalidChange={setLineInvalid}
                     />
                   ) : (
                     <LineSummary

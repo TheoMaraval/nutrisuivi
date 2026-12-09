@@ -7,9 +7,11 @@ import { NumberField } from './NumberField';
 function Controlled({
   initial = 8.1,
   onValue = () => {},
+  onValidity,
 }: {
   initial?: number | null;
   onValue?: (v: number | null) => void;
+  onValidity?: (valid: boolean) => void;
 }) {
   const [value, setValue] = useState<number | null>(initial);
   return (
@@ -24,6 +26,7 @@ function Controlled({
           onValue(v);
           setValue(v);
         }}
+        onValidityChange={onValidity}
       />
       <button onClick={() => setValue(9)}>recalculer</button>
     </>
@@ -79,5 +82,45 @@ describe('NumberField', () => {
     );
     await userEvent.clear(screen.getByRole('textbox', { name: 'Quantité (g)' }));
     expect(screen.getByText('Saisis une valeur.')).toBeInTheDocument();
+  });
+  describe('onValidityChange', () => {
+    it('signale l’apparition puis la disparition de l’erreur, une fois chacune', async () => {
+      const onValidity = vi.fn();
+      render(<Controlled onValidity={onValidity} />);
+      const input = screen.getByRole('textbox', { name: 'Protéines (g)' });
+      await userEvent.clear(input);
+      await userEvent.type(input, '12,5');
+      expect(onValidity).not.toHaveBeenCalled();
+      await userEvent.type(input, '55');
+      expect(onValidity.mock.calls).toEqual([[false]]);
+      await userEvent.type(input, '{Backspace}');
+      expect(onValidity.mock.calls).toEqual([[false]]);
+      await userEvent.type(input, '{Backspace}');
+      expect(onValidity.mock.calls).toEqual([[false], [true]]);
+    });
+    it('redevient valide quand la valeur change de l’extérieur', async () => {
+      const onValidity = vi.fn();
+      render(<Controlled onValidity={onValidity} />);
+      await userEvent.type(screen.getByRole('textbox', { name: 'Protéines (g)' }), '55');
+      expect(onValidity).toHaveBeenLastCalledWith(false);
+      await userEvent.click(screen.getByText('recalculer'));
+      expect(onValidity).toHaveBeenLastCalledWith(true);
+      expect(onValidity).toHaveBeenCalledTimes(2);
+    });
+    it('redevient valide au démontage d’un champ en erreur', async () => {
+      const onValidity = vi.fn();
+      const { unmount } = render(<Controlled onValidity={onValidity} />);
+      await userEvent.clear(screen.getByRole('textbox', { name: 'Protéines (g)' }));
+      await userEvent.type(screen.getByRole('textbox', { name: 'Protéines (g)' }), '1,23');
+      expect(onValidity.mock.calls).toEqual([[false]]);
+      unmount();
+      expect(onValidity.mock.calls).toEqual([[false], [true]]);
+    });
+    it('ne dit rien au démontage d’un champ valide', () => {
+      const onValidity = vi.fn();
+      const { unmount } = render(<Controlled onValidity={onValidity} />);
+      unmount();
+      expect(onValidity).not.toHaveBeenCalled();
+    });
   });
 });

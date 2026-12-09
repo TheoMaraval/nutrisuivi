@@ -8,6 +8,8 @@ interface QuantityStepperProps {
   /** Quantité en grammes, > 0. */
   value: number;
   onChange: (quantityG: number) => void;
+  /** Voir `NumberField` : la quantité saisie est invalide (`false`) ou le redevient (`true`). */
+  onValidityChange?: (valid: boolean) => void;
   /** Portion habituelle de l'aliment, proposée en premier raccourci. */
   portionG?: number | null;
   step?: number;
@@ -25,6 +27,7 @@ function roundTenth(value: number): number {
 export function QuantityStepper({
   value,
   onChange,
+  onValidityChange,
   portionG = null,
   step = 10,
 }: QuantityStepperProps) {
@@ -52,6 +55,7 @@ export function QuantityStepper({
           onValueChange={(quantity) => {
             if (quantity !== null) onChange(quantity);
           }}
+          onValidityChange={onValidityChange}
           unit="g"
           className="min-w-0 flex-1"
           inputClassName="h-14 text-center font-head text-3xl font-bold"

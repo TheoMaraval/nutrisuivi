@@ -316,4 +316,53 @@ describe('EntryForm', () => {
       expect(macros.querySelectorAll('[aria-hidden]')).toHaveLength(3);
     });
   });
+
+  describe('valeurs en erreur dans la ligne ouverte', () => {
+    const SUBMIT = { name: 'Ajouter au petit-déjeuner' };
+
+    it('refuse d’enregistrer un macro requis vidé, et garde le panneau ouvert', async () => {
+      const { onSubmit, onClose } = setup(ADD);
+      await pickOats();
+      await userEvent.clear(textbox('Protéines (g)'));
+      await userEvent.click(screen.getByRole('button', SUBMIT));
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent('Corrige les valeurs en rouge.');
+      expect(screen.getByRole('dialog', { name: 'Ajouter' })).toBeInTheDocument();
+    });
+    it('refuse d’enregistrer une quantité à deux décimales, et ré-annonce le refus', async () => {
+      const { onSubmit } = setup(ADD);
+      await pickOats();
+      await replace('Quantité (g)', '60,55');
+      await userEvent.click(screen.getByRole('button', SUBMIT));
+      const first = screen.getByRole('alert');
+      expect(first).toHaveTextContent('Corrige les valeurs en rouge.');
+      await userEvent.click(screen.getByRole('button', SUBMIT));
+      expect(screen.getByRole('alert')).not.toBe(first);
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+    it('enregistre la valeur corrigée', async () => {
+      const { onSubmit } = setup(ADD);
+      await pickOats();
+      await replace('Quantité (g)', '60,55');
+      await userEvent.click(screen.getByRole('button', SUBMIT));
+      await userEvent.type(textbox('Quantité (g)'), '{Backspace}');
+      await userEvent.click(screen.getByRole('button', SUBMIT));
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(onSubmit.mock.calls[0][0].meal.items[0]).toMatchObject({ quantityG: 60.5 });
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+    it('oublie le texte invalide quand la ligne se referme : la valeur gardée s’enregistre', async () => {
+      const { onSubmit } = setup(ADD);
+      await pickOats();
+      await userEvent.clear(textbox('Protéines (g)'));
+      await userEvent.click(screen.getByRole('button', { name: 'Terminé' }));
+      expect(
+        screen.getByRole('button', { name: 'Modifier Flocons d’avoine, 40 g, 147 kcal' }),
+      ).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', SUBMIT));
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(onSubmit.mock.calls[0][0].meal.items[0].values.protein).toBe(5.4);
+    });
+  });
 });

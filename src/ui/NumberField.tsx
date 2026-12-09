@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent } from 'react';
+import { useEffect, useEffectEvent, useId, useState, type ChangeEvent } from 'react';
 import { amountToText, parseAmount, type AmountRules } from './numberInput';
 
 interface NumberFieldProps extends AmountRules {
@@ -11,6 +11,11 @@ interface NumberFieldProps extends AmountRules {
   value: number | null;
   /** Appelé pour chaque saisie valide, et seulement pour celles-là. */
   onValueChange: (value: number | null) => void;
+  /**
+   * Appelé quand l'erreur affichée apparaît (`false`) ou disparaît (`true`, y compris au démontage
+   * d'un champ en erreur) : le texte invalide n'est jamais transmis, le parent doit le savoir.
+   */
+  onValidityChange?: (valid: boolean) => void;
   unit?: string;
   hint?: string;
   placeholder?: string;
@@ -28,6 +33,7 @@ export function NumberField({
   hideLabel = false,
   value,
   onValueChange,
+  onValidityChange,
   unit,
   hint,
   placeholder,
@@ -50,6 +56,14 @@ export function NumberField({
       setError(null);
     }
   }
+
+  const invalid = error !== null;
+  const reportValidity = useEffectEvent((valid: boolean) => onValidityChange?.(valid));
+  useEffect(() => {
+    if (!invalid) return;
+    reportValidity(false);
+    return () => reportValidity(true);
+  }, [invalid]);
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const next = event.target.value;

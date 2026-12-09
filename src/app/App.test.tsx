@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthListener, Session } from '../data/authRepo';
 import type { Meal, MealInput } from '../domain/meals';
 import { consumeAuthLinkError } from '../features/auth/authLinkError';
-import { FOODS, GOAL } from '../test/fixtures';
+import { FOODS, GOAL, meal, OATS_60G } from '../test/fixtures';
 import { App } from './App';
 
 const mocks = vi.hoisted(() => ({
@@ -37,7 +37,9 @@ vi.mock('../data/repos', () => ({
       listBetween: (from: string, to: string) =>
         Promise.resolve(mocks.meals.filter((m) => m.eatenOn >= from && m.eatenOn <= to)),
       save: mocks.save,
-      remove: vi.fn(),
+      remove: async (id: string) => {
+        mocks.meals = mocks.meals.filter((m) => m.id !== id);
+      },
     },
   }),
 }));
@@ -120,6 +122,22 @@ describe('App', () => {
     expect(
       screen.getByRole('button', { name: 'Modifier : Flocons d’avoine, 220 kcal' }),
     ).toBeInTheDocument();
+  });
+  it('« Supprimer ce repas » rend le focus au titre « Repas », pas à <body>', async () => {
+    signedInWithGoal();
+    mocks.meals = [meal('m1', 'breakfast', [OATS_60G])];
+    render(<App />);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Modifier : Flocons d’avoine, 220 kcal' }),
+    );
+    const sheet = await screen.findByRole('dialog', { name: 'Modifier le repas' });
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Supprimer ce repas' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /^Modifier : Flocons/ })).toBeNull(),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Repas' })).toHaveFocus());
+    expect(screen.getByRole('status')).toHaveTextContent('Repas supprimé');
   });
   it('la barre d’onglets mène à Historique, Bilan, Réglages et retour au Jour', async () => {
     signedInWithGoal();
