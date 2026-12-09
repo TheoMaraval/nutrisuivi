@@ -1,7 +1,13 @@
 import type { Food } from './foods';
-import { MAX_MEAL_ITEMS, MAX_NAME_LENGTH } from './limits';
+import { MAX_MEAL_ITEMS, MAX_NAME_LENGTH, MAX_NUTRIENT_VALUE, MAX_QUANTITY_G } from './limits';
 import type { MealItem } from './meals';
-import { sumNutrients, type NutrientKey, type Nutrients } from './nutrients';
+import {
+  ALL_NUTRIENTS,
+  sumNutrients,
+  withValue,
+  type NutrientKey,
+  type Nutrients,
+} from './nutrients';
 import {
   changeQuantity,
   createPortionLine,
@@ -101,6 +107,18 @@ export function setLineValue(line: DraftLine, key: NutrientKey, value: number): 
   };
 }
 
+/**
+ * Vide un supplément (valeur inconnue). Sur une ligne d'aliment, c'est une correction manuelle :
+ * le changement de quantité ne le recalcule pas.
+ */
+export function clearLineValue(line: DraftLine, key: NutrientKey): DraftLine {
+  const overridden =
+    line.per100g === null || line.overridden.includes(key)
+      ? line.overridden
+      : [...line.overridden, key];
+  return { ...line, values: withValue(line.values, key, null), overridden };
+}
+
 /** @throws TypeError pour une ligne sans valeurs pour 100 g. */
 export function resetLineValue(line: DraftLine, key: NutrientKey): DraftLine {
   return { ...line, ...resetValue(portionOf(line), per100gOf(line), key) };
@@ -129,7 +147,22 @@ export function draftError(lines: readonly DraftLine[]): string | null {
     return label === '' || label.length > MAX_NAME_LENGTH;
   });
   if (badLabel) return `Chaque ligne doit avoir un nom (${MAX_NAME_LENGTH} caractères maximum).`;
+  const badQuantity = lines.some(
+    (line) => line.quantityG !== null && (line.quantityG <= 0 || line.quantityG > MAX_QUANTITY_G),
+  );
+  if (badQuantity) {
+    return `Chaque quantité doit être comprise entre 0 et ${formatLimit(MAX_QUANTITY_G)} g.`;
+  }
+  const tooBig = lines.some((line) =>
+    ALL_NUTRIENTS.some((key) => (line.values[key] ?? 0) > MAX_NUTRIENT_VALUE),
+  );
+  if (tooBig) return `Une ligne dépasse ${formatLimit(MAX_NUTRIENT_VALUE)} : réduis la quantité.`;
   return null;
+}
+
+/** Nombre entier avec espace fine insécable (U+202F) comme séparateur de milliers. */
+function formatLimit(value: number): string {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
 }
 
 /** Nom proposé pour un favori : les libellés du repas, tronqués à la longueur maximale. */

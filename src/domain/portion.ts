@@ -54,7 +54,7 @@ export function changeQuantity(
   const overridden: NutrientKey[] = [];
   for (const key of line.overridden) {
     const kept = line.values[key];
-    if (typeof kept === 'number') {
+    if (kept !== undefined) {
       values = withValue(values, key, kept);
       overridden.push(key);
     }

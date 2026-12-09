@@ -4,6 +4,7 @@ import {
   draftError,
   draftToItems,
   draftTotals,
+  clearLineValue,
   foodLine,
   lineFromItem,
   quickLine,
@@ -13,6 +14,7 @@ import {
   type DraftLine,
 } from './draft';
 import type { Food } from './foods';
+import { MAX_NUTRIENT_VALUE, MAX_QUANTITY_G } from './limits';
 import type { MealItem } from './meals';
 
 const OATS: Food = {
@@ -122,6 +124,29 @@ describe('modifications', () => {
     expect(line.values.protein).toBe(8.1);
     expect(line.overridden).toEqual([]);
   });
+  it('vider un supplément le marque corrigé : il ne revient pas au changement de quantité', () => {
+    const cleared = clearLineValue(foodLine('l1', OATS, 60), 'fiber');
+    expect(cleared.values.fiber).toBeNull();
+    expect(cleared.overridden).toEqual(['fiber']);
+    expect(clearLineValue(cleared, 'fiber').overridden).toEqual(['fiber']);
+    const line = setLineQuantity(cleared, 100);
+    expect(line.values.fiber).toBeNull();
+    expect(line.values.kcal).toBe(367);
+    expect(line.overridden).toEqual(['fiber']);
+  });
+  it('« Rétablir » un supplément vidé remet le calcul automatique', () => {
+    const line = resetLineValue(clearLineValue(foodLine('l1', OATS, 60), 'fiber'), 'fiber');
+    expect(line.values.fiber).toBe(6);
+    expect(line.overridden).toEqual([]);
+  });
+  it('vider un supplément d’une saisie rapide ne marque rien', () => {
+    const line = clearLineValue(
+      quickLine('l2', 'Restaurant', { ...RESTAURANT, fiber: 5 }),
+      'fiber',
+    );
+    expect(line.values.fiber).toBeNull();
+    expect(line.overridden).toEqual([]);
+  });
   it('refuse de recalculer une ligne sans valeurs pour 100 g', () => {
     const quick = quickLine('l2', 'Restaurant', RESTAURANT);
     expect(() => setLineQuantity(quick, 100)).toThrow(TypeError);
@@ -167,6 +192,27 @@ describe('repas', () => {
       'Chaque ligne doit avoir un nom (80 caractères maximum).',
     );
     expect(draftError(LINES)).toBeNull();
+  });
+  it('refuse une quantité hors des limites de la base', () => {
+    const message = 'Chaque quantité doit être comprise entre 0 et 5\u202f000 g.';
+    expect(MAX_QUANTITY_G).toBe(5000);
+    expect(draftError([foodLine('a', OATS, MAX_QUANTITY_G + 1)])).toBe(message);
+    expect(draftError([{ ...foodLine('a', OATS, 60), quantityG: 0 }])).toBe(message);
+    const edge = {
+      ...quickLine('b', 'Eau', { kcal: 0, protein: 0, fat: 0, carbs: 0 }),
+      quantityG: MAX_QUANTITY_G,
+    };
+    expect(draftError([foodLine('a', OATS, 100), edge])).toBeNull();
+  });
+  it('refuse une valeur au-dessus de la limite de la base', () => {
+    const message = 'Une ligne dépasse 9\u202f999 : réduis la quantité.';
+    expect(MAX_NUTRIENT_VALUE).toBe(9999);
+    const over = { ...RESTAURANT, kcal: MAX_NUTRIENT_VALUE + 1 };
+    expect(draftError([quickLine('q', 'x', over)])).toBe(message);
+    const supplement = { ...RESTAURANT, fiber: MAX_NUTRIENT_VALUE + 1 };
+    expect(draftError([quickLine('q', 'x', supplement)])).toBe(message);
+    const edge = { ...RESTAURANT, kcal: MAX_NUTRIENT_VALUE, fiber: null };
+    expect(draftError([quickLine('q', 'x', edge)])).toBeNull();
   });
   it('propose un nom de favori à partir des libellés, tronqué à 80 caractères', () => {
     expect(defaultFavoriteName(LINES)).toBe('Flocons d’avoine, Restaurant');
