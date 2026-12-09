@@ -2,24 +2,28 @@
 
 Spec de référence : [`docs/superpowers/specs/2026-12-08-nutrisuivi-design.md`](../specs/2026-12-08-nutrisuivi-design.md)
 
+**État au 2026-12-09 : plans 1 et 2 terminés** (tags `plan-1-fondations`, `plan-2-supabase-comptes`, fusionnés dans `main`). **Prochaine étape : écrire le plan 3.**
+
 La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fonctionne et se teste. Un plan n'est rédigé en détail qu'une fois le précédent terminé, à partir du code réel, pour que chemins, types et signatures restent exacts.
 
-| # | Plan | Livrable vérifiable | Sections de la spec |
-|---|---|---|---|
-| 1 | **Fondations et logique métier** — [plan détaillé](2026-12-08-plan-1-fondations-domaine.md) | Projet Vite/React/TS/Tailwind outillé (lint, typecheck, tests, couverture), tokens du design system, polices, tout `src/domain/` en TDD (100 % de couverture), composant `Rings` et écran d'aperçu statique | 3, 5, 7, 10 (domaine) |
-| 2 | **Supabase et comptes** — [plan détaillé](2026-12-08-plan-2-supabase-comptes.md) | Migrations SQL (tables, RLS, triggers, fonctions), catalogue de ~60 aliments, client Supabase, repositories `auth` / `profile` / `goals`, écrans connexion / inscription / mot de passe oublié / premier lancement (objectifs), page Confidentialité, gardes de navigation, script `verify:rls` | 4, 8, 13.1, 13.6 |
-| 3 | **Saisie et écran du jour** | Écran Jour réel (anneaux, tuiles, repas, navigation entre jours), panneau d'ajout complet (Aliments / Saisie rapide / Favoris), édition, suppression avec annulation, mutations optimistes, barre d'onglets + FAB | 5, 6 (Jour, Ajout), 9, 13.2–13.3 |
-| 4 | **Historique et bilan** | Calendrier mensuel par statut, Bilan semaine / mois (score, série, barres kcal, moyennes, répartition P/L/G) | 5.6–5.9, 6 (Historique, Bilan), 13.4–13.5 |
-| 5 | **Réglages et RGPD** | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 |
-| 6 | **PWA, CI/CD et mise en ligne** | `vite-plugin-pwa` (manifest, icônes, cache, bandeau hors ligne), workflow CI + déploiement GitHub Pages, workflow anti-pause, README pas à pas (Supabase, Brevo, variables GitHub) | 6 (hors ligne), 11, 13.7, 13.9 |
+| # | Plan | Livrable vérifiable | Sections de la spec | État |
+|---|---|---|---|---|
+| 1 | **Fondations et logique métier** — [plan détaillé](2026-12-08-plan-1-fondations-domaine.md) | Projet Vite/React/TS/Tailwind outillé (lint, typecheck, tests, couverture), tokens du design system, polices, tout `src/domain/` en TDD (100 % de couverture), composant `Rings` et écran d'aperçu statique | 3, 5, 7, 10 (domaine) | ✅ fait |
+| 2 | **Supabase et comptes** — [plan détaillé](2026-12-08-plan-2-supabase-comptes.md) | Migrations SQL (tables, RLS, triggers, fonctions), catalogue de ~60 aliments, client Supabase, repositories `auth` / `profile` / `goals`, écrans connexion / inscription / mot de passe oublié / premier lancement (objectifs), page Confidentialité, gardes de navigation, script `verify:rls` | 4, 8, 13.1, 13.6 | ✅ fait |
+| 3 | **Saisie et écran du jour** | Écran Jour réel (anneaux, tuiles, repas, navigation entre jours), panneau d'ajout complet (Aliments / Saisie rapide / Favoris), édition, suppression avec annulation, mutations optimistes, barre d'onglets + FAB | 5, 6 (Jour, Ajout), 9, 13.2–13.3 | ⏭️ prochain |
+| 4 | **Historique et bilan** | Calendrier mensuel par statut, Bilan semaine / mois (score, série, barres kcal, moyennes, répartition P/L/G) | 5.6–5.9, 6 (Historique, Bilan), 13.4–13.5 | à venir |
+| 5 | **Réglages et RGPD** | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | à venir |
+| 6 | **PWA, CI/CD et mise en ligne** | `vite-plugin-pwa` (manifest, icônes, cache, bandeau hors ligne), workflow CI + déploiement GitHub Pages, workflow anti-pause, README pas à pas (Supabase, Brevo, variables GitHub) | 6 (hors ligne), 11, 13.7, 13.9 | à venir |
 
 ## Prérequis à fournir par le propriétaire
 
 - **Avant le plan 2** : fait. Projet Supabase personnel `nutrisuivi` (Paris) ; URL et clé publishable dans `.env.local`.
 - **Pendant le plan 2** : fait. Réglages du tableau de bord Supabase et clé secrète locale pour `verify:rls`.
-- **Maintenant (inscription ouverte)** : un compte Brevo branché comme SMTP de Supabase, avec les modèles français. Pas à pas : [`docs/guides/brevo-smtp.md`](../../guides/brevo-smtp.md).
+- **Inscription ouverte** : fait le 2026-12-09. Brevo branché comme SMTP de Supabase, modèles français installés, parcours réel testé (inscription, confirmation, réinitialisation). Pas à pas : [`docs/guides/brevo-smtp.md`](../../guides/brevo-smtp.md).
 - **Avant le plan 6** :
   - dépôt public : fait (`TheoMaraval/nutrisuivi`, donc `VITE_BASE=/nutrisuivi/`) ;
+  - variables GitHub `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` à créer au plan 6 ;
+  - de préférence un nom de domaine personnel pour l'expéditeur Brevo (SPF, DKIM, DMARC).
 
 ## Points reportés lors des revues du plan 1
 
@@ -69,7 +73,7 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
   - le build de CI doit échouer si les variables `VITE_SUPABASE_*` manquent ;
   - découper le bundle (~690 kB) et ajouter `.ts` à l'import de `vite.config.ts` une fois le `tsconfig` séparé ;
   - le contrôle « aucune clé secrète dans le build » doit chercher une valeur de clé (`sb_secret_` suivi de caractères), pas la simple chaîne, présente légitimement dans le code de garde ;
-  - README : un lien de réinitialisation ne fonctionne que dans le navigateur qui l'a demandé.
+  - README : compléter la partie déploiement (le README de développement existe depuis le plan 2 ; il signale déjà qu'un lien d'email ne fonctionne que dans le navigateur qui l'a demandé) ;
   - CAPTCHA invisible (Cloudflare Turnstile, pris en charge par Supabase Auth) sur l'inscription et le mot de passe oublié, avant la mise en ligne publique ;
   - liens d'email résistants aux analyseurs (Microsoft Safe Links fait des GET sur les liens, constaté dans les logs d'auth) : passer aux liens `{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=…` vérifiés par `verifyOtp` après un clic dans l'app, plutôt qu'un `/verify` consommé au premier GET.
 - **Sécurité** : `RequireRecovery` est une garde d'interface, pas une frontière de sécurité ; une session de récupération est une session complète.

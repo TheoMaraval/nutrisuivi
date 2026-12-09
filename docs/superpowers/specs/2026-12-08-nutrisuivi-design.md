@@ -315,7 +315,7 @@ Les données nutritionnelles d'une personne identifiée sont traitées comme des
 - **Mot de passe oublié** : `resetPasswordForEmail` redirige vers l'URL racine de l'app. Au démarrage, l'app échange le `code` PKCE et, sur l'événement `PASSWORD_RECOVERY`, ouvre l'écran « Nouveau mot de passe ».
 - **SMTP** : Brevo (offre gratuite), configuré dans Supabase → Authentication → SMTP. Le guide pas à pas est dans `docs/guides/brevo-smtp.md`.
 - **Anti-pause** : un workflow GitHub Actions planifié (lundi et jeudi) appelle `rpc/ping` avec la clé publishable. Ce workflow peut être désactivé par GitHub après 60 jours sans commit ; un projet en pause se réactive depuis le tableau de bord Supabase sans perte de données.
-- **README** : prérequis, création du projet Supabase, application des migrations, configuration SMTP, variables GitHub, développement local, déploiement.
+- **README** : prérequis, création du projet Supabase, application des migrations, configuration SMTP, variables GitHub, développement local, déploiement. Le README de développement existe depuis le plan 2 ; le déploiement s'y ajoute au plan 6.
 
 ## 12. Aliments de départ (`food_catalog`)
 
@@ -346,5 +346,6 @@ Les liquides sont exprimés en grammes, avec l'approximation 1 ml ≈ 1 g affich
 
 ## 14. Points à fournir au moment de l'implémentation
 
-- Nom d'utilisateur GitHub et nom du dépôt (valeur par défaut proposée : `nutriSuivi`), pour `base` et les URL de redirection.
-- Création du projet Supabase et du compte Brevo par le propriétaire (Claude ne crée pas de compte à sa place) ; l'URL du projet et la clé publishable sont ensuite renseignées dans `.env.local` et dans les variables GitHub.
+- Dépôt GitHub : fourni, `TheoMaraval/nutrisuivi` (public), d'où `base: '/nutrisuivi/'` et l'URL `https://theomaraval.github.io/nutrisuivi/`.
+- Projet Supabase : créé par le propriétaire, `nutrisuivi` (Paris) ; URL et clé publishable dans `.env.local`. Les variables GitHub seront créées au plan 6.
+- Compte Brevo : créé et branché comme SMTP de Supabase le 2026-12-09 (Claude ne crée pas de compte à la place du propriétaire).

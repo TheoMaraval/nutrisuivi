@@ -1,0 +1,27 @@
+# CLAUDE.md — consignes pour NutriSuivi
+
+Lis d'abord le [README](README.md) (état du projet, installation), puis la [feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md) : elle liste, plan par plan, les points reportés à traiter.
+
+## État
+
+- Plans 1 et 2 terminés, fusionnés dans `main` et tagués (`plan-1-fondations`, `plan-2-supabase-comptes`).
+- **Prochaine étape : écrire le plan 3** (saisie et écran du jour) avec `superpowers:writing-plans`, à partir du code réel et de la spec, en intégrant les points « Plan 3 » de la feuille de route.
+- Décision du 2026-12-09 : inscription ouverte à tous, « Confirm email » activé, emails envoyés par Brevo. L'allowlist décrite dans le plan 2 n'existe plus.
+
+## Méthode
+
+- Cycle Superpowers : plan détaillé → exécution par sous-agents (un par tâche, TDD) → revue de conformité puis de qualité → revue finale → test réel par le propriétaire → tag `plan-N-…` → fusion `--no-ff` dans `main`.
+- Une branche par plan : `feat/plan-N-<nom>`.
+- Avant chaque commit : `npx vitest run`, `npm run lint`, `npm run typecheck`, `npx prettier --check .`, `npm run build`. Après un changement de base : `npm run verify:rls`.
+- Design : UI UX Pro Max et les tokens de `src/styles/tokens.css` ; vérifier les écrans en clair et en sombre, à 375 px.
+
+## Règles
+
+- **Comptes personnels uniquement.** Supabase : organisation « Theo's Org », projet `nutrisuivi` (ref `fhfsaimbwabjvakhgure`), via le connecteur Supabase personnel. Ne jamais utiliser les outils ou bases Kaizen (`kaizen-institute-database`…). GitHub : `TheoMaraval/nutrisuivi` (public).
+- **Aucun secret** dans le code, le build, GitHub ou le chat : ni clé `sb_secret_`, ni `service_role`, ni clé SMTP. Ne jamais afficher `.env.local` ; masquer toute clé dans une sortie de commande.
+- Claude ne crée pas de compte et ne saisit pas de mot de passe : le propriétaire fait les tests réels et les réglages des tableaux de bord.
+- Pas de push, de fusion ni de tag sans accord du propriétaire.
+- Interface en français, tutoiement. Messages de commit en français, style `type(portée): …`, terminés par la ligne `Co-Authored-By` de Claude.
+- Fins de ligne LF (Prettier). `supabase/templates/` est exclu de Prettier : garder les balises Go `{{ … }}` sur une ligne.
+- Toute la sécurité des données repose sur Postgres (RLS, triggers, clés composites) ; le front ne parle à Supabase que dans `src/data/`.
+- Migrations : nouveau fichier daté dans `supabase/migrations/`, appliqué sur le projet, puis régénérer `src/data/database.types.ts`.
