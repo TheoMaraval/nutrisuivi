@@ -37,14 +37,15 @@ export interface Food {
   archived: boolean;
 }
 
-/** Texte comparable : minuscules, sans accents ni ligatures, ponctuation remplacée par des espaces. */
+/** Texte comparable : minuscules, sans accents ni ligatures, ponctuation remplacée par des espaces, « % » isolé des chiffres. */
 export function normalizeSearch(text: string): string {
   return text
     .toLowerCase()
     .replace(/œ/g, 'oe')
     .replace(/æ/g, 'ae')
-    .normalize('NFD')
+    .normalize('NFKD')
     .replace(/\p{M}/gu, '')
+    .replace(/%/g, ' % ')
     .replace(/[^a-z0-9%]+/g, ' ')
     .trim();
 }

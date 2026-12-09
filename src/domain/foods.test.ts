@@ -41,6 +41,12 @@ describe('normalizeSearch', () => {
     expect(normalizeSearch("Pomme de terre cuite à l'eau")).toBe('pomme de terre cuite a l eau');
     expect(normalizeSearch('Bœuf haché 5 % MG')).toBe('boeuf hache 5 % mg');
   });
+  it('détache le « % » des chiffres', () => {
+    expect(normalizeSearch('70%')).toBe('70 %');
+  });
+  it('décompose les ligatures de compatibilité', () => {
+    expect(normalizeSearch('ﬁlet')).toBe('filet');
+  });
 });
 
 describe('searchFoods', () => {
@@ -72,6 +78,11 @@ describe('searchFoods', () => {
       'Pomme',
       'Pommes de terre',
       'Compote de pommes',
+    ]);
+  });
+  it('trouve « 70 % » même tapé « 70% »', () => {
+    expect(names(searchFoods([food('Chocolat noir 70 %')], 'chocolat 70%'))).toEqual([
+      'Chocolat noir 70 %',
     ]);
   });
   it('écarte les aliments archivés', () => {
