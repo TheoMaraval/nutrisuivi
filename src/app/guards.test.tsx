@@ -1,15 +1,8 @@
-import type { Session } from '@supabase/supabase-js';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  GuestOnly,
-  RecoveryRedirect,
-  RequireAuth,
-  RequireGoals,
-  RequireNoGoals,
-  RequireRecovery,
-} from './guards';
+import type { Session } from '../data/authRepo';
+import { GoalsGate, GuestOnly, RecoveryRedirect, RequireAuth, RequireRecovery } from './guards';
 
 const state = vi.hoisted(() => ({
   auth: { session: null as unknown, loading: false, recovering: false, endRecovery: () => {} },
@@ -38,10 +31,10 @@ function renderAt(path: string) {
             <Route element={<RequireRecovery />}>
               <Route path="/nouveau-mot-de-passe" element={<p>page nouveau mot de passe</p>} />
             </Route>
-            <Route element={<RequireNoGoals />}>
+            <Route element={<GoalsGate need="no-goals" />}>
               <Route path="/bienvenue" element={<p>page bienvenue</p>} />
             </Route>
-            <Route element={<RequireGoals />}>
+            <Route element={<GoalsGate need="goals" />}>
               <Route path="/" element={<p>page accueil</p>} />
               <Route path="/historique" element={<p>page historique</p>} />
             </Route>

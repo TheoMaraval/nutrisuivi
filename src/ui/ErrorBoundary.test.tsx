@@ -47,4 +47,29 @@ describe('ErrorBoundary', () => {
     );
     expect(screen.getByText('repli')).toBeInTheDocument();
   });
+  it('reste en panne tant que resetKey ne change pas, puis repart à zéro', () => {
+    function Screen({ fail }: { fail: boolean }) {
+      if (fail) throw new Error('panne');
+      return <p>écran ok</p>;
+    }
+    const { rerender } = render(
+      <ErrorBoundary resetKey="a">
+        <Screen fail />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    rerender(
+      <ErrorBoundary resetKey="a">
+        <Screen fail={false} />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    rerender(
+      <ErrorBoundary resetKey="b">
+        <Screen fail={false} />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByText('écran ok')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });

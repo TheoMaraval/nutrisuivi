@@ -9,6 +9,16 @@ interface ErrorBoundaryProps {
   fallback?: ReactNode;
   /** Action du bouton « Recharger » ; recharge la page par défaut. */
   onReload?: () => void;
+  /**
+   * Une valeur différente efface la panne (par exemple l'adresse de l'écran). Contrairement à une
+   * `key`, elle ne remonte pas des enfants sains : leur état et le focus sont conservés.
+   */
+  resetKey?: unknown;
+}
+
+interface ErrorBoundaryState {
+  failed: boolean;
+  resetKey: unknown;
 }
 
 /** Message affiché à la place d'un écran en panne. */
@@ -31,11 +41,20 @@ export function ReloadFallback({
 }
 
 /** Limite d'erreur : une panne de rendu n'emporte que l'écran concerné (spec §9). */
-export class ErrorBoundary extends Component<ErrorBoundaryProps, { failed: boolean }> {
-  state = { failed: false };
+export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { failed: false, resetKey: this.props.resetKey };
 
-  static getDerivedStateFromError(): { failed: boolean } {
+  static getDerivedStateFromError(): Partial<ErrorBoundaryState> {
     return { failed: true };
+  }
+
+  static getDerivedStateFromProps(
+    props: ErrorBoundaryProps,
+    state: ErrorBoundaryState,
+  ): Partial<ErrorBoundaryState> | null {
+    return Object.is(props.resetKey, state.resetKey)
+      ? null
+      : { failed: false, resetKey: props.resetKey };
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
