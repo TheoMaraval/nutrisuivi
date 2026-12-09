@@ -1,7 +1,7 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Goal } from '../domain/goals';
 import type { Meal } from '../domain/meals';
 import {
@@ -374,5 +374,41 @@ describe('mutations de repas concurrentes', () => {
       await result.current.remove.mutateAsync(BREAKFAST).catch(() => undefined);
     });
     expect(seen).toEqual([[BREAKFAST], [BREAKFAST]]);
+  });
+});
+
+describe('hors ligne', () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  it('un enregistrement échoue tout de suite au lieu d’attendre le réseau', async () => {
+    onlineManager.setOnline(false);
+    repos.meals.save.mockRejectedValue(new Error('Failed to fetch'));
+    const onError = vi.fn();
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(WEEK, []);
+    const { result } = renderHook(() => useSaveMeal({ onError }), { wrapper });
+    act(() => result.current.mutate(BREAKFAST_INPUT));
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.any(Error)));
+    expect(repos.meals.save).toHaveBeenCalledWith(BREAKFAST_INPUT);
+    expect(client.getQueryData(WEEK)).toEqual([]);
+  });
+});
+
+describe('changement de compte pendant une mutation', () => {
+  it('une suppression qui échoue après la bascule n’écrit pas dans le cache du nouveau compte', async () => {
+    const remove = deferred<void>();
+    repos.meals.remove.mockReturnValue(remove.promise);
+    const onError = vi.fn();
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(WEEK, [BREAKFAST]);
+    const { result } = renderHook(() => useDeleteMeal({ onError }), { wrapper });
+    act(() => result.current.mutate(BREAKFAST));
+    await waitFor(() => expect(client.getQueryData(WEEK)).toEqual([]));
+    // AuthProvider vide le cache au changement d'utilisateur, puis l'écran relit la semaine de B.
+    client.clear();
+    client.setQueryData(WEEK, []);
+    await act(async () => remove.reject(new Error('réseau')));
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(client.getQueryData(WEEK)).toEqual([]);
   });
 });
