@@ -36,7 +36,8 @@ export function createSummariesRepo(client: AppSupabaseClient) {
   return {
     /**
      * Totaux des jours saisis de `from` à `to` inclus : une ligne par jour, quel que soit le
-     * nombre de repas. Pour l'historique et le bilan, sur des périodes longues.
+     * nombre de repas. Pour l'historique et le bilan : PostgREST plafonne aussi un RPC à 1 000 lignes,
+     * soit près de trois ans de jours saisis.
      */
     async listBetween(from: IsoDate, to: IsoDate): Promise<DayTotals[]> {
       const rows = unwrap(await client.rpc('daily_summaries', { p_from: from, p_to: to }));

@@ -132,12 +132,16 @@ describe('lectures', () => {
 
   it('useDaySummaries lit les totaux de la période', async () => {
     repos.summaries.listBetween.mockResolvedValue(['jour']);
-    const { wrapper } = wrapperFor();
+    const { client, wrapper } = wrapperFor();
     const { result } = renderHook(() => useDaySummaries('2026-12-01', '2026-12-31'), {
       wrapper,
     });
     await waitFor(() => expect(result.current.data).toEqual(['jour']));
     expect(repos.summaries.listBetween).toHaveBeenCalledWith('2026-12-01', '2026-12-31');
+    // Sous ['summaries', …] : c'est cette clé que les mutations de repas invalident.
+    expect(client.getQueryData(queryKeys.summariesBetween('2026-12-01', '2026-12-31'))).toEqual([
+      'jour',
+    ]);
   });
 });
 
