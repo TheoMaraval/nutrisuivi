@@ -106,6 +106,22 @@ describe('DayPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Semaine suivante' }));
     expect(where()).toBe('/jour/2026-12-01');
   });
+  it('place le focus sur le titre après un changement de semaine par les boutons', async () => {
+    renderAt('/jour/2026-12-01');
+    await userEvent.click(screen.getByRole('button', { name: 'Semaine suivante' }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  });
+  it('ne prend pas le focus au chargement ni depuis le bandeau', async () => {
+    renderAt('/jour/2026-12-08');
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
+    await userEvent.click(screen.getByRole('link', { name: 'Lundi 7 décembre, Rien saisi' }));
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
+  });
+  it('n’annonce aucun « Rien saisi » tant que la semaine charge', () => {
+    mocks.meals = { data: undefined, isError: false };
+    renderAt('/');
+    expect(screen.queryByText(/Rien saisi/)).toBeNull();
+  });
   it('la semaine suivante s’arrête à aujourd’hui', async () => {
     renderAt('/jour/2026-12-03');
     await userEvent.click(screen.getByRole('button', { name: 'Semaine suivante' }));

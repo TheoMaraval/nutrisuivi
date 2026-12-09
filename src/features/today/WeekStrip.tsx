@@ -11,11 +11,10 @@ interface WeekStripProps {
   days: readonly DayEvaluation[];
   selected: IsoDate;
   today: IsoDate;
-  /**
-   * Jours qui ont au moins un repas. Un jour sans résumé mais présent ici n'a aucun objectif
-   * en vigueur : « Sans objectif », et non « Rien saisi ».
-   */
-  loggedDays?: ReadonlySet<IsoDate>;
+  /** Jours avec des repas mais sans objectif en vigueur : « Sans objectif », et non « Rien saisi ». */
+  noGoalDays?: ReadonlySet<IsoDate>;
+  /** Repas pas encore chargés : aucun statut n'est annoncé. */
+  loading?: boolean;
 }
 
 const NO_GOAL_LABEL = 'Sans objectif';
@@ -33,15 +32,17 @@ const CELL =
   'flex min-h-16 flex-col items-center justify-center gap-1 rounded-tile transition-colors duration-200';
 
 /** Bandeau des 7 jours : initiale, numéro et pastille de statut ; le statut est aussi dit en texte. */
-export function WeekStrip({ days, selected, today, loggedDays }: WeekStripProps) {
+export function WeekStrip({ days, selected, today, noGoalDays, loading }: WeekStripProps) {
   return (
     <nav aria-label="Jours de la semaine" className="min-w-0 flex-1">
       <ol className="grid grid-cols-7 gap-1">
         {days.map(({ day, status, future, inProgress }) => {
-          const noGoal = !future && status === 'empty' && loggedDays?.has(day) === true;
+          const noGoal = !future && !loading && noGoalDays?.has(day) === true;
           const description = future
             ? `${longDate(day, today)}, à venir`
-            : `${longDate(day, today)}, ${noGoal ? NO_GOAL_LABEL : STATUS_STYLE[status].label}${inProgress ? ', en cours' : ''}`;
+            : loading
+              ? longDate(day, today)
+              : `${longDate(day, today)}, ${noGoal ? NO_GOAL_LABEL : STATUS_STYLE[status].label}${inProgress ? ', en cours' : ''}`;
           const content: ReactNode = (
             <>
               <span aria-hidden className="text-[11px] font-bold uppercase opacity-80">
@@ -52,13 +53,15 @@ export function WeekStrip({ days, selected, today, loggedDays }: WeekStripProps)
               </span>
               <span
                 aria-hidden
-                data-status={future ? 'future' : noGoal ? 'no_goal' : status}
+                data-status={future ? 'future' : loading ? 'loading' : noGoal ? 'no_goal' : status}
                 className={
                   future
                     ? 'size-1.5 rounded-full bg-transparent'
-                    : noGoal
-                      ? NO_GOAL_MARKER
-                      : MARKER[status]
+                    : loading
+                      ? MARKER.empty
+                      : noGoal
+                        ? NO_GOAL_MARKER
+                        : MARKER[status]
                 }
               />
               <span className="sr-only">{description}</span>

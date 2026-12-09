@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { userMessage } from '../../data/errors';
 import { useGoals, useMealsBetween, useProfile } from '../../data/queries';
@@ -63,7 +64,21 @@ function DayView({ date, today }: { date: IsoDate; today: IsoDate }) {
     profile?.tolerances ?? DEFAULT_TOLERANCES,
   );
   const evaluation = evaluations.find((e) => e.day === date);
-  const loggedDays = new Set(weekMeals.map((m) => m.eatenOn));
+  const noGoalDays = new Set(
+    weekMeals.filter((m) => goalForDate(goals, m.eatenOn) === null).map((m) => m.eatenOn),
+  );
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const focusTitle = useRef(false);
+  useEffect(() => {
+    if (focusTitle.current) {
+      focusTitle.current = false;
+      titleRef.current?.focus();
+    }
+  }, [date]);
+  const goToWeek = (target: IsoDate) => {
+    focusTitle.current = true;
+    navigate(dayPath(target, today));
+  };
   const dayMeals = weekMeals.filter((m) => m.eatenOn === date);
   const isToday = date === today;
   const title = dayTitle(date, today);
@@ -78,7 +93,13 @@ function DayView({ date, today }: { date: IsoDate; today: IsoDate }) {
               {profile?.displayName ? `Bonjour ${profile.displayName}` : 'Bonjour'}
             </p>
           )}
-          <h1 className="font-head text-3xl font-extrabold tracking-tight">{title}</h1>
+          <h1
+            ref={titleRef}
+            tabIndex={-1}
+            className="font-head text-3xl font-extrabold tracking-tight focus:outline-none"
+          >
+            {title}
+          </h1>
           {title !== longDate(date, today) && (
             <p className="text-sm font-semibold text-mut">{longDate(date, today)}</p>
           )}
@@ -100,7 +121,7 @@ function DayView({ date, today }: { date: IsoDate; today: IsoDate }) {
             <button
               type="button"
               aria-label="Semaine précédente"
-              onClick={() => navigate(dayPath(addDaysIso(date, -7), today))}
+              onClick={() => goToWeek(addDaysIso(date, -7))}
               className={NAV_BUTTON}
             >
               <ChevronLeft aria-hidden className="size-5" />
@@ -109,14 +130,20 @@ function DayView({ date, today }: { date: IsoDate; today: IsoDate }) {
               type="button"
               aria-label="Semaine suivante"
               disabled={week.end >= today}
-              onClick={() => navigate(dayPath(nextWeek > today ? today : nextWeek, today))}
+              onClick={() => goToWeek(nextWeek > today ? today : nextWeek)}
               className={NAV_BUTTON}
             >
               <ChevronRight aria-hidden className="size-5" />
             </button>
           </div>
         </div>
-        <WeekStrip days={evaluations} selected={date} today={today} loggedDays={loggedDays} />
+        <WeekStrip
+          days={evaluations}
+          selected={date}
+          today={today}
+          noGoalDays={noGoalDays}
+          loading={!meals.data}
+        />
       </div>
 
       {meals.data ? (

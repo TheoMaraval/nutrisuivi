@@ -77,7 +77,7 @@ describe('WeekStrip', () => {
           days={DAYS}
           selected={TODAY}
           today={TODAY}
-          loggedDays={new Set(['2026-12-07', '2026-12-08'])}
+          noGoalDays={new Set(['2026-12-08'])}
         />
       </MemoryRouter>,
     );
@@ -98,6 +98,16 @@ describe('WeekStrip', () => {
     expect(dash).not.toBeNull();
     expect(dash?.getAttribute('class')).toContain('h-0.5');
     expect(dash?.getAttribute('class')).not.toBe(dot?.getAttribute('class'));
+  });
+  it('masque les statuts pendant le chargement, avec un repère neutre', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <WeekStrip days={DAYS} selected={TODAY} today={TODAY} loading />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/Rien saisi|Dans la cible/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Lundi 7 décembre' })).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-status="loading"]')).toHaveLength(3);
   });
   it('ne rend pas les jours à venir cliquables', () => {
     renderStrip();
