@@ -2,6 +2,8 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { fileURLToPath } from 'node:url';
+import { VitePWA } from 'vite-plugin-pwa';
 import { checkBuildEnv, publicBase } from './scripts/buildEnv.ts';
 
 export default defineConfig(({ command, mode }) => {
@@ -12,7 +14,47 @@ export default defineConfig(({ command, mode }) => {
   }
   return {
     base: publicBase(process.env.VITE_BASE),
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      VitePWA({
+        // Mise à jour proposée par StatusBanners (« Nouvelle version disponible »), jamais imposée
+        // pendant une saisie. Enregistrement fait par virtual:pwa-register/react, pas de script injecté.
+        registerType: 'prompt',
+        injectRegister: false,
+        manifest: {
+          name: 'NutriSuivi',
+          short_name: 'NutriSuivi',
+          description:
+            'Suis tes apports du jour face à tes objectifs : calories, protéines, lipides, glucides.',
+          lang: 'fr',
+          dir: 'ltr',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#F3F7F5',
+          theme_color: '#F3F7F5',
+          icons: [
+            { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
+            { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+            {
+              src: 'maskable-icon-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+        },
+        workbox: {
+          // Interface seulement : aucune règle runtimeCaching, les réponses de Supabase (données
+          // de santé) ne passent jamais par le cache du service worker. Polices : sous-ensemble
+          // latin seul, le seul que le texte français utilise.
+          globPatterns: ['**/*.{js,css,html,svg,png,ico}', '**/*-latin-wght-normal-*.woff2'],
+          navigateFallback: 'index.html',
+          cleanupOutdatedCaches: true,
+        },
+      }),
+    ],
     build: {
       rolldownOptions: {
         output: {
@@ -35,6 +77,12 @@ export default defineConfig(({ command, mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
+      // Aucun service worker dans jsdom : le module virtuel du plugin est remplacé par un module inerte.
+      alias: {
+        'virtual:pwa-register/react': fileURLToPath(
+          new URL('./src/test/pwaRegister.ts', import.meta.url),
+        ),
+      },
       // Les parcours userEvent prennent ~2 s seuls, mais dépassent 5 s quand toute la suite tourne
       // en parallèle sur une machine chargée.
       testTimeout: 15_000,
