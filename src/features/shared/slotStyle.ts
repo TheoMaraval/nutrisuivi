@@ -14,25 +14,25 @@ export interface SlotStyle {
 export const SLOT_STYLE: Readonly<Record<MealSlot, SlotStyle>> = Object.freeze({
   breakfast: {
     icon: Sunrise,
-    tint: 'bg-[#ffefc7] text-[#92400e] dark:bg-[#f59e0b]/20 dark:text-[#fcd34d]',
+    tint: 'bg-slot-breakfast-bg text-slot-breakfast-ink',
     target: 'au petit-déjeuner',
     short: 'Petit-déj',
   },
   lunch: {
     icon: Sun,
-    tint: 'bg-[#dff4fd] text-[#0369a1] dark:bg-[#0ea5e9]/20 dark:text-[#7dd3fc]',
+    tint: 'bg-slot-lunch-bg text-slot-lunch-ink',
     target: 'au déjeuner',
     short: 'Déjeuner',
   },
   snack: {
     icon: Apple,
-    tint: 'bg-[#ffe7da] text-[#c2410c] dark:bg-[#ff8a5b]/20 dark:text-[#fdba74]',
+    tint: 'bg-slot-snack-bg text-slot-snack-ink',
     target: 'à la collation',
     short: 'Collation',
   },
   dinner: {
     icon: Moon,
-    tint: 'bg-[#ede5ff] text-[#6d28d9] dark:bg-[#8b5cf6]/20 dark:text-[#c4b5fd]',
+    tint: 'bg-slot-dinner-bg text-slot-dinner-ink',
     target: 'au dîner',
     short: 'Dîner',
   },
