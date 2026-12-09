@@ -13,7 +13,11 @@ export function goOnline(): void {
   window.dispatchEvent(new Event('online'));
 }
 
-/** Rend la main au `navigator.onLine` de jsdom (à appeler dans `afterEach`). */
+/**
+ * Rend la main au `navigator.onLine` de jsdom (appelé dans le `afterEach` global) et l'annonce,
+ * pour que l'`onlineManager` de TanStack Query ne reste pas hors ligne d'un test à l'autre.
+ */
 export function resetOnline(): void {
   Reflect.deleteProperty(navigator, 'onLine');
+  window.dispatchEvent(new Event('online'));
 }

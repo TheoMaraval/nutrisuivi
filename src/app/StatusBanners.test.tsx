@@ -97,6 +97,14 @@ describe('StatusBanners', () => {
       setVisibility('visible');
       expect(update).toHaveBeenCalledOnce();
     });
+    it('ne cherche rien hors ligne', () => {
+      render(<StatusBanners />);
+      const update = vi.fn().mockResolvedValue(undefined);
+      sw.options.onRegisteredSW?.('/sw.js', { update } as unknown as ServiceWorkerRegistration);
+      act(() => goOffline());
+      setVisibility('visible');
+      expect(update).not.toHaveBeenCalled();
+    });
     it('tolère une inscription absente', () => {
       render(<StatusBanners />);
       expect(() => sw.options.onRegisteredSW?.('/sw.js', undefined)).not.toThrow();

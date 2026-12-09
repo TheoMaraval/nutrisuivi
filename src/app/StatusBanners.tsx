@@ -11,7 +11,7 @@ let registration: ServiceWorkerRegistration | undefined;
 let listening = false;
 
 function checkForUpdate(): void {
-  if (document.visibilityState !== 'visible') return;
+  if (document.visibilityState !== 'visible' || !navigator.onLine) return;
   registration?.update().catch((error: unknown) => logError(error, 'Service worker'));
 }
 

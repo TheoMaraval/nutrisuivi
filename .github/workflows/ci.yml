@@ -1,8 +1,10 @@
 name: CI
 
-# À chaque push et pull request : vérifier et construire. Sur main seulement : publier sur Pages.
+# À chaque push de branche et pull request : vérifier et construire. Sur main seulement : publier
+# sur Pages. Les tags ne relancent rien (le commit tagué a déjà été vérifié).
 on:
   push:
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 
