@@ -14,7 +14,7 @@ export const STATUS_STYLE: Record<DayStatus, StatusStyle> = {
     label: 'Rien saisi',
     badge: 'bg-status-none-bg text-status-none-ink',
     dot: 'bg-status-none',
-    marker: 'h-0.5 w-2 rounded-full bg-status-none',
+    marker: 'my-0.5 h-0.5 w-2 rounded-full bg-status-none', // 6 px de haut, comme les autres repères
   },
   on_target: {
     label: 'Dans la cible',
