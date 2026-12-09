@@ -9,7 +9,21 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { randomBytes } from 'node:crypto';
 import { readSupabaseEnv } from '../src/data/env';
 
-const { url, publishableKey } = readSupabaseEnv(process.env);
+/** Accepte une clé `sb_secret_…` ou un JWT dont le rôle est `service_role`. */
+function isSecretKey(key: string): boolean {
+  if (key.startsWith('sb_secret_')) return true;
+  const parts = key.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as {
+      role?: unknown;
+    };
+    return payload.role === 'service_role';
+  } catch {
+    return false;
+  }
+}
+
 const secretKey = process.env.SUPABASE_SECRET_KEY?.trim();
 if (!secretKey) {
   console.error(
@@ -17,6 +31,22 @@ if (!secretKey) {
   );
   process.exit(2);
 }
+if (!isSecretKey(secretKey)) {
+  console.error(
+    '✗ SUPABASE_SECRET_KEY n’est pas une clé secrète (attendu : sb_secret_… ou un JWT de rôle service_role). ' +
+      'Ne mets jamais la clé publiable ici.',
+  );
+  process.exit(2);
+}
+
+let env: ReturnType<typeof readSupabaseEnv>;
+try {
+  env = readSupabaseEnv(process.env);
+} catch (error) {
+  console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(2);
+}
+const { url, publishableKey } = env;
 
 const options = {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -27,6 +57,19 @@ const anon = createClient(url, publishableKey, options);
 let failures = 0;
 function check(ok: boolean, label: string): void {
   console.log(`${ok ? '✓' : '✗'} ${label}`);
+  if (!ok) failures += 1;
+}
+
+interface DbError {
+  code?: string;
+  message: string;
+}
+
+/** Vérifie qu'une requête a échoué avec le code Postgres attendu ; affiche le code reçu sinon. */
+function checkCode(error: DbError | null, expected: string, label: string): void {
+  const ok = error?.code === expected;
+  const got = error ? `code ${error.code ?? '?'} : ${error.message}` : 'aucune erreur';
+  console.log(`${ok ? '✓' : '✗'} ${label}${ok ? '' : ` (attendu ${expected}, reçu ${got})`}`);
   if (!ok) failures += 1;
 }
 
@@ -49,7 +92,7 @@ const emails = {
   noConsent: `rls-c-${tag}@example.com`,
   outsider: `rls-x-${tag}@example.com`,
 };
-const createdUserIds: string[] = [];
+const createdUsers = new Map<string, string>(); // id → email, pour le nettoyage
 
 interface TestUser {
   id: string;
@@ -63,7 +106,7 @@ async function createUser(email: string, consent: boolean) {
     email_confirm: true,
     user_metadata: consent ? { consent: true } : {},
   });
-  if (result.data.user) createdUserIds.push(result.data.user.id);
+  if (result.data.user) createdUsers.set(result.data.user.id, email);
   return result;
 }
 
@@ -78,7 +121,7 @@ async function signedInUser(email: string): Promise<TestUser> {
   if (created.error || !created.data.user) {
     throw new Error(`Création de ${email} impossible : ${created.error?.message}`);
   }
-  createdUserIds.push(created.data.user.id);
+  createdUsers.set(created.data.user.id, email);
   const client = createClient(url, publishableKey, options);
   const signIn = await client.auth.signInWithPassword({ email, password });
   if (signIn.error) throw new Error(`Connexion de ${email} impossible : ${signIn.error.message}`);
@@ -94,14 +137,20 @@ async function expectIsolated(
   owner: TestUser,
   intruder: TestUser,
 ): Promise<void> {
+  const column = Object.keys(patch)[0];
+  const before = await owner.client.from(table).select('*').eq('id', id).single();
+  const original = before.data?.[column];
   const read = await intruder.client.from(table).select('id').eq('id', id);
   check(!read.error && read.data?.length === 0, `${table} : B ne lit pas la ligne de A`);
   const update = await intruder.client.from(table).update(patch).eq('id', id).select('id');
   check(!update.error && update.data?.length === 0, `${table} : B ne modifie pas la ligne de A`);
   const remove = await intruder.client.from(table).delete().eq('id', id).select('id');
   check(!remove.error && remove.data?.length === 0, `${table} : B ne supprime pas la ligne de A`);
-  const intact = await owner.client.from(table).select('id').eq('id', id);
-  check(intact.data?.length === 1, `${table} : la ligne de A est intacte`);
+  const intact = await owner.client.from(table).select('*').eq('id', id);
+  check(
+    intact.data?.length === 1 && original !== undefined && intact.data[0][column] === original,
+    `${table} : la ligne de A est intacte (${column} inchangé)`,
+  );
 }
 
 async function main(): Promise<void> {
@@ -198,11 +247,32 @@ async function main(): Promise<void> {
     !profileUpdate.error && profileUpdate.data?.length === 0,
     'profiles : B ne modifie pas le profil de A',
   );
+  const profileNameIntact = await a.client.from('profiles').select('display_name').single();
+  check(
+    profileNameIntact.data?.display_name !== 'pirate',
+    'profiles : le profil de A est intact (display_name inchangé)',
+  );
+  // consented_at et user_id ne figurent pas dans le GRANT UPDATE (colonnes) : 42501.
   const consentTamper = await a.client
     .from('profiles')
     .update({ consented_at: new Date().toISOString() })
     .eq('user_id', a.id);
-  check(Boolean(consentTamper.error), 'profiles : la date de consentement n’est pas modifiable');
+  checkCode(
+    consentTamper.error,
+    '42501',
+    'profiles : la date de consentement n’est pas modifiable',
+  );
+  const userIdTamper = await a.client
+    .from('profiles')
+    .update({ user_id: b.id })
+    .eq('user_id', a.id);
+  checkCode(userIdTamper.error, '42501', 'profiles : user_id n’est pas modifiable');
+  const consentIntact = await a.client.from('profiles').select('user_id, consented_at').single();
+  check(
+    consentIntact.data?.consented_at === profile.data?.consented_at &&
+      consentIntact.data?.user_id === a.id,
+    'profiles : consentement et propriétaire intacts',
+  );
 
   // Écritures au nom d'un autre
   const forged = {
@@ -228,33 +298,61 @@ async function main(): Promise<void> {
       .insert({ user_id: a.id, eaten_on: '2026-02-01', slot: 'lunch' }),
     favorite_meals: await b.client.from('favorite_meals').insert({ user_id: a.id, name: 'x' }),
   };
+  // Ligne au nom de A : le WITH CHECK de la politique échoue (42501).
   for (const [table, result] of Object.entries(forged)) {
-    check(Boolean(result.error), `${table} : B ne peut pas écrire au nom de A`);
+    checkCode(result.error, '42501', `${table} : B ne peut pas écrire au nom de A`);
   }
+  // meal_items : user_id vaut B par défaut (le WITH CHECK passe), mais la clé composite
+  // (meal_id, user_id) ou (food_id, user_id) ne pointe sur rien chez B : violation de FK (23503).
   const intoForeignMeal = await b.client
     .from('meal_items')
     .insert({ meal_id: meal.id, label: 'x', kcal: 0, protein: 0, fat: 0, carbs: 0 });
-  check(
-    Boolean(intoForeignMeal.error),
+  checkCode(
+    intoForeignMeal.error,
+    '23503',
     'meal_items : B ne peut pas ajouter une ligne au repas de A',
   );
-  const foreignFood = await b.client
+  const bMeal = must(
+    await b.client
+      .from('meals')
+      .insert({ eaten_on: '2026-02-01', slot: 'lunch' })
+      .select('id')
+      .single(),
+    'repas de B',
+  );
+  const withForeignFood = await b.client.from('meal_items').insert({
+    meal_id: bMeal.id,
+    food_id: food.id,
+    label: 'x',
+    kcal: 0,
+    protein: 0,
+    fat: 0,
+    carbs: 0,
+  });
+  checkCode(
+    withForeignFood.error,
+    '23503',
+    'meal_items : B ne peut pas référencer un aliment de A',
+  );
+
+  // Réaffectation : B ne peut pas donner sa propre ligne à A (WITH CHECK : 42501).
+  const reassign = await b.client
     .from('meals')
-    .insert({ eaten_on: '2026-02-01', slot: 'lunch' })
-    .select('id')
-    .single();
-  const withForeignFood = foreignFood.data
-    ? await b.client.from('meal_items').insert({
-        meal_id: foreignFood.data.id,
-        food_id: food.id,
-        label: 'x',
-        kcal: 0,
-        protein: 0,
-        fat: 0,
-        carbs: 0,
-      })
-    : { error: new Error('repas de B non créé') };
-  check(Boolean(withForeignFood.error), 'meal_items : B ne peut pas référencer un aliment de A');
+    .update({ user_id: a.id })
+    .eq('id', bMeal.id)
+    .select('id');
+  check(
+    reassign.error?.code === '42501' || (!reassign.error && reassign.data?.length === 0),
+    `meals : B ne peut pas réaffecter son repas à A${reassign.error ? ` (code ${reassign.error.code})` : ''}`,
+  );
+  const stillB = await admin.from('meals').select('user_id').eq('id', bMeal.id).single();
+  check(stillB.data?.user_id === b.id, 'meals : le repas de B appartient toujours à B');
+
+  // food_catalog : lecture seule (aucun GRANT INSERT) : 42501.
+  const catalogInsert = await b.client
+    .from('food_catalog')
+    .insert({ name: 'pirate', category: 'divers', kcal: 0, protein: 0, fat: 0, carbs: 0 });
+  checkCode(catalogInsert.error, '42501', 'food_catalog : un utilisateur ne peut pas y écrire');
 
   // Tables protégées
   const allowRead = await b.client.from('allowed_emails').select('email');
@@ -295,6 +393,17 @@ async function main(): Promise<void> {
     'delete_my_account : refusé sans connexion',
   );
 
+  // Données propres de B, pour vérifier qu'elles survivent à la suppression de A.
+  must(
+    await b.client
+      .from('goals')
+      .insert({ effective_from: '2026-01-01', kcal: 2000, protein: 120, fat: 70, carbs: 220 })
+      .select('id')
+      .single(),
+    'objectif de B',
+  );
+  const bFoodsBefore = await b.client.from('foods').select('id', { count: 'exact', head: true });
+
   // Suppression du compte A par lui-même : la cascade efface tout.
   check(
     !(await a.client.rpc('delete_my_account')).error,
@@ -309,11 +418,45 @@ async function main(): Promise<void> {
       .eq('user_id', a.id);
     check(left.count === 0, `delete_my_account : plus aucune ligne de A dans ${table}`);
   }
+  for (const table of ['profiles', 'goals', 'foods', 'meals']) {
+    const kept = await admin
+      .from(table)
+      .select('user_id', { count: 'exact', head: true })
+      .eq('user_id', b.id);
+    const expected = table === 'foods' ? bFoodsBefore.count : null;
+    check(
+      !kept.error && (expected === null ? (kept.count ?? 0) >= 1 : kept.count === expected),
+      `delete_my_account : les ${table} de B sont intacts`,
+    );
+  }
 }
 
 async function cleanup(): Promise<void> {
-  for (const id of createdUserIds) await admin.auth.admin.deleteUser(id); // déjà supprimé : ignoré
-  await admin.from('allowed_emails').delete().in('email', Object.values(emails));
+  const fail = (what: string, message: string): void => {
+    failures += 1;
+    console.error(`✗ Nettoyage : ${what} non supprimé (${message})`);
+  };
+  for (const [id, email] of createdUsers) {
+    try {
+      const { error } = await admin.auth.admin.deleteUser(id);
+      // Un compte déjà supprimé par le test (A après delete_my_account) n'est pas un échec.
+      const alreadyGone =
+        error &&
+        (error.status === 404 || /not.?found/i.test(`${error.code ?? ''} ${error.message}`));
+      if (error && !alreadyGone) fail(email, error.message);
+    } catch (error) {
+      fail(email, error instanceof Error ? error.message : String(error));
+    }
+  }
+  try {
+    const { error } = await admin
+      .from('allowed_emails')
+      .delete()
+      .in('email', Object.values(emails));
+    if (error) fail('allowlist de test', error.message);
+  } catch (error) {
+    fail('allowlist de test', error instanceof Error ? error.message : String(error));
+  }
 }
 
 try {
