@@ -11,7 +11,7 @@ const MISSING =
   'Configuration Supabase manquante : définis VITE_SUPABASE_URL et VITE_SUPABASE_PUBLISHABLE_KEY dans .env.local.';
 
 /** Rôle porté par une ancienne clé Supabase au format JWT, ou null si ce n'en est pas une. */
-function jwtRole(key: string): string | null {
+export function jwtRole(key: string): string | null {
   const parts = key.split('.');
   if (parts.length !== 3) return null;
   try {
