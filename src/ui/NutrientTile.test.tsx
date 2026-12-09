@@ -26,4 +26,18 @@ describe('NutrientTile', () => {
     expect(screen.getByText('–')).toBeInTheDocument();
     expect(container.querySelector('[data-progress]')).toBeNull();
   });
+  it('n’annonce pas de dépassement invisible à la précision affichée', () => {
+    const { unmount } = render(<NutrientTile nutrient="kcal" value={1650.4} goal={1650} />);
+    expect(screen.queryByText(/au-delà/)).toBeNull();
+    unmount();
+    render(<NutrientTile nutrient="protein" value={100.04} goal={100} />);
+    expect(screen.queryByText(/au-delà/)).toBeNull();
+  });
+  it('annonce un vrai dépassement, pas un manque', () => {
+    const { unmount } = render(<NutrientTile nutrient="kcal" value={1700} goal={1650} />);
+    expect(screen.getByText('+50 kcal au-delà')).toBeInTheDocument();
+    unmount();
+    render(<NutrientTile nutrient="fat" value={40} goal={55.5} />);
+    expect(screen.queryByText(/au-delà/)).toBeNull();
+  });
 });

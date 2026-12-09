@@ -1,4 +1,4 @@
-import { NUTRIENT_LABELS, type NutrientKey } from '../domain/nutrients';
+import { NUTRIENT_LABELS, roundNutrient, type NutrientKey } from '../domain/nutrients';
 import { formatNutrient } from './format';
 import { nutrientColor } from './nutrientColors';
 import { ringProgress } from './Rings';
@@ -16,7 +16,9 @@ export function NutrientTile({ nutrient, value, goal }: NutrientTileProps) {
   const { from, to } = nutrientColor(nutrient);
   const unit = nutrient === 'kcal' ? 'kcal' : 'g';
   const progress = goal !== null && value !== null ? ringProgress(value, goal) : 0;
-  const excess = goal !== null && value !== null && value > goal ? value - goal : 0;
+  // Dépassement à la précision affichée : jamais « +0 g au-delà ».
+  const excess =
+    goal !== null && value !== null && value > goal ? roundNutrient(nutrient, value - goal) : 0;
 
   return (
     <div className="rounded-tile bg-card p-3 shadow-card">
