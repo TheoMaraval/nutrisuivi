@@ -85,6 +85,8 @@ export default defineConfig(({ command, mode }) => {
     },
     test: {
       environment: 'jsdom',
+      // tokens.test.ts lit le texte de tokens.css (?raw) ; sans cela, Vitest renvoie une chaîne vide.
+      css: { include: [/tokens\.css/] },
       setupFiles: ['./src/test/setup.ts'],
       // Aucun service worker dans jsdom : le module virtuel du plugin est remplacé par un module inerte.
       alias: {
