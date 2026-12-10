@@ -24,7 +24,9 @@ export function HistoryPage() {
   const averageKcal = stats?.averages?.kcal ?? null;
   const logged = stats !== null && stats.loggedDays > 0;
   const isCurrentMonth = month.start === monthOf(today).start;
-  const show = (delta: number) => setParams(periodSearch(shiftPeriod(month, delta), today, false));
+  // Changer de mois remplace l'entrée : le retour arrière ramène à l'écran précédent.
+  const show = (delta: number) =>
+    setParams(periodSearch(shiftPeriod(month, delta), today, false), { replace: true });
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),1.5rem)]">

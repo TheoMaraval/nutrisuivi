@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DayTotals } from '../../domain/stats';
 import { GOAL, GOAL_VALUES } from '../../test/fixtures';
@@ -35,6 +35,15 @@ const totals = (day: string, kcal: number): DayTotals => ({
 function Where() {
   const { pathname, search } = useLocation();
   return <p data-testid="where">{pathname + search}</p>;
+}
+
+function Back() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => void navigate(-1)}>
+      Retour
+    </button>
+  );
 }
 
 function renderAt(path = '/bilan') {
@@ -123,5 +132,23 @@ describe('ReportPage', () => {
     mocks.period = { data: undefined, isError: false };
     renderAt();
     expect(screen.getByRole('status')).toHaveTextContent('Chargement du bilan…');
+  });
+
+  it('changer de période ou de vue n’ajoute pas d’étape au retour arrière', async () => {
+    render(
+      <MemoryRouter initialEntries={['/', '/bilan']} initialIndex={1}>
+        <Routes>
+          <Route path="/" element={<p>Accueil</p>} />
+          <Route path="/bilan" element={<ReportPage />} />
+        </Routes>
+        <Back />
+        <Where />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Semaine précédente' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Mois' }));
+    expect(where()).toMatch(/^\/bilan\?vue=mois/);
+    await userEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    expect(where()).toBe('/');
   });
 });

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DayTotals } from '../../domain/stats';
 import { GOAL, GOAL_VALUES } from '../../test/fixtures';
@@ -44,6 +44,15 @@ const DECEMBER = [
 function Where() {
   const { pathname, search } = useLocation();
   return <p data-testid="where">{pathname + search}</p>;
+}
+
+function Back() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => void navigate(-1)}>
+      Retour
+    </button>
+  );
 }
 
 function renderAt(path = '/historique') {
@@ -131,5 +140,23 @@ describe('HistoryPage', () => {
     mocks.summaries = { data: undefined, isError: false };
     renderAt();
     expect(screen.getByRole('status')).toHaveTextContent('Chargement de l’historique…');
+  });
+
+  it('changer de mois n’ajoute pas d’étape au retour arrière', async () => {
+    mocks.summaries = { data: DECEMBER, isError: false, refetch: vi.fn() };
+    render(
+      <MemoryRouter initialEntries={['/', '/historique']} initialIndex={1}>
+        <Routes>
+          <Route path="/" element={<p>Accueil</p>} />
+          <Route path="/historique" element={<HistoryPage />} />
+        </Routes>
+        <Back />
+        <Where />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Mois précédent' }));
+    expect(where()).toBe('/historique?du=2026-11-01');
+    await userEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    expect(where()).toBe('/');
   });
 });
