@@ -131,10 +131,7 @@ export function GoalsSettingsPage() {
           {formError && <FormAlert tone="error">{formError}</FormAlert>}
           <GoalForm
             key={`${current.effectiveFrom}|${extras.join(',')}`}
-            defaultValues={goalToInput(
-              current?.values ?? { kcal: 1650, protein: 100, fat: 55, carbs: 180 },
-              extras,
-            )}
+            defaultValues={goalToInput(current.values, extras)}
             extras={extras}
             submitLabel="Enregistrer"
             onSubmit={handleSubmit}
