@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { isEmailNotConfirmed, userMessage } from '../../data/errors';
@@ -8,6 +8,7 @@ import { AuthLayout, LINK_CLASS } from '../../ui/AuthLayout';
 import { Button } from '../../ui/Button';
 import { FormAlert } from '../../ui/FormAlert';
 import { TextField } from '../../ui/TextField';
+import { clearAccountDeleted, wasAccountDeleted } from './accountDeleted';
 import { useAuth } from './AuthProvider';
 import { appRootUrl } from './redirect';
 import { loginSchema, type LoginInput, type LoginOutput } from './schemas';
@@ -18,6 +19,11 @@ export function LoginPage() {
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
   const [resending, setResending] = useState(false);
+  // Lu au premier rendu sans effet de bord (StrictMode appelle l'initialiseur deux fois), effacé ensuite.
+  const [accountDeleted] = useState(wasAccountDeleted);
+  useEffect(() => {
+    if (accountDeleted) clearAccountDeleted();
+  }, [accountDeleted]);
   const {
     register,
     handleSubmit,
@@ -69,6 +75,9 @@ export function LoginPage() {
       }
     >
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+        {accountDeleted && (
+          <FormAlert tone="success">Ton compte et toutes tes données ont été supprimés.</FormAlert>
+        )}
         {linkError && (
           <FormAlert tone="error">
             {linkError}{' '}

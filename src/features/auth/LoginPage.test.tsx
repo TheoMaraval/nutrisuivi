@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataError } from '../../data/errors';
+import { markAccountDeleted, wasAccountDeleted } from './accountDeleted';
 import { LoginPage } from './LoginPage';
 
 const auth = vi.hoisted(() => ({ signIn: vi.fn(), resendConfirmation: vi.fn() }));
@@ -19,6 +20,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
   auth.signIn.mockReset().mockResolvedValue(undefined);
   auth.resendConfirmation.mockReset().mockResolvedValue(undefined);
   authState.linkError = null;
@@ -26,6 +28,18 @@ beforeEach(() => {
 });
 
 describe('LoginPage', () => {
+  it('confirme la suppression du compte, une seule fois', () => {
+    markAccountDeleted();
+    renderPage();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Ton compte et toutes tes données ont été supprimés.',
+    );
+    expect(wasAccountDeleted()).toBe(false);
+  });
+  it('n’affiche pas ce message sans suppression', () => {
+    renderPage();
+    expect(screen.queryByText(/ont été supprimés/)).not.toBeInTheDocument();
+  });
   it('valide les champs avant d’appeler Supabase', async () => {
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }));

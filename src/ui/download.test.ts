@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { downloadBlob } from './download';
+import { canShareFiles, downloadBlob, shareFile } from './download';
 
 describe('downloadBlob', () => {
   const createObjectURL = vi.fn(() => 'blob:fake');
@@ -34,5 +34,44 @@ describe('downloadBlob', () => {
     expect(revokeObjectURL).not.toHaveBeenCalled();
     vi.advanceTimersByTime(5 * 60_000);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:fake');
+  });
+});
+
+describe('partage de fichier', () => {
+  const FILE = new File(['x'], 'export.json', { type: 'application/json' });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'canShare');
+    Reflect.deleteProperty(navigator, 'share');
+  });
+
+  it('ne propose pas le partage sans canShare', () => {
+    expect(canShareFiles()).toBe(false);
+  });
+  it('ne propose pas le partage si canShare refuse les fichiers', () => {
+    Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true });
+    expect(canShareFiles()).toBe(false);
+  });
+  it('propose le partage si canShare accepte un fichier', () => {
+    const canShare = vi.fn(() => true);
+    Object.defineProperty(navigator, 'canShare', { value: canShare, configurable: true });
+    expect(canShareFiles()).toBe(true);
+    expect(canShare).toHaveBeenCalledWith({ files: [expect.any(File)] });
+  });
+  it('partage le fichier', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    await expect(shareFile(FILE)).resolves.toBe('shared');
+    expect(share).toHaveBeenCalledWith({ files: [FILE] });
+  });
+  it('une annulation du partage n’est pas une erreur', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('annulé', 'AbortError'));
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    await expect(shareFile(FILE)).resolves.toBe('cancelled');
+  });
+  it('relance les autres erreurs', async () => {
+    const share = vi.fn().mockRejectedValue(new DOMException('refusé', 'NotAllowedError'));
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    await expect(shareFile(FILE)).rejects.toThrow('refusé');
   });
 });

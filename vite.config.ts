@@ -74,6 +74,8 @@ export default defineConfig(({ command, mode }) => {
                 test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/,
                 priority: 30,
               },
+              // Export CSV (zip) : chargé à la demande par import dynamique, hors du démarrage.
+              { name: 'fflate', test: /node_modules[\\/]fflate[\\/]/, priority: 25 },
               { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/, priority: 20 },
               { name: 'vendor', test: /node_modules[\\/]/, priority: 10 },
             ],

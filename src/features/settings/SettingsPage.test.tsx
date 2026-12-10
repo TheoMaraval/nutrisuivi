@@ -1,5 +1,4 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Goal } from '../../domain/goals';
@@ -8,10 +7,11 @@ import { GOAL } from '../../test/fixtures';
 import { SettingsPage } from './SettingsPage';
 
 const mocks = vi.hoisted(() => ({
-  signOut: vi.fn(),
   goals: { data: [] as Goal[] } as { data?: Goal[] },
 }));
-vi.mock('../../data/repos', () => ({ getRepos: () => ({ auth: { signOut: mocks.signOut } }) }));
+vi.mock('../auth/AuthProvider', () => ({
+  useAuth: () => ({ session: { user: { email: 'theo@example.com' } } }),
+}));
 vi.mock('../../data/queries', () => ({ useGoals: () => mocks.goals }));
 
 function renderPage() {
@@ -22,13 +22,8 @@ function renderPage() {
   );
 }
 
-const consoleError = vi.fn();
-
 beforeEach(() => {
-  mocks.signOut.mockReset().mockResolvedValue(undefined);
   mocks.goals = { data: [] };
-  consoleError.mockClear();
-  vi.spyOn(console, 'error').mockImplementation(consoleError);
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -36,24 +31,30 @@ afterEach(() => {
 });
 
 describe('SettingsPage', () => {
-  it('déconnecte au clic', async () => {
+  it('affiche le titre et ne propose plus la déconnexion', () => {
     renderPage();
     expect(screen.getByRole('heading', { level: 1, name: 'Réglages' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
-    expect(mocks.signOut).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Se déconnecter' })).not.toBeInTheDocument();
   });
-  it('affiche un message si la déconnexion échoue, et journalise l’erreur', async () => {
-    mocks.signOut.mockRejectedValue(new Error('boom'));
+  it('mène au compte, avec l’email', () => {
     renderPage();
-    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Une erreur est survenue');
-    expect(consoleError).toHaveBeenCalledWith('[NutriSuivi] Déconnexion', expect.any(Error));
+    const link = screen.getByRole('link', { name: /Compte/ });
+    expect(link).toHaveAttribute('href', '/reglages/compte');
+    expect(link).toHaveTextContent('theo@example.com');
   });
-  it('ne déconnecte qu’une fois en cas de double clic', async () => {
-    mocks.signOut.mockReturnValue(new Promise(() => {}));
+  it('liste les rubriques dans l’ordre', () => {
     renderPage();
-    await userEvent.dblClick(screen.getByRole('button', { name: 'Se déconnecter' }));
-    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    const labels = within(screen.getByRole('navigation', { name: 'Réglages' }))
+      .getAllByRole('link')
+      .map((link) => link.querySelector('.font-semibold')?.textContent);
+    expect(labels).toEqual([
+      'Objectifs',
+      'Suivi',
+      'Mes aliments',
+      'Mes favoris',
+      'Compte',
+      'Confidentialité',
+    ]);
   });
   it('mène à la politique de confidentialité', () => {
     renderPage();

@@ -162,7 +162,11 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Bilan' }));
     expect(await screen.findByRole('heading', { name: 'Bilan' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: 'Réglages' }));
-    expect(await screen.findByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Réglages' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Compte/ })).toHaveAttribute(
+      'href',
+      '#/reglages/compte',
+    );
     await userEvent.click(screen.getByRole('link', { name: 'Jour' }));
     expect(await screen.findByRole('heading', { name: 'Aujourd’hui' })).toBeInTheDocument();
   });
