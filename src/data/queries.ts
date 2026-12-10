@@ -312,3 +312,23 @@ export function useCreateFavorite({ onError }: MutationFeedback = {}) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.favorites }),
   });
 }
+
+function useFavoritesMutation<TVariables, TResult>(
+  mutationFn: (variables: TVariables) => Promise<TResult>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.favorites }),
+  });
+}
+
+export function useRenameFavorite() {
+  return useFavoritesMutation(({ id, name }: { id: string; name: string }) =>
+    getRepos().favorites.rename(id, name),
+  );
+}
+
+export function useDeleteFavorite() {
+  return useFavoritesMutation((id: string) => getRepos().favorites.remove(id));
+}

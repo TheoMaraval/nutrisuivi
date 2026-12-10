@@ -62,13 +62,46 @@ describe('favoritesRepo', () => {
   it('liste les favoris par nom', async () => {
     const query = fakeQuery({ data: [ROW], error: null });
     const { client, from } = fakeTableClient(query);
-    const favorites = await createFavoritesRepo(client).list();
+    const { favorites, unreadable } = await createFavoritesRepo(client).list();
     expect(from).toHaveBeenCalledWith('favorite_meals');
     expect(query.calls).toEqual([
       ['select', ['*']],
       ['order', ['name']],
     ]);
     expect(favorites[0].name).toBe('Petit-déj du matin');
+    expect(unreadable).toEqual([]);
+  });
+  it('sépare les favoris illisibles au lieu d’échouer', async () => {
+    const broken = { ...ROW, id: 'bad', name: 'Cassé', items: [{ label: 42 }] };
+    const { client } = fakeTableClient(fakeQuery({ data: [ROW, broken], error: null }));
+    const result = await createFavoritesRepo(client).list();
+    expect(result.favorites.map((favorite) => favorite.id)).toEqual([ROW.id]);
+    expect(result.unreadable).toEqual([{ id: 'bad', name: 'Cassé' }]);
+  });
+  it('renomme ce favori, nom nettoyé', async () => {
+    const query = fakeQuery({ data: { ...ROW, name: 'Petit-déj' }, error: null });
+    const { client } = fakeTableClient(query);
+    const favorite = await createFavoritesRepo(client).rename(ROW.id, '  Petit-déj ');
+    expect(query.calls).toEqual([
+      ['update', [{ name: 'Petit-déj' }]],
+      ['eq', ['id', ROW.id]],
+      ['select', []],
+      ['single', []],
+    ]);
+    expect(favorite.name).toBe('Petit-déj');
+  });
+  it('supprime ce favori', async () => {
+    const query = fakeQuery({ data: null, error: null });
+    const { client } = fakeTableClient(query);
+    await createFavoritesRepo(client).remove('fav1');
+    expect(query.calls).toEqual([
+      ['delete', []],
+      ['eq', ['id', 'fav1']],
+    ]);
+  });
+  it('lève une DataError si la suppression échoue', async () => {
+    const { client } = fakeTableClient(fakeQuery({ data: null, error: { message: 'x' } }));
+    await expect(createFavoritesRepo(client).remove('fav1')).rejects.toBeInstanceOf(DataError);
   });
   it('crée un favori au format des lignes de repas', async () => {
     const query = fakeQuery({ data: ROW, error: null });

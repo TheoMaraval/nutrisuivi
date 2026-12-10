@@ -4,7 +4,7 @@ import type { MealItem } from '../domain/meals';
 import { isMealSlot, type MealSlot } from '../domain/slots';
 import { itemFromColumns, itemToColumns } from './columns';
 import type { Database } from './database.types';
-import { DataError, GENERIC_ERROR, unwrap } from './errors';
+import { DataError, ensureOk, GENERIC_ERROR, unwrap } from './errors';
 import type { AppSupabaseClient } from './supabaseClient';
 
 type FavoriteRow = Database['public']['Tables']['favorite_meals']['Row'];
@@ -14,6 +14,17 @@ export interface Favorite {
   name: string;
   defaultSlot: MealSlot | null;
   items: MealItem[];
+}
+
+export interface UnreadableFavorite {
+  id: string;
+  name: string;
+}
+
+/** Une ligne mal formée en base ne bloque plus tous les favoris : elle est mise à part. */
+export interface FavoriteList {
+  favorites: Favorite[];
+  unreadable: UnreadableFavorite[];
 }
 
 export type FavoriteInput = Omit<Favorite, 'id'>;
@@ -61,9 +72,34 @@ export function toFavorite(row: FavoriteRow): Favorite {
 
 export function createFavoritesRepo(client: AppSupabaseClient) {
   return {
-    async list(): Promise<Favorite[]> {
+    async list(): Promise<FavoriteList> {
       const rows = unwrap(await client.from('favorite_meals').select('*').order('name'));
-      return rows.map(toFavorite);
+      const result: FavoriteList = { favorites: [], unreadable: [] };
+      for (const row of rows) {
+        try {
+          result.favorites.push(toFavorite(row));
+        } catch {
+          result.unreadable.push({ id: row.id, name: row.name });
+        }
+      }
+      return result;
+    },
+
+    async rename(id: string, name: string): Promise<Favorite> {
+      return toFavorite(
+        unwrap(
+          await client
+            .from('favorite_meals')
+            .update({ name: name.trim() })
+            .eq('id', id)
+            .select()
+            .single(),
+        ),
+      );
+    },
+
+    async remove(id: string): Promise<void> {
+      ensureOk(await client.from('favorite_meals').delete().eq('id', id));
     },
 
     /** Les aliments cités doivent appartenir à l'utilisateur (trigger check_favorite_items). */

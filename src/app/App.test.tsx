@@ -32,7 +32,7 @@ vi.mock('../data/repos', () => ({
         }),
     },
     foods: { list: () => Promise.resolve(FOODS) },
-    favorites: { list: () => Promise.resolve([]), create: vi.fn() },
+    favorites: { list: () => Promise.resolve({ favorites: [], unreadable: [] }), create: vi.fn() },
     meals: {
       listBetween: (from: string, to: string) =>
         Promise.resolve(mocks.meals.filter((m) => m.eatenOn >= from && m.eatenOn <= to)),

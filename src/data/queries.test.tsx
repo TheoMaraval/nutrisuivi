@@ -9,6 +9,7 @@ import {
   queryKeys,
   useCreateFavorite,
   useDaySummaries,
+  useDeleteFavorite,
   useDeleteFood,
   useDeleteGoal,
   useDeleteMeal,
@@ -17,6 +18,7 @@ import {
   useGoals,
   useMealsBetween,
   useProfile,
+  useRenameFavorite,
   useSaveFood,
   useSaveGoal,
   useSetFoodArchived,
@@ -34,7 +36,7 @@ const repos = vi.hoisted(() => ({
     setArchived: vi.fn(),
     remove: vi.fn(),
   },
-  favorites: { list: vi.fn(), create: vi.fn() },
+  favorites: { list: vi.fn(), create: vi.fn(), rename: vi.fn(), remove: vi.fn() },
   meals: { listBetween: vi.fn(), save: vi.fn(), remove: vi.fn() },
   summaries: { listBetween: vi.fn() },
 }));
@@ -174,14 +176,15 @@ function deferred<T>() {
 describe('lectures', () => {
   it('useFoods, useFavorites et useMealsBetween lisent leurs repositories', async () => {
     repos.foods.list.mockResolvedValue(['aliment']);
-    repos.favorites.list.mockResolvedValue(['favori']);
+    const favoriteList = { favorites: ['favori'], unreadable: [] };
+    repos.favorites.list.mockResolvedValue(favoriteList);
     repos.meals.listBetween.mockResolvedValue([BREAKFAST]);
     const { wrapper } = wrapperFor();
     const foods = renderHook(() => useFoods(), { wrapper });
     const favorites = renderHook(() => useFavorites(), { wrapper });
     const meals = renderHook(() => useMealsBetween('2026-12-07', '2026-12-13'), { wrapper });
     await waitFor(() => expect(foods.result.current.data).toEqual(['aliment']));
-    await waitFor(() => expect(favorites.result.current.data).toEqual(['favori']));
+    await waitFor(() => expect(favorites.result.current.data).toEqual(favoriteList));
     await waitFor(() => expect(meals.result.current.data).toEqual([BREAKFAST]));
     expect(repos.meals.listBetween).toHaveBeenCalledWith('2026-12-07', '2026-12-13');
   });
@@ -279,6 +282,27 @@ describe('useCreateFavorite', () => {
     const { result } = renderHook(() => useCreateFavorite({ onError }), { wrapper });
     act(() => result.current.mutate({ name: 'x', defaultSlot: null, items: [] }));
     await waitFor(() => expect(onError).toHaveBeenCalled());
+  });
+});
+
+describe('renommer et supprimer un favori', () => {
+  it('useRenameFavorite appelle le repository puis relit les favoris', async () => {
+    repos.favorites.rename.mockResolvedValue({ id: 'fav1' });
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.favorites, { favorites: [], unreadable: [] });
+    const { result } = renderHook(() => useRenameFavorite(), { wrapper });
+    await act(() => result.current.mutateAsync({ id: 'fav1', name: 'Nouveau' }));
+    expect(repos.favorites.rename).toHaveBeenCalledWith('fav1', 'Nouveau');
+    expect(client.getQueryState(queryKeys.favorites)?.isInvalidated).toBe(true);
+  });
+  it('useDeleteFavorite appelle le repository puis relit les favoris', async () => {
+    repos.favorites.remove.mockResolvedValue(undefined);
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.favorites, { favorites: [], unreadable: [] });
+    const { result } = renderHook(() => useDeleteFavorite(), { wrapper });
+    await act(() => result.current.mutateAsync('fav1'));
+    expect(repos.favorites.remove).toHaveBeenCalledWith('fav1');
+    expect(client.getQueryState(queryKeys.favorites)?.isInvalidated).toBe(true);
   });
 });
 

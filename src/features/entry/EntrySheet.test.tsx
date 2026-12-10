@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../data/queries', () => ({
   useFoods: () => mocks.foods,
   useProfile: () => mocks.profile,
-  useFavorites: () => ({ data: [] }),
+  useFavorites: () => ({ data: { favorites: [], unreadable: [] } }),
 }));
 
 const handlers = () => ({ onClose: vi.fn(), onSubmit: vi.fn(), onDelete: vi.fn() });
