@@ -80,10 +80,8 @@ export function AccountPage() {
       const data = await getRepos().account.exportData();
       const now = new Date();
       const fileName = exportFileName(toIsoDate(now), kind);
-      const blob =
-        kind === 'json'
-          ? buildJsonExport(data, { email, exportedAt: now.toISOString() })
-          : await buildCsvZip(data);
+      const meta = { email, exportedAt: now.toISOString() };
+      const blob = kind === 'json' ? buildJsonExport(data, meta) : await buildCsvZip(data, meta);
       // Le mode partage se décide sur le vrai fichier : si le navigateur le refuse (Chrome Android
       // pour le JSON et le zip), le téléchargement direct reste la seule voie.
       const file = shareMode ? new File([blob], fileName, { type: blob.type }) : null;
@@ -136,6 +134,10 @@ export function AccountPage() {
         <p className="leading-relaxed text-mut">
           Télécharge une copie de toutes tes données : profil, objectifs, aliments, repas et
           favoris.
+        </p>
+        <p className="text-sm text-mut">
+          Dans Excel, ouvre les CSV par Données › À partir d’un fichier texte/CSV : ils utilisent la
+          virgule comme séparateur et le point comme décimale.
         </p>
         {exportError && <FormAlert tone="error">{exportError}</FormAlert>}
         {exported && <FormAlert tone="success">Export prêt : {exported}</FormAlert>}

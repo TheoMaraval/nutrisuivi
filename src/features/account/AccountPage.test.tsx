@@ -71,6 +71,11 @@ afterEach(() => {
 });
 
 describe('AccountPage', () => {
+  it('explique comment ouvrir les CSV dans Excel', () => {
+    renderPage();
+    expect(screen.getByText(/Données › À partir d’un fichier texte\/CSV/)).toBeInTheDocument();
+  });
+
   it('affiche l’email et mène au changement de mot de passe', () => {
     renderPage();
     expect(screen.getByRole('heading', { level: 1, name: 'Compte' })).toBeInTheDocument();
