@@ -34,6 +34,10 @@ describe('toGoal', () => {
       },
     });
   });
+  it('traite un supplément à 0 comme absent', () => {
+    const goal = toGoal({ ...ROW, fiber: 0, sugars: 0, salt: 4 });
+    expect(goal.values).toEqual(expect.objectContaining({ fiber: null, sugars: null, salt: 4 }));
+  });
   it('refuse une date d’effet invalide', () => {
     expect(() => toGoal({ ...ROW, effective_from: '2026-02-30' })).toThrow(DataError);
   });

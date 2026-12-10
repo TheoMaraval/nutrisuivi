@@ -1,5 +1,5 @@
 import type { Goal } from '../domain/goals';
-import type { Nutrients } from '../domain/nutrients';
+import { EXTRA_NUTRIENTS, type Nutrients } from '../domain/nutrients';
 import { isIsoDate, type IsoDate } from '../domain/period';
 import { nutrientsFromColumns, nutrientsToColumns } from './columns';
 import type { Database } from './database.types';
@@ -16,8 +16,18 @@ export function toGoal(row: GoalRow): Goal {
   }
   return {
     effectiveFrom: row.effective_from,
-    values: nutrientsFromColumns(row),
+    values: withoutZeroExtras(nutrientsFromColumns(row)),
   };
+}
+
+/** Un objectif de supplément à 0 est traité comme absent, partout (comme dans le formulaire). */
+function withoutZeroExtras(values: Nutrients): Nutrients {
+  const result = { ...values };
+  for (const key of EXTRA_NUTRIENTS) {
+    const value = result[key];
+    if (value != null && value <= 0) result[key] = null;
+  }
+  return result;
 }
 
 export function createGoalsRepo(client: AppSupabaseClient) {
