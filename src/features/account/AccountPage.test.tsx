@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
   exportData: vi.fn(),
   downloadBlob: vi.fn(),
-  canShareFiles: vi.fn(),
+  shouldShareExport: vi.fn(),
   shareFile: vi.fn(),
 }));
 vi.mock('../../data/repos', () => ({
@@ -24,7 +24,7 @@ vi.mock('../auth/AuthProvider', () => ({
 }));
 vi.mock('../../ui/download', () => ({
   downloadBlob: mocks.downloadBlob,
-  canShareFiles: mocks.canShareFiles,
+  shouldShareExport: mocks.shouldShareExport,
   shareFile: mocks.shareFile,
 }));
 vi.mock('./DeleteAccountSheet', () => ({
@@ -57,7 +57,7 @@ beforeEach(() => {
   mocks.signOut.mockReset().mockResolvedValue(undefined);
   mocks.exportData.mockReset().mockResolvedValue(DATA);
   mocks.downloadBlob.mockReset();
-  mocks.canShareFiles.mockReset().mockReturnValue(false);
+  mocks.shouldShareExport.mockReset().mockReturnValue(false);
   mocks.shareFile.mockReset().mockResolvedValue('shared');
   consoleError.mockClear();
   vi.spyOn(console, 'error').mockImplementation(consoleError);
@@ -116,8 +116,8 @@ describe('AccountPage', () => {
     });
   });
 
-  describe('export par partage (navigateur qui partage des fichiers)', () => {
-    beforeEach(() => mocks.canShareFiles.mockReturnValue(true));
+  describe('export par partage (PWA installée sur appareil tactile)', () => {
+    beforeEach(() => mocks.shouldShareExport.mockReturnValue(true));
 
     it('prépare le fichier sans le télécharger, puis l’enregistre dans le geste', async () => {
       renderPage();

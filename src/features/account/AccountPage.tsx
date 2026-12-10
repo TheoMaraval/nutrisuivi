@@ -13,7 +13,7 @@ import { userMessage } from '../../data/errors';
 import { getRepos } from '../../data/repos';
 import { toIsoDate } from '../../domain/period';
 import { Button } from '../../ui/Button';
-import { canShareFiles, downloadBlob, shareFile } from '../../ui/download';
+import { downloadBlob, shareFile, shouldShareExport } from '../../ui/download';
 import { FormAlert } from '../../ui/FormAlert';
 import { logError } from '../../ui/logError';
 import { useAuth } from '../auth/AuthProvider';
@@ -51,10 +51,10 @@ export function AccountPage() {
   const [exporting, setExporting] = useState<ExportKind | null>(null);
   const [exported, setExported] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
-  // Sur les navigateurs qui partagent des fichiers (iPhone en PWA installée), le téléchargement par
+  // Sur une PWA installée sur appareil tactile (iPhone), le téléchargement par
   // lien n'aboutit pas toujours. Le partage exige un geste de l'utilisateur, perdu après la
   // préparation (réseau, zip) : on prépare, puis un second bouton partage dans le geste.
-  const [shareMode] = useState(canShareFiles);
+  const [shareMode] = useState(shouldShareExport);
   const [prepared, setPrepared] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { canShareFiles, downloadBlob, shareFile } from './download';
+import { canShareFiles, downloadBlob, shareFile, shouldShareExport } from './download';
 
 describe('downloadBlob', () => {
   const createObjectURL = vi.fn(() => 'blob:fake');
@@ -73,5 +73,53 @@ describe('partage de fichier', () => {
     const share = vi.fn().mockRejectedValue(new DOMException('refusé', 'NotAllowedError'));
     Object.defineProperty(navigator, 'share', { value: share, configurable: true });
     await expect(shareFile(FILE)).rejects.toThrow('refusé');
+  });
+});
+
+describe('shouldShareExport', () => {
+  function setup(opts: {
+    canShare: boolean;
+    standalone: boolean;
+    coarse: boolean;
+    iosStandalone?: boolean;
+  }) {
+    Object.defineProperty(navigator, 'canShare', {
+      value: () => opts.canShare,
+      configurable: true,
+    });
+    if (opts.iosStandalone !== undefined) {
+      Object.defineProperty(navigator, 'standalone', {
+        value: opts.iosStandalone,
+        configurable: true,
+      });
+    }
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query.includes('standalone') ? opts.standalone : opts.coarse,
+    })) as unknown as typeof window.matchMedia;
+  }
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'canShare');
+    Reflect.deleteProperty(navigator, 'standalone');
+  });
+
+  it('vrai : PWA installée, tactile, partage de fichiers possible', () => {
+    setup({ canShare: true, standalone: true, coarse: true });
+    expect(shouldShareExport()).toBe(true);
+  });
+  it('vrai : iOS signale le mode installé par navigator.standalone', () => {
+    setup({ canShare: true, standalone: false, coarse: true, iosStandalone: true });
+    expect(shouldShareExport()).toBe(true);
+  });
+  it('faux sur ordinateur (pointeur fin), même installé', () => {
+    setup({ canShare: true, standalone: true, coarse: false });
+    expect(shouldShareExport()).toBe(false);
+  });
+  it('faux dans un onglet de navigateur', () => {
+    setup({ canShare: true, standalone: false, coarse: true });
+    expect(shouldShareExport()).toBe(false);
+  });
+  it('faux si le partage de fichiers est impossible', () => {
+    setup({ canShare: false, standalone: true, coarse: true });
+    expect(shouldShareExport()).toBe(false);
   });
 });

@@ -39,3 +39,16 @@ export async function shareFile(file: File): Promise<'shared' | 'cancelled'> {
     throw error;
   }
 }
+
+/**
+ * Vrai pour une PWA installée sur un appareil tactile (iPhone, tablette) qui sait partager des
+ * fichiers. Sur ordinateur, Chrome et Edge ouvriraient la feuille de partage du système au lieu
+ * de télécharger : le téléchargement direct y reste la voie normale.
+ */
+export function shouldShareExport(): boolean {
+  if (!canShareFiles() || typeof window.matchMedia !== 'function') return false;
+  const installed =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return installed && window.matchMedia('(pointer: coarse)').matches;
+}
