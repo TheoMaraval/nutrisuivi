@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { userMessage } from '../../data/errors';
 import { OATS, OLD_BREAD } from '../../test/fixtures';
 import { ToastProvider } from '../../ui/Toast';
 import { FoodSheet } from './FoodSheet';
@@ -64,7 +65,8 @@ describe('FoodSheet', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
   it('modifie un aliment prérempli', async () => {
-    const { onClose } = renderSheet({ food: OATS });
+    const food = { ...OATS, per100g: { ...OATS.per100g, fiber: 10, salt: 0.5 } };
+    const { onClose } = renderSheet({ food });
     expect(screen.getByRole('dialog', { name: 'Modifier l’aliment' })).toBeInTheDocument();
     expect(screen.getByLabelText('Nom')).toHaveValue(OATS.name);
     expect(screen.getByLabelText('Énergie (kcal)')).toHaveValue('367');
@@ -72,14 +74,25 @@ describe('FoodSheet', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(mocks.save.mutateAsync).toHaveBeenCalledWith({
       id: 'f-oats',
-      input: expect.objectContaining({ name: OATS.name, defaultPortionG: 40 }),
+      input: expect.objectContaining({
+        name: OATS.name,
+        defaultPortionG: 40,
+        per100g: expect.objectContaining({ fiber: 10, salt: 0.5, sugars: null }),
+      }),
     });
   });
   it('affiche l’échec d’enregistrement sans fermer', async () => {
     mocks.save.mutateAsync = vi.fn().mockRejectedValue(new Error('boom'));
     const { onClose } = renderSheet({ food: OATS });
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(userMessage(new Error('boom')));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+  it('ne se ferme pas pendant l’enregistrement', async () => {
+    mocks.save.mutateAsync = vi.fn(() => new Promise<void>(() => {}));
+    const { onClose } = renderSheet({ food: OATS });
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await userEvent.keyboard('{Escape}');
     expect(onClose).not.toHaveBeenCalled();
   });
   it('archive un aliment actif', async () => {

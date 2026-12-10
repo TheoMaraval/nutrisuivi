@@ -113,9 +113,10 @@ export function FoodSheet({ open, food, defaultCategory, onClose }: FoodSheetPro
       <Sheet
         open={open}
         title={food ? 'Modifier l’aliment' : 'Nouvel aliment'}
-        onClose={onClose}
+        onClose={isSubmitting || archiving ? () => {} : onClose}
         footer={
           <div className="flex flex-col gap-2">
+            {formError && <FormAlert tone="error">{formError}</FormAlert>}
             <Button type="submit" form={formId} loading={isSubmitting} disabled={archiving}>
               Enregistrer
             </Button>
@@ -145,7 +146,6 @@ export function FoodSheet({ open, food, defaultCategory, onClose }: FoodSheetPro
         }
       >
         <form id={formId} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-          {formError && <FormAlert tone="error">{formError}</FormAlert>}
           <TextField
             label="Nom"
             autoComplete="off"
