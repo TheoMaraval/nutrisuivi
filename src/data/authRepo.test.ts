@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAuthRepo } from './authRepo';
-import { DataError, GENERIC_ERROR, LINK_EXPIRED, SIGNUP_FAILED_ERROR } from './errors';
+import {
+  ALREADY_EXISTS,
+  DataError,
+  GENERIC_ERROR,
+  LINK_EXPIRED,
+  SIGNUP_FAILED_ERROR,
+} from './errors';
 import type { AppSupabaseClient } from './supabaseClient';
 
 const ROOT = 'http://localhost:5173/';
@@ -101,6 +107,28 @@ describe('authRepo', () => {
       ROOT,
     );
     expect(auth.signUp).toHaveBeenCalledTimes(1);
+  });
+  it('refuse une adresse qui a déjà un compte confirmé (aucune identité renvoyée)', async () => {
+    const { auth, repo } = setup();
+    // Avec « Confirm email », Supabase répond 200 sans erreur (user_repeated_signup) : seule la
+    // liste vide des identités trahit l'adresse déjà utilisée.
+    auth.signUp.mockResolvedValueOnce({
+      data: { user: { identities: [] }, session: null },
+      error: null,
+    });
+    await expect(
+      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }, ROOT),
+    ).rejects.toEqual(new DataError(ALREADY_EXISTS));
+  });
+  it('accepte une nouvelle adresse qui renvoie une identité', async () => {
+    const { auth, repo } = setup();
+    auth.signUp.mockResolvedValueOnce({
+      data: { user: { identities: [{ provider: 'email' }] }, session: null },
+      error: null,
+    });
+    await expect(
+      repo.signUp({ email: 'x@y.fr', password: 'secret123', displayName: '' }, ROOT),
+    ).resolves.toBe('confirmation-required');
   });
   it('indique une inscription en attente de confirmation par email (pas une erreur)', async () => {
     const { auth, repo } = setup();

@@ -1,6 +1,12 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { MAX_NAME_LENGTH } from '../domain/limits';
-import { authErrorMessage, DataError, WRONG_CURRENT_PASSWORD, type AuthErrorLike } from './errors';
+import {
+  ALREADY_EXISTS,
+  authErrorMessage,
+  DataError,
+  WRONG_CURRENT_PASSWORD,
+  type AuthErrorLike,
+} from './errors';
 import type { AppSupabaseClient } from './supabaseClient';
 
 /** Types de session exposés au reste de l'app : seul src/data dépend de @supabase/*. */
@@ -65,6 +71,9 @@ export function createAuthRepo(client: AppSupabaseClient) {
         options: { emailRedirectTo: redirectTo, data: { consent: true, display_name: name } },
       });
       if (error) fail(error, { signUp: true });
+      // Adresse déjà confirmée : avec « Confirm email », Supabase répond sans erreur
+      // (`user_repeated_signup`, aucun email envoyé) et renvoie un utilisateur sans identité.
+      if (data.user?.identities?.length === 0) throw new DataError(ALREADY_EXISTS);
       return data.session ? 'signed-in' : 'confirmation-required';
     },
 
