@@ -31,14 +31,13 @@ export function PeriodNav({
 }: PeriodNavProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const movedForward = useRef(false);
-  const mounted = useRef(false);
+  const shownLabel = useRef(label);
   // Texte de la zone d'annonce : vide au montage, et quand le focus passe au titre (déjà lu).
   const [announcement, setAnnouncement] = useState('');
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true;
-      return;
-    }
+    // Montage, et second passage de StrictMode : rien à annoncer.
+    if (shownLabel.current === label) return;
+    shownLabel.current = label;
     const focusHeading = movedForward.current && nextDisabled;
     movedForward.current = false;
     if (focusHeading) {

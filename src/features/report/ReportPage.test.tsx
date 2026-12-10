@@ -128,6 +128,7 @@ describe('ReportPage', () => {
     mocks.period = { data: undefined, isError: true, error: new Error('x'), refetch };
     renderAt();
     expect(screen.getByRole('alert')).toHaveTextContent('Impossible de charger ton bilan.');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
@@ -174,8 +175,11 @@ describe('ReportPage', () => {
   });
   it('garde une zone de statut montée et vide une fois chargé', () => {
     renderAt();
-    // La première zone est celle de la page ; la pastille de série de la carte a la sienne.
-    expect(screen.getAllByRole('status')[0]).toBeEmptyDOMElement();
+    // La pastille de série de la carte a sa propre zone : on l'écarte.
+    const card = screen.getByRole('region', { name: 'Jours dans l’objectif' });
+    const pageStatus = screen.getAllByRole('status').filter((el) => !card.contains(el));
+    expect(pageStatus).toHaveLength(1);
+    expect(pageStatus[0]).toBeEmptyDOMElement();
     expect(screen.queryByText('Chargement du bilan…')).not.toBeInTheDocument();
   });
   it('annonce le chargement', () => {

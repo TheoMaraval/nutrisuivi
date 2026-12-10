@@ -133,6 +133,7 @@ describe('HistoryPage', () => {
     mocks.summaries = { data: undefined, isError: true, error: new Error('x'), refetch };
     renderAt();
     expect(screen.getByRole('alert')).toHaveTextContent('Impossible de charger ton historique.');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
