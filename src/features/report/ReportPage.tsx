@@ -28,8 +28,7 @@ const NAV_LABELS: Record<PeriodKind, { previous: string; next: string }> = {
 
 function ReportSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-4">
-      <span className="sr-only">Chargement du bilan…</span>
+    <div aria-hidden className="flex flex-col gap-4">
       <div className="h-40 animate-pulse rounded-card bg-card motion-reduce:animate-none" />
       <div className="h-56 animate-pulse rounded-card bg-card motion-reduce:animate-none" />
       <div className="h-44 animate-pulse rounded-card bg-card motion-reduce:animate-none" />
@@ -86,6 +85,9 @@ export function ReportPage() {
           onNext={() => show(shiftPeriod(period, 1))}
           nextDisabled={period.start >= periodOf(period.kind, today).start}
         />
+        <p role="status" className="sr-only">
+          {error == null && !(stats && bars) ? 'Chargement du bilan…' : ''}
+        </p>
         {error != null ? (
           <LoadError
             title="Impossible de charger ton bilan."

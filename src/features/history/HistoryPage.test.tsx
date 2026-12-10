@@ -136,6 +136,11 @@ describe('HistoryPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
+  it('garde une zone de statut montée et vide une fois chargé', () => {
+    mocks.summaries = { data: DECEMBER, isError: false, refetch: vi.fn() };
+    renderAt();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
   it('annonce le chargement', () => {
     mocks.summaries = { data: undefined, isError: false };
     renderAt();

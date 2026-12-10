@@ -172,6 +172,12 @@ describe('ReportPage', () => {
       'Série en cours : chargement…',
     );
   });
+  it('garde une zone de statut montée et vide une fois chargé', () => {
+    renderAt();
+    // La première zone est celle de la page ; la pastille de série de la carte a la sienne.
+    expect(screen.getAllByRole('status')[0]).toBeEmptyDOMElement();
+    expect(screen.queryByText('Chargement du bilan…')).not.toBeInTheDocument();
+  });
   it('annonce le chargement', () => {
     mocks.period = { data: undefined, isError: false };
     renderAt();

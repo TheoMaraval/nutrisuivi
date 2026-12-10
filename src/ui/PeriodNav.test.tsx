@@ -37,4 +37,19 @@ describe('PeriodNav', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Suivante' }));
     expect(screen.getByRole('heading', { name: 'Période 0' })).toHaveFocus();
   });
+  it('annonce la nouvelle période une seule fois, hors du titre', async () => {
+    render(<Harness />);
+    const heading = screen.getByRole('heading', { level: 2, name: 'Période 0' });
+    expect(heading).not.toHaveAttribute('aria-live');
+    await userEvent.click(screen.getByRole('button', { name: 'Précédente' }));
+    const live = document.querySelector('[aria-live="polite"]');
+    expect(live).toHaveTextContent('Période -1');
+  });
+  it('n’annonce rien quand le focus passe au titre (il est déjà lu)', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('button', { name: 'Précédente' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Suivante' }));
+    expect(screen.getByRole('heading', { name: 'Période 0' })).toHaveFocus();
+    expect(document.querySelector('[aria-live="polite"]')).toBeEmptyDOMElement();
+  });
 });

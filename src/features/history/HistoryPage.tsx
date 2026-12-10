@@ -39,6 +39,9 @@ export function HistoryPage() {
         onNext={() => show(1)}
         nextDisabled={month.start >= monthOf(today).start}
       />
+      <p role="status" className="sr-only">
+        {!error && !evaluations ? 'Chargement de l’historique…' : ''}
+      </p>
       {error ? (
         <LoadError
           title="Impossible de charger ton historique."
@@ -47,11 +50,6 @@ export function HistoryPage() {
         />
       ) : (
         <>
-          {!evaluations && (
-            <p role="status" className="sr-only">
-              Chargement de l’historique…
-            </p>
-          )}
           <section aria-label="Calendrier" className="rounded-card bg-card px-1.5 py-4 shadow-card">
             <MonthCalendar month={month} evaluations={evaluations} today={today} />
             <StatusLegend className="mt-3 px-2" />

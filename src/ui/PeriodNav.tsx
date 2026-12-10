@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** Bouton rond à icône (navigation entre périodes), cible de 44 × 44 px. */
 export const ICON_BUTTON =
@@ -17,8 +17,9 @@ interface PeriodNavProps {
 }
 
 /**
- * Titre de la période et boutons précédent / suivant. Le titre est annoncé quand il change. Si
- * « suivant » devient indisponible sous le doigt, le focus passe au titre au lieu d'être perdu.
+ * Titre de la période et boutons précédent / suivant. Le nouveau libellé est annoncé par une zone
+ * `sr-only` ; si « suivant » devient indisponible sous le doigt, le focus passe au titre au lieu
+ * d'être perdu, sans seconde annonce.
  */
 export function PeriodNav({
   label,
@@ -30,22 +31,32 @@ export function PeriodNav({
 }: PeriodNavProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const movedForward = useRef(false);
+  const mounted = useRef(false);
+  // Texte de la zone d'annonce : vide au montage, et quand le focus passe au titre (déjà lu).
+  const [announcement, setAnnouncement] = useState('');
   useEffect(() => {
-    if (!movedForward.current) return;
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    const focusHeading = movedForward.current && nextDisabled;
     movedForward.current = false;
-    if (nextDisabled) headingRef.current?.focus();
+    if (focusHeading) {
+      setAnnouncement('');
+      headingRef.current?.focus();
+    } else {
+      setAnnouncement(label);
+    }
   }, [label, nextDisabled]);
 
   return (
     <div className="flex items-center justify-between gap-2">
-      <h2
-        ref={headingRef}
-        tabIndex={-1}
-        aria-live="polite"
-        className="font-head text-lg font-bold focus:outline-none"
-      >
+      <h2 ref={headingRef} tabIndex={-1} className="font-head text-lg font-bold focus:outline-none">
         {label}
       </h2>
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       <div className="flex shrink-0 gap-1">
         <button
           type="button"
