@@ -338,6 +338,7 @@ export type Database = {
           sugars: number;
         }[];
       };
+      delete_food: { Args: { p_id: string }; Returns: string };
       delete_my_account: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
