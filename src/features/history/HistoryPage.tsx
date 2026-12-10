@@ -56,7 +56,7 @@ export function HistoryPage() {
             <MonthCalendar month={month} evaluations={evaluations} today={today} />
             <StatusLegend className="mt-3 px-2" />
           </section>
-          <div className="grid grid-cols-3 gap-2.5">
+          <dl className="grid grid-cols-3 gap-2.5">
             <StatTile
               label="Taux"
               value={rate === null ? '–' : formatNumber(rate * 100)}
@@ -71,7 +71,7 @@ export function HistoryPage() {
               value={logged ? String(stats.bestStreak) : '–'}
               unit={logged ? 'j' : undefined}
             />
-          </div>
+          </dl>
           {stats?.loggedDays === 0 && (
             <p className="rounded-card bg-card p-4 text-sm text-mut shadow-card">
               {isCurrentMonth

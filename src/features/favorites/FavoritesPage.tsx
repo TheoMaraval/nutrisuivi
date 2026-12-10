@@ -175,7 +175,7 @@ export function FavoritesPage() {
       </p>
 
       {readable.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul role="list" className="flex flex-col gap-2">
           {readable.map((favorite) => (
             <li
               key={favorite.id}
@@ -216,7 +216,7 @@ export function FavoritesPage() {
           <p className="text-sm text-mut">
             Ces favoris sont abîmés et ne peuvent plus être utilisés. Supprime-les.
           </p>
-          <ul className="flex flex-col divide-y divide-line">
+          <ul role="list" className="flex flex-col divide-y divide-line">
             {unreadable.map((favorite) => (
               <li key={favorite.id} className="flex items-center gap-2 py-1.5">
                 <p className="min-w-0 flex-1 break-words font-semibold">{favorite.name}</p>

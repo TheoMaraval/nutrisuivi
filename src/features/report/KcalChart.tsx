@@ -98,7 +98,10 @@ export function KcalChart({ bars, kind, today, average }: KcalChartProps) {
         ))}
       </div>
       {range && (
-        <p className="mt-3 text-xs font-semibold text-mut">{`Pointillés : objectif ${goalText(range)}`}</p>
+        <p
+          aria-hidden
+          className="mt-3 text-xs font-semibold text-mut"
+        >{`Pointillés : objectif ${goalText(range)}`}</p>
       )}
       <StatusLegend statuses={['on_target', 'close', 'off_target']} className="mt-2" />
       <table className="sr-only">

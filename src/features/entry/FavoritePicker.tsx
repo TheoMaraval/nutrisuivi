@@ -45,7 +45,7 @@ export function FavoritePicker({ onPick }: { onPick: (favorite: Favorite) => voi
   }
 
   return (
-    <ul className="flex flex-col">
+    <ul role="list" className="flex flex-col">
       {favorites.data.favorites.map((favorite) => {
         const count = favorite.items.length;
         const detail = `${count} ligne${count > 1 ? 's' : ''}, ${formatNumber(itemsTotals(favorite.items).kcal)} kcal`;

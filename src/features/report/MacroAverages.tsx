@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import {
+  MACRO_NUTRIENTS,
   NUTRIENT_LABELS,
   type ExtraNutrient,
   type NutrientKey,
@@ -7,8 +8,8 @@ import {
 } from '../../domain/nutrients';
 import { formatNutrient } from '../../ui/format';
 import { nutrientColor } from '../../ui/nutrientColors';
+import { NBSP } from '../../ui/typography';
 
-const MACROS = ['protein', 'fat', 'carbs'] as const;
 /** Repère d'objectif aux 4/5 de la barre : un dépassement reste visible jusqu'à 125 %. */
 const GOAL_AT = 0.8;
 
@@ -28,9 +29,14 @@ export function MacroAverages({ averages, goal, extras }: MacroAveragesProps) {
       <h2 id={titleId} className="font-head text-lg font-bold">
         Moyennes vs objectif
       </h2>
+      {averages && [...MACRO_NUTRIENTS, ...extras].some((key) => (goal?.[key] ?? 0) > 0) && (
+        <p aria-hidden className="mt-0.5 text-xs font-semibold text-mut">
+          Trait vertical : ton objectif
+        </p>
+      )}
       {averages ? (
-        <ul className="flex flex-col">
-          {[...MACROS, ...extras].map((key) => (
+        <ul role="list" className="flex flex-col">
+          {[...MACRO_NUTRIENTS, ...extras].map((key) => (
             <MacroRow
               key={key}
               nutrient={key}
@@ -60,19 +66,25 @@ function MacroRow({ nutrient, value, goal }: MacroRowProps) {
   const label = NUTRIENT_LABELS[nutrient];
   const spokenGoal =
     target === null ? 'sans objectif' : `objectif ${formatNutrient(nutrient, target)} g`;
+  const spokenValue =
+    value === null ? 'pas de moyenne' : `${formatNutrient(nutrient, value)} g en moyenne`;
+  const after =
+    target !== null
+      ? ` / ${formatNutrient(nutrient, target)}${NBSP}g`
+      : value === null
+        ? ' · sans objectif'
+        : `${NBSP}g · sans objectif`;
   const width = target !== null && value !== null ? Math.min((value / target) * GOAL_AT, 1) : 0;
   return (
     <li className="mt-3">
-      <p className="sr-only">{`${label} : ${formatNutrient(nutrient, value)} g en moyenne, ${spokenGoal}`}</p>
+      <p className="sr-only">{`${label} : ${spokenValue}, ${spokenGoal}`}</p>
       <div aria-hidden className="flex justify-between gap-2 text-sm font-semibold">
         <span>{label}</span>
         <span>
           <span className="font-head font-bold tabular-nums">
             {formatNutrient(nutrient, value)}
           </span>
-          <span className="text-mut">
-            {target === null ? ' g · sans objectif' : ` / ${formatNutrient(nutrient, target)} g`}
-          </span>
+          <span className="text-mut">{after}</span>
         </span>
       </div>
       {target !== null && (

@@ -1,9 +1,7 @@
 import { useId } from 'react';
-import { NUTRIENT_LABELS } from '../../domain/nutrients';
+import { MACRO_NUTRIENTS, NUTRIENT_LABELS } from '../../domain/nutrients';
 import type { EnergySplit } from '../../domain/stats';
 import { nutrientColor } from '../../ui/nutrientColors';
-
-const MACROS = ['protein', 'fat', 'carbs'] as const;
 
 interface EnergySplitCardProps {
   real: EnergySplit | null;
@@ -46,7 +44,7 @@ function SplitRow({ label, split }: { label: string; split: EnergySplit }) {
   return (
     <div>
       <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-full">
-        {MACROS.map((key) => {
+        {MACRO_NUTRIENTS.map((key) => {
           const { from, to } = nutrientColor(key);
           return (
             <div
@@ -60,8 +58,20 @@ function SplitRow({ label, split }: { label: string; split: EnergySplit }) {
           );
         })}
       </div>
-      <p className="mt-1.5 text-sm">
-        {`${label} : ${MACROS.map((key) => `${NUTRIENT_LABELS[key]} ${split[key]} %`).join(' · ')}`}
+      <p className="sr-only">
+        {`${label} : ${MACRO_NUTRIENTS.map((key) => `${NUTRIENT_LABELS[key]} ${split[key]} %`).join(', ')}`}
+      </p>
+      <p aria-hidden className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+        <span className="font-semibold">{`${label} :`}</span>
+        {MACRO_NUTRIENTS.map((key) => (
+          <span key={key} className="inline-flex items-center gap-1.5">
+            <span
+              className="size-2.5 shrink-0 rounded-full"
+              style={{ background: nutrientColor(key).to }}
+            />
+            {`${NUTRIENT_LABELS[key]} ${split[key]} %`}
+          </span>
+        ))}
       </p>
     </div>
   );

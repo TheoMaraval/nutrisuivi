@@ -52,7 +52,7 @@ export function FoodPicker({ foods, onPick, inputRef }: FoodPickerProps) {
             : `${results.length} aliment${results.length > 1 ? 's' : ''}`}
       </p>
       {results.length > 0 && (
-        <ul className="mt-2 flex flex-col">
+        <ul role="list" className="mt-2 flex flex-col">
           {results.map((food) => {
             const detail = `${CATEGORY_LABELS[food.category]}, ${formatNumber(food.per100g.kcal)} kcal pour 100 g`;
             return (

@@ -162,7 +162,7 @@ export function GoalsSettingsPage() {
       )}
 
       <SettingsCard title="Historique" titleId={ids.history} titleRef={historyTitle}>
-        <ul className="flex flex-col divide-y divide-line">
+        <ul role="list" className="flex flex-col divide-y divide-line">
           {history.map((goal) => {
             const label = longDate(goal.effectiveFrom, today);
             const badge =

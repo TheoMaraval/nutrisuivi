@@ -11,10 +11,10 @@ describe('EnergySplitCard', () => {
       />,
     );
     expect(
-      screen.getByText('Réel : Protéines 24 % · Lipides 31 % · Glucides 45 %'),
+      screen.getByText('Réel : Protéines 24 %, Lipides 31 %, Glucides 45 %'),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Cible : Protéines 25 % · Lipides 31 % · Glucides 44 %'),
+      screen.getByText('Cible : Protéines 25 %, Lipides 31 %, Glucides 44 %'),
     ).toBeInTheDocument();
     const protein = container.querySelectorAll<HTMLElement>('[data-segment="protein"]');
     expect([...protein].map((el) => el.style.width)).toEqual(['24%', '25%']);
@@ -23,7 +23,7 @@ describe('EnergySplitCard', () => {
     render(<EnergySplitCard real={null} target={{ protein: 25, fat: 31, carbs: 44 }} />);
     expect(screen.getByText(/n’ont que des kcal/)).toBeInTheDocument();
     expect(
-      screen.getByText('Cible : Protéines 25 % · Lipides 31 % · Glucides 44 %'),
+      screen.getByText('Cible : Protéines 25 %, Lipides 31 %, Glucides 44 %'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/premier jour terminé saisi/)).not.toBeInTheDocument();
   });

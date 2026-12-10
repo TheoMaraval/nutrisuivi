@@ -55,4 +55,15 @@ describe('MacroAverages', () => {
       screen.getByText('Les moyennes apparaissent dès le premier jour terminé saisi.'),
     ).toBeInTheDocument();
   });
+  it('dit qu’il n’y a pas de moyenne pour une valeur inconnue, sans « – g »', () => {
+    render(
+      <MacroAverages averages={{ ...AVERAGES, fiber: null }} goal={GOAL} extras={['fiber']} />,
+    );
+    expect(screen.getByText('Fibres : pas de moyenne, sans objectif')).toBeInTheDocument();
+    expect(screen.queryByText(/– g/)).not.toBeInTheDocument();
+  });
+  it('légende le trait d’objectif', () => {
+    render(<MacroAverages averages={AVERAGES} goal={GOAL} extras={[]} />);
+    expect(screen.getByText('Trait vertical : ton objectif')).toBeInTheDocument();
+  });
 });

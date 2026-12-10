@@ -141,7 +141,7 @@ export function FoodsPage() {
       </p>
 
       {visible.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul role="list" className="flex flex-col gap-2">
           {visible.map((food) => (
             <li key={food.id}>
               <button

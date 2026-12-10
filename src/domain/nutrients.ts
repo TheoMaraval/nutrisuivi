@@ -1,6 +1,8 @@
 export const BASE_NUTRIENTS = ['kcal', 'protein', 'fat', 'carbs'] as const;
 export const EXTRA_NUTRIENTS = ['fiber', 'sugars', 'salt', 'sat_fat'] as const;
 export const ALL_NUTRIENTS = [...BASE_NUTRIENTS, ...EXTRA_NUTRIENTS] as const;
+/** Les trois macros de la répartition de l'énergie et des moyennes du bilan. */
+export const MACRO_NUTRIENTS = ['protein', 'fat', 'carbs'] as const;
 
 export type BaseNutrient = (typeof BASE_NUTRIENTS)[number];
 export type ExtraNutrient = (typeof EXTRA_NUTRIENTS)[number];

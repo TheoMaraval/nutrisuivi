@@ -278,7 +278,7 @@ export function EntryForm({
           {lines.length === 0 ? (
             <p className="mt-1 text-sm text-mut">Aucune ligne pour l’instant.</p>
           ) : (
-            <ul className="mt-2 flex flex-col gap-2">
+            <ul role="list" className="mt-2 flex flex-col gap-2">
               {lines.map((line) => (
                 <li key={line.key}>
                   {line.key === openKey ? (

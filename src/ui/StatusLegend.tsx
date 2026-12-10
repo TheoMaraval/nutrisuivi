@@ -14,6 +14,7 @@ export function StatusLegend({
 }) {
   return (
     <ul
+      role="list"
       aria-label="Légende des statuts"
       className={`flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs font-semibold text-mut ${className}`}
     >

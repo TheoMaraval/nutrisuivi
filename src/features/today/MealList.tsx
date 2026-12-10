@@ -105,7 +105,7 @@ export function MealList({ meals, isToday, onEdit, onDelete, onAdd }: MealListPr
                     {formatNumber(group.totals.kcal)} kcal
                   </p>
                 </div>
-                <ul className="flex flex-col gap-2">
+                <ul role="list" className="flex flex-col gap-2">
                   {group.meals.map((item) => {
                     const description = item.name ?? mealDescription(item);
                     const kcal = formatNumber(itemsTotals(item.items).kcal);
