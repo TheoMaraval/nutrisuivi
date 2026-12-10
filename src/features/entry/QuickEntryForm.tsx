@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { MAX_NAME_LENGTH } from '../../domain/limits';
-import type { Nutrients } from '../../domain/nutrients';
+import { NUTRIENT_LABELS, type ExtraNutrient, type Nutrients } from '../../domain/nutrients';
 import { suggestKcal } from '../../domain/quickEntry';
 import { Button } from '../../ui/Button';
 import { formatNumber } from '../../ui/format';
@@ -30,10 +30,12 @@ interface QuickEntryFormProps {
   onAdd: (label: string, values: Nutrients) => void;
   /** Signale une saisie non ajoutée (un champ rempli) ; faux après l'ajout et au démontage. */
   onPendingChange?: (pending: boolean) => void;
+  /** Nutriments supplémentaires suivis, proposés en plus des quatre de base (facultatifs). */
+  extras?: readonly ExtraNutrient[];
 }
 
 /** Totaux directs (restaurant, plat préparé) : un nom et au moins une valeur. */
-export function QuickEntryForm({ onAdd, onPendingChange }: QuickEntryFormProps) {
+export function QuickEntryForm({ onAdd, onPendingChange, extras = [] }: QuickEntryFormProps) {
   const {
     register,
     handleSubmit,
@@ -44,11 +46,13 @@ export function QuickEntryForm({ onAdd, onPendingChange }: QuickEntryFormProps) 
     resolver: zodResolver(quickEntrySchema),
     defaultValues: EMPTY_QUICK_ENTRY,
   });
-  const [label, kcal, protein, fat, carbs] = useWatch({
+  const [label, kcal, protein, fat, carbs, fiber, sugars, salt, satFat] = useWatch({
     control,
-    name: ['label', 'kcal', 'protein', 'fat', 'carbs'],
+    name: ['label', 'kcal', 'protein', 'fat', 'carbs', 'fiber', 'sugars', 'salt', 'sat_fat'],
   });
-  const pending = [label, kcal, protein, fat, carbs].some((text) => text.trim() !== '');
+  const pending = [label, kcal, protein, fat, carbs, fiber, sugars, salt, satFat].some(
+    (text) => text.trim() !== '',
+  );
   useEffect(() => {
     onPendingChange?.(pending);
   }, [pending, onPendingChange]);
@@ -96,6 +100,21 @@ export function QuickEntryForm({ onAdd, onPendingChange }: QuickEntryFormProps) 
           />
         ))}
       </div>
+      {extras.length > 0 && (
+        <div className="grid grid-cols-2 gap-3">
+          {extras.map((key) => (
+            <TextField
+              key={key}
+              label={`${NUTRIENT_LABELS[key]} (g)`}
+              inputMode="decimal"
+              autoComplete="off"
+              hint="Facultatif"
+              error={errors[key]?.message}
+              {...register(key)}
+            />
+          ))}
+        </div>
+      )}
       <p id={RULE_ID} className="text-xs text-mut">
         Une macro laissée vide compte 0 g.
       </p>

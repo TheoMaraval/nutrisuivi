@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MAX_NAME_LENGTH, MAX_NUTRIENT_VALUE } from '../../domain/limits';
-import type { Nutrients } from '../../domain/nutrients';
+import { EXTRA_NUTRIENTS, type Nutrients } from '../../domain/nutrients';
 import { suggestKcal } from '../../domain/quickEntry';
 import { formatNumber } from '../../ui/format';
 import { parseAmount, type AmountRules } from '../../ui/numberInput';
@@ -35,6 +35,10 @@ export const quickEntrySchema = z
     protein: amount(GRAMS),
     fat: amount(GRAMS),
     carbs: amount(GRAMS),
+    fiber: amount(GRAMS),
+    sugars: amount(GRAMS),
+    salt: amount(GRAMS),
+    sat_fat: amount(GRAMS),
   })
   .refine((form) => [form.kcal, form.protein, form.fat, form.carbs].some((v) => v !== null), {
     message: 'Renseigne au moins une valeur.',
@@ -44,16 +48,22 @@ export const quickEntrySchema = z
     message: `Plus de ${formatNumber(MAX_NUTRIENT_VALUE)} kcal calculées : saisis les kcal.`,
     path: ['kcal'],
   })
-  .transform(({ label, kcal, protein, fat, carbs }): { label: string; values: Nutrients } => ({
-    label,
-    // Les nutriments supplémentaires restent inconnus (absents) : spec §5.4.
-    values: {
-      kcal: kcal ?? suggestKcal({ protein, fat, carbs }) ?? 0,
-      protein: protein ?? 0,
-      fat: fat ?? 0,
-      carbs: carbs ?? 0,
+  .transform(
+    ({ label, kcal, protein, fat, carbs, ...extras }): { label: string; values: Nutrients } => {
+      const values: Nutrients = {
+        kcal: kcal ?? suggestKcal({ protein, fat, carbs }) ?? 0,
+        protein: protein ?? 0,
+        fat: fat ?? 0,
+        carbs: carbs ?? 0,
+      };
+      // Un supplément laissé vide reste inconnu (absent) : spec §5.4.
+      for (const key of EXTRA_NUTRIENTS) {
+        const value = extras[key];
+        if (value !== null) values[key] = value;
+      }
+      return { label, values };
     },
-  }));
+  );
 
 export type QuickEntryInput = z.input<typeof quickEntrySchema>;
 export type QuickEntryOutput = z.output<typeof quickEntrySchema>;
@@ -64,4 +74,8 @@ export const EMPTY_QUICK_ENTRY: QuickEntryInput = {
   protein: '',
   fat: '',
   carbs: '',
+  fiber: '',
+  sugars: '',
+  salt: '',
+  sat_fat: '',
 };

@@ -43,6 +43,21 @@ describe('quickEntrySchema', () => {
       protein: 'Une décimale maximum.',
     });
   });
+  it('garde un supplément saisi, et laisse absent un supplément vide', () => {
+    const parsed = parse({ label: 'Resto', kcal: '850', fiber: '6,5' });
+    expect(parsed.data?.values).toEqual({ kcal: 850, protein: 0, fat: 0, carbs: 0, fiber: 6.5 });
+    expect(parsed.data !== undefined && 'salt' in parsed.data.values).toBe(false);
+  });
+  it('un supplément seul ne suffit pas', () => {
+    expect(messages({ label: 'X', fiber: '3' })).toEqual({
+      kcal: 'Renseigne au moins une valeur.',
+    });
+  });
+  it('refuse un supplément invalide', () => {
+    expect(messages({ label: 'X', kcal: '100', salt: '1,25' })).toEqual({
+      salt: 'Une décimale maximum.',
+    });
+  });
   it('refuse des kcal calculées au-delà de 9 999', () => {
     expect(messages({ label: 'A', fat: '1200' })).toEqual({
       kcal: `Plus de ${formatNumber(9999)} kcal calculées : saisis les kcal.`,

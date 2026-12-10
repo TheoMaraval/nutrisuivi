@@ -113,4 +113,25 @@ describe('QuickEntryForm', () => {
     unmount();
     expect(onPendingChange).toHaveBeenLastCalledWith(false);
   });
+
+  it('affiche les champs des suppléments suivis et les transmet', async () => {
+    const onAdd = vi.fn();
+    render(<QuickEntryForm onAdd={onAdd} extras={['fiber']} />);
+    expect(screen.queryByLabelText('Sel (g)')).not.toBeInTheDocument();
+    await fill({ Nom: 'Resto', 'Énergie (kcal)': '850', 'Fibres (g)': '6' });
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter au repas' }));
+    expect(onAdd).toHaveBeenCalledWith('Resto', {
+      kcal: 850,
+      protein: 0,
+      fat: 0,
+      carbs: 0,
+      fiber: 6,
+    });
+  });
+  it('un supplément rempli compte comme une saisie en attente', async () => {
+    const onPendingChange = vi.fn();
+    render(<QuickEntryForm onAdd={vi.fn()} extras={['fiber']} onPendingChange={onPendingChange} />);
+    await fill({ 'Fibres (g)': '6' });
+    expect(onPendingChange).toHaveBeenLastCalledWith(true);
+  });
 });
