@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MAX_NUTRIENT_VALUE } from '../../domain/limits';
-import { EXTRA_NUTRIENTS, type ExtraNutrient, type Nutrients } from '../../domain/nutrients';
+import type { Nutrients } from '../../domain/nutrients';
 import { formatNumber } from '../../ui/format';
 import { amountToText } from '../../ui/numberInput';
 
@@ -84,14 +84,14 @@ export const DEFAULT_GOAL_INPUT: GoalFormInput = {
 
 /** Texte de formulaire d'un objectif existant (préremplissage). */
 export function goalToInput(values: Nutrients): GoalFormInput {
-  const extras = Object.fromEntries(
-    EXTRA_NUTRIENTS.map((key) => [key, amountToText(values[key] ?? null)]),
-  ) as Record<ExtraNutrient, string>;
   return {
     kcal: String(values.kcal),
     protein: amountToText(values.protein),
     fat: amountToText(values.fat),
     carbs: amountToText(values.carbs),
-    ...extras,
+    fiber: amountToText(values.fiber ?? null),
+    sugars: amountToText(values.sugars ?? null),
+    salt: amountToText(values.salt ?? null),
+    sat_fat: amountToText(values.sat_fat ?? null),
   };
 }

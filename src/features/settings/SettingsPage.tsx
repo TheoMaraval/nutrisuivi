@@ -37,7 +37,7 @@ function SettingsLink({
       <Icon aria-hidden className="size-5 shrink-0 text-brand-to" />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{label}</span>
-        {detail && <span className="block truncate text-sm text-mut">{detail}</span>}
+        {detail && <span className="block text-sm text-mut">{detail}</span>}
       </span>
       <ChevronRight aria-hidden className="size-5 shrink-0 text-mut" />
     </Link>

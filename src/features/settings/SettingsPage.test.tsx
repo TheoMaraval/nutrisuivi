@@ -30,7 +30,10 @@ beforeEach(() => {
   consoleError.mockClear();
   vi.spyOn(console, 'error').mockImplementation(consoleError);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 describe('SettingsPage', () => {
   it('déconnecte au clic', async () => {
@@ -67,7 +70,10 @@ describe('SettingsPage', () => {
     const link = screen.getByRole('link', { name: /Objectifs/ });
     expect(link).toHaveAttribute('href', '/reglages/objectifs');
     expect(link).toHaveTextContent(`${formatNumber(1650).replace(/\s/g, ' ')} kcal`);
-    vi.useRealTimers();
+  });
+  it('n’affiche pas de résumé sans objectif', () => {
+    renderPage();
+    expect(screen.getByRole('link', { name: 'Objectifs' })).toBeInTheDocument();
   });
   it('mène au suivi (tolérances et nutriments)', () => {
     renderPage();

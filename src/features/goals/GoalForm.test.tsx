@@ -60,6 +60,25 @@ describe('GoalForm', () => {
         <p>Date d’effet</p>
       </GoalForm>,
     );
-    expect(screen.getByText('Date d’effet')).toBeInTheDocument();
+    const extra = screen.getByText('Date d’effet');
+    const button = screen.getByRole('button', { name: 'OK' });
+    expect(extra.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it('affiche l’erreur d’un supplément sous son champ', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <GoalForm
+        defaultValues={DEFAULT_GOAL_INPUT}
+        extras={['fiber']}
+        submitLabel="Valider"
+        onSubmit={onSubmit}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText('Fibres (g)'), '0');
+    await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
+    expect(screen.getByLabelText('Fibres (g)')).toHaveAccessibleDescription(
+      'Doit être supérieur à 0, ou laisse vide.',
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
