@@ -11,6 +11,7 @@ import { PrivacyPage } from '../features/privacy/PrivacyPage';
 import { ReportPage } from '../features/report/ReportPage';
 import { GoalsSettingsPage } from '../features/settings/GoalsSettingsPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { TrackingSettingsPage } from '../features/settings/TrackingSettingsPage';
 import { DayPage } from '../features/today/DayPage';
 import { AppShell } from './AppShell';
 import { GoalsGate, GuestOnly, RecoveryRedirect, RequireAuth, RequireRecovery } from './guards';
@@ -43,6 +44,7 @@ export function AppRoutes() {
                 <Route path="/bilan" element={<ReportPage />} />
                 <Route path="/reglages" element={<SettingsPage />} />
                 <Route path="/reglages/objectifs" element={<GoalsSettingsPage />} />
+                <Route path="/reglages/suivi" element={<TrackingSettingsPage />} />
               </Route>
             </Route>
           </Route>

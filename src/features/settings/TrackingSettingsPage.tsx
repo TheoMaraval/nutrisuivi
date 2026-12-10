@@ -1,0 +1,126 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useId, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { userMessage } from '../../data/errors';
+import type { Profile } from '../../data/profileRepo';
+import { useProfile, useUpdateProfile } from '../../data/queries';
+import { EXTRA_NUTRIENTS, NUTRIENT_LABELS } from '../../domain/nutrients';
+import { Button } from '../../ui/Button';
+import { FormAlert } from '../../ui/FormAlert';
+import { LoadError } from '../../ui/LoadError';
+import { TextField } from '../../ui/TextField';
+import { SettingsCard, SettingsSubpage } from './SettingsSubpage';
+import { trackingSchema, type TrackingInput, type TrackingOutput } from './trackingSchema';
+
+export function TrackingSettingsPage() {
+  const profile = useProfile();
+
+  if (!profile.data) {
+    return (
+      <SettingsSubpage title="Suivi">
+        {profile.isError ? (
+          <LoadError
+            title="Impossible de charger tes réglages."
+            message={userMessage(profile.error)}
+            onRetry={() => void profile.refetch()}
+          />
+        ) : (
+          <p role="status" className="text-sm text-mut">
+            Chargement de tes réglages…
+          </p>
+        )}
+      </SettingsSubpage>
+    );
+  }
+
+  return (
+    <SettingsSubpage title="Suivi">
+      <TrackingForm profile={profile.data} key={profile.data.userId} />
+    </SettingsSubpage>
+  );
+}
+
+function TrackingForm({ profile }: { profile: Profile }) {
+  const updateProfile = useUpdateProfile();
+  const ids = { tolerances: useId(), extras: useId() };
+  const [saved, setSaved] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isSubmitting },
+  } = useForm<TrackingInput, unknown, TrackingOutput>({
+    resolver: zodResolver(trackingSchema),
+    defaultValues: {
+      kcalPct: String(profile.tolerances.kcalPct),
+      macroPct: String(profile.tolerances.macroPct),
+      extraNutrients: [...profile.extraNutrients],
+    },
+  });
+  const [kcalPct, macroPct] = useWatch({ control, name: ['kcalPct', 'macroPct'] });
+
+  const onSubmit = handleSubmit(async (values) => {
+    setSaved(false);
+    setFormError(null);
+    try {
+      await updateProfile.mutateAsync({ userId: profile.userId, patch: values });
+      setSaved(true);
+    } catch (error) {
+      setFormError(userMessage(error));
+    }
+  });
+
+  return (
+    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+      {saved && <FormAlert tone="success">Réglages enregistrés.</FormAlert>}
+      {formError && <FormAlert tone="error">{formError}</FormAlert>}
+
+      <SettingsCard title="Tolérances" titleId={ids.tolerances}>
+        <div className="grid grid-cols-2 gap-3">
+          <TextField
+            label="Tolérance sur les kcal (%)"
+            inputMode="numeric"
+            autoComplete="off"
+            error={errors.kcalPct?.message}
+            {...register('kcalPct')}
+          />
+          <TextField
+            label="Tolérance sur chaque macro (%)"
+            inputMode="numeric"
+            autoComplete="off"
+            error={errors.macroPct?.message}
+            {...register('macroPct')}
+          />
+        </div>
+        <p className="text-sm text-mut">
+          Vert : écart d’au plus {kcalPct?.trim() || '…'} % sur les kcal et{' '}
+          {macroPct?.trim() || '…'} % sur chaque macro. Orange : jusqu’au double. Rouge : au-delà.
+        </p>
+      </SettingsCard>
+
+      <SettingsCard title="Nutriments suivis" titleId={ids.extras}>
+        <p className="text-sm text-mut">
+          Affichés dans le Jour, la saisie et le bilan. Ils n’entrent pas dans le statut du jour.
+        </p>
+        <div className="flex flex-col">
+          {EXTRA_NUTRIENTS.map((key) => (
+            <label key={key} className="flex min-h-11 cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                value={key}
+                className="size-5 accent-brand-to"
+                {...register('extraNutrients')}
+              />
+              {NUTRIENT_LABELS[key]}
+            </label>
+          ))}
+        </div>
+      </SettingsCard>
+
+      <Button type="submit" loading={isSubmitting}>
+        Enregistrer
+      </Button>
+    </form>
+  );
+}
