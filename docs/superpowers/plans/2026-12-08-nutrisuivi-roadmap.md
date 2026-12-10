@@ -2,7 +2,7 @@
 
 Spec de référence : [`docs/superpowers/specs/2026-12-08-nutrisuivi-design.md`](../specs/2026-12-08-nutrisuivi-design.md)
 
-**État au 2026-12-10 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Le 2026-12-10, le plan 5 a été exécuté sur `feat/plan-5-reglages-rgpd`, tagué (`plan-5-reglages-rgpd`), fusionné dans `main` et publié. Écart au cycle : décision du propriétaire, il est parti en ligne sans test réel complet (voir « Points reportés lors du plan 5 »). Prochaine étape : ce test réel, sur le site en ligne, puis la passe de finition et le CAPTCHA avant toute diffusion publique.**
+**État au 2026-12-10 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Le 2026-12-10, le plan 5 a été exécuté sur `feat/plan-5-reglages-rgpd`, tagué (`plan-5-reglages-rgpd`), fusionné dans `main` et publié. Écart au cycle : décision du propriétaire, il est parti en ligne sans test réel complet (voir « Points reportés lors du plan 5 »). Prochaine étape : ce test réel, sur le site en ligne, puis la passe de finition et le CAPTCHA avant toute diffusion publique.** **Le 2026-12-10, le plan 7 (passe de finition) a été exécuté sur `feat/plan-7-finition` (non poussée) : il attend le test réel du propriétaire (liste dans « Points reportés lors du plan 7 »), puis le tag `plan-7-finition` et la fusion `--no-ff` dans `main`. Le test réel du plan 5 reste à faire en parallèle ; ensuite CAPTCHA et page Confidentialité avant toute diffusion publique.**
 
 La spec est découpée en 6 plans successifs, suivis d'une passe de finition (plan 7). Chacun produit un logiciel qui fonctionne et se teste. Un plan n'est rédigé en détail qu'une fois le précédent terminé, à partir du code réel, pour que chemins, types et signatures restent exacts.
 
@@ -14,7 +14,7 @@ La spec est découpée en 6 plans successifs, suivis d'une passe de finition (pl
 | 4 | **Historique et bilan** — [plan détaillé](2026-12-09-plan-4-historique-bilan.md) | Calendrier mensuel par statut, Bilan semaine / mois (score, série, barres kcal, moyennes, répartition P/L/G) | 5.6–5.9, 6 (Historique, Bilan), 13.4–13.5 | ✅ fait |
 | 5 | **Réglages et RGPD** — [plan détaillé](2026-12-09-plan-5-reglages-rgpd.md) | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | ✅ publié, test réel à faire en ligne |
 | 6 | **PWA, CI/CD et mise en ligne** — [plan détaillé](2026-12-09-plan-6-pwa-mise-en-ligne.md) | `vite-plugin-pwa` (manifest, icônes, cache, bandeau hors ligne), workflow CI + déploiement GitHub Pages, workflow anti-pause, README pas à pas (Supabase, Brevo, variables GitHub) | 6 (hors ligne), 11, 13.7, 13.9 | ✅ fait |
-| 7 | **Passe de finition** — [plan détaillé](2026-12-10-plan-7-finition.md) | Retour arrière sans étapes de période, Semaine → Mois au mois d'origine, Bilan sans série en échec, contraste des anneaux, accessibilité (listes, tuiles, calendrier, annonces), finitions des Réglages, de Mes aliments, des favoris et de l'export, espaces insécables | points reportés des plans 4 à 6 | 📝 plan écrit, à exécuter |
+| 7 | **Passe de finition** — [plan détaillé](2026-12-10-plan-7-finition.md) | Retour arrière sans étapes de période, Semaine → Mois au mois d'origine, Bilan sans série en échec, contraste des anneaux, accessibilité (listes, tuiles, calendrier, annonces), finitions des Réglages, de Mes aliments, des favoris et de l'export, espaces insécables | points reportés des plans 4 à 6 | ✅ exécuté, en attente du test réel du propriétaire |
 
 ## Prérequis à fournir par le propriétaire
 
@@ -133,24 +133,24 @@ Corrigés en cours de plan :
 - ✅ **Outillage** : `testTimeout: 15_000` ajouté à Vitest (la suite complète dépassait 5 s sous charge, `EntryForm` en tête) ; fichier parasite `src/features/report/old.tsx` retiré (il cassait lint et typecheck).
 
 À vérifier au test réel :
-- **VoiceOver** : `PeriodNav` rend un `h2` à la fois `aria-live` et focalisé quand « suivante » devient indisponible, l'annonce peut être double. Piste : un `span` `sr-only` `aria-live` séparé (attention aux `getByText` des tests des écrans) ;
-- à 375 px : libellés des tuiles de l'Historique (« Meilleure série » en `text-xs` passe sans doute sur deux lignes, valeurs décalées) ; « Cible : Protéines 25 % · … » se coupe entre le nombre et « % » (espaces insécables, aussi `ScoreCard`) ;
+- ✅ traité au plan 7 : **VoiceOver** : `PeriodNav` rend un `h2` à la fois `aria-live` et focalisé quand « suivante » devient indisponible, l'annonce peut être double. Piste : un `span` `sr-only` `aria-live` séparé (attention aux `getByText` des tests des écrans) ;
+- à 375 px : libellés des tuiles de l'Historique (« Meilleure série » en `text-xs` passe sans doute sur deux lignes, valeurs décalées), reste à voir au test réel ; ✅ traité au plan 7 : « Cible : Protéines 25 % · … » ne se coupe plus entre le nombre et « % » (espaces insécables, aussi `ScoreCard`) ;
 - à 375 px : mois de 31 jours du Bilan, une colonne fait environ 7,8 px et le repère « Écart » rogné reste proche du point de 6 px ;
 - couleurs des repères en clair et en sombre (bandeau de la semaine, calendrier, barres), et trait gris « Rien saisi » ;
-- contraste en clair : `status-none` (`#c9d6d1`) sur carte blanche (≈ 1,4:1, sous les 3:1 de WCAG 1.4.11, compensé par le libellé) et remplissages lipides / glucides sur leur piste (≈ 1,3–2,5:1, valeurs imprimées au-dessus) ; même motif que les anneaux du plan 3.
+- contraste en clair : `status-none` (`#c9d6d1`) sur carte blanche (≈ 1,4:1, sous les 3:1 de WCAG 1.4.11, compensé par le libellé : laissé tel quel, décision 6 du plan 7) ; ✅ traité au plan 7 : remplissages lipides / glucides et anneaux (fins de dégradé à 3:1 au moins en clair) ; le mode sombre ne change pas.
 
 Décisions du propriétaire à prendre :
-- l'Historique (`HistoryPage.tsx`) et le Bilan (`ReportPage.tsx`) ajoutent une entrée d'historique à chaque changement de mois, de période ou d'onglet Semaine / Mois : le retour arrière remonte les périodes. Garder (push) ou remplacer (`replace`) ?
-- l'échec de la seule fenêtre de série (90 j) masque tout le Bilan (`ReportPage.tsx`) : le garder, ou afficher le reste du bilan sans la série ?
-- Mois (octobre) → Semaine (26 oct – 1er nov) → Mois donne novembre et non octobre (décision 6 du plan appliquée à la lettre) : acceptable ?
+- ✅ traité au plan 7 : l'Historique (`HistoryPage.tsx`) et le Bilan (`ReportPage.tsx`) ajoutent une entrée d'historique à chaque changement de mois, de période ou d'onglet Semaine / Mois : le retour arrière remonte les périodes. Garder (push) ou remplacer (`replace`) ?
+- ✅ traité au plan 7 : l'échec de la seule fenêtre de série (90 j) masque tout le Bilan (`ReportPage.tsx`) : le garder, ou afficher le reste du bilan sans la série ? Décision du propriétaire : le Bilan s'affiche sans la série.
+- ✅ traité au plan 7 : Mois (octobre) → Semaine (26 oct – 1er nov) → Mois donne novembre et non octobre (décision 6 du plan appliquée à la lettre) : acceptable ?
 
 À surveiller :
 - les résumés de l'Historique et du Bilan ne sont pas optimistes : une relecture après la dernière mutation de repas. `onSettled` attend la relecture des repas et des résumés (`data/queries.ts`) et une mutation suivante attend derrière ; si lenteur, `void invalidateQueries(summaries)` ;
 - la série en cours est plafonnée à « 90 j et plus » (`STREAK_WINDOW_DAYS`) ;
 - `DayPage` évalue avec les tolérances par défaut pendant le chargement du profil, `useDayEvaluations` attend le profil : le bandeau peut brièvement différer de l'Historique si les tolérances diffèrent (différence voulue) ;
-- `MACROS` (`['protein','fat','carbs']`) est défini deux fois (`EnergySplitCard`, `MacroAverages`) : l'exporter depuis `domain/nutrients` ;
-- changement de période : squelette à chaque fois (pas de `placeholderData`), la page saute ; pendant le chargement, chaque jour passé du calendrier et du bandeau montre le trait « Rien saisi » (un espaceur neutre serait plus juste) ; tuiles à « – » avant la valeur (la spec §6 demande des placeholders) ;
-- `role="status"` monté déjà rempli (Historique, Bilan) : pas toujours annoncé par NVDA / JAWS ;
+- ✅ traité au plan 7 : `MACROS` (`['protein','fat','carbs']`) est défini deux fois (`EnergySplitCard`, `MacroAverages`) : l'exporter depuis `domain/nutrients` ;
+- changement de période : squelette à chaque fois (pas de `placeholderData`), la page saute (reste reporté) ; ✅ traité au plan 7 : pendant le chargement, le calendrier ne montre plus de trait « Rien saisi » (espaceur neutre ; `WeekStrip` le dessine encore, voir plan 7) ; tuiles à « – » avant la valeur (la spec §6 demande des placeholders) ;
+- ✅ traité au plan 7 : `role="status"` monté déjà rempli (Historique, Bilan) : pas toujours annoncé par NVDA / JAWS ;
 - `Number()` d'une valeur absurde du RPC donne `NaN` sans erreur (`summariesRepo.ts`, risque nul : `coalesce` en SQL) ; `goalForDate` re-trie les objectifs à chaque jour ou barre (négligeable à 90 jours) ;
 - `useDayEvaluations` : `days` vide non vérifié (à documenter « non vide »), `evaluations`, `goals` et `retry` recréés à chaque rendu (`useMemo` si un écran les met en dépendance) ;
 - `calendarWeeks` accepte une période semaine (une ligne) ; `ICON_BUTTON` exporté depuis `PeriodNav.tsx` (style dans un module composant) ; `DayPage` ne profite pas du repli de focus de `PeriodNav` ; `NO_GOAL_MARKER` reste local à `WeekStrip` ;
@@ -160,11 +160,11 @@ Décisions du propriétaire à prendre :
 - les commits des tâches 2 et 3 portent la ligne `Co-Authored-By: Claude Sonnet 5.5` (implémenteurs Sonnet) au lieu de la ligne Opus du plan ; sans conséquence.
 
 Polissage et accessibilité (à traiter avec une passe de finition) :
-- `role="list"` sur `StatusLegend`, `EnergySplitCard` et les listes sans puces (le `list-style: none` fait perdre le rôle liste à VoiceOver / Safari) ;
-- `MonthCalendar` : `aria-disabled` sur un `<span>` sans rôle n'a aucun effet (idem `WeekStrip`, le sens est porté par « , à venir ») ; `hover:opacity-80` baisse le contraste du texte et ne s'anime pas ; le contour de focus déborde d'environ 2 px sur la case voisine à 375 px ; « 1 » visible contre « 1er » dans le nom accessible (WCAG 2.5.3) ;
-- `StatTile` : libellé et valeur dans deux `<p>` non reliés ; espaces insécables avant les unités (« 71 % » ne doit pas se couper) ;
-- `KcalChart` : « Pointillés : objectif … » est lu par les lecteurs d'écran alors que le dessin est masqué (`aria-hidden` possible) ;
-- `MacroAverages` : « Fibres : – g en moyenne, sans objectif » est maladroit pour une valeur inconnue ; légende « Trait : ton objectif » absente ; pastille de couleur devant chaque libellé d'`EnergySplitCard` pour lier couleur et macro ;
+- ✅ traité au plan 7 : `role="list"` sur `StatusLegend`, `EnergySplitCard` et les listes sans puces (le `list-style: none` fait perdre le rôle liste à VoiceOver / Safari) ;
+- ✅ traité au plan 7 : `MonthCalendar` : `aria-disabled` sur un `<span>` sans rôle n'a aucun effet (idem `WeekStrip`, le sens est porté par « , à venir ») ; `hover:opacity-80` baisse le contraste du texte et ne s'anime pas ; le contour de focus déborde d'environ 2 px sur la case voisine à 375 px ; « 1 » visible contre « 1er » dans le nom accessible (WCAG 2.5.3) ;
+- ✅ traité au plan 7 : `StatTile` : libellé et valeur dans deux `<p>` non reliés ; espaces insécables avant les unités (« 71 % » ne doit pas se couper) ;
+- ✅ traité au plan 7 : `KcalChart` : « Pointillés : objectif … » est lu par les lecteurs d'écran alors que le dessin est masqué (`aria-hidden` possible) ;
+- ✅ traité au plan 7 : `MacroAverages` : « Fibres : – g en moyenne, sans objectif » est maladroit pour une valeur inconnue ; légende « Trait : ton objectif » absente ; pastille de couleur devant chaque libellé d'`EnergySplitCard` pour lier couleur et macro ;
 - cosmétique : `calendarWeeks` renvoie un type non `readonly` ; « 90 j et plus » (texte d'interface) dans un commentaire du domaine ; import de `HistoryPage` entre deux imports `auth` dans `routes.tsx` ; mock de `queries.test.tsx` qui renvoie `['jour']` au lieu d'un `DayTotals` ; helper `tile()` de `HistoryPage.test` lié au DOM de `StatTile`.
 
 Plan 5 (Réglages et RGPD) — ✅ traité au plan 5 :
@@ -183,7 +183,7 @@ Avant toute diffusion publique du lien :
 - CAPTCHA (Cloudflare Turnstile) sur l'inscription et le mot de passe oublié, à déclarer sur la page Confidentialité (décision 16).
 
 Passe de finition :
-- contraste des anneaux lipides / glucides en clair ; points « À vérifier au test réel » et « Polissage » du plan 4.
+- ✅ traité au plan 7 : contraste des anneaux lipides / glucides en clair, et « Polissage » du plan 4 (sauf cosmétique) ; les points « À vérifier au test réel » du plan 4 restent reportés quand ils demandent un iPhone ou un test réel.
 
 Écarts du plan :
 - logo du propriétaire (pomme au bol, `public/icon.svg` vectorisé) au lieu des anneaux ;
@@ -242,23 +242,23 @@ Réglage du tableau de bord à envisager :
 - l'alerte Supabase « Leaked Password Protection Disabled » (vérification des mots de passe fuités, Authentication › Passwords) ; elle dépend de l'offre du projet.
 
 Objectifs et suivi :
-- préremplir le formulaire avec l'objectif en vigueur à la date choisie (`goalForDate`) plutôt qu'avec celui d'aujourd'hui ;
-- libellé « En vigueur » quand il ne reste qu'un objectif à venir ;
-- résumé d'objectif construit deux fois (sommaire et sous-page) ; « P / L / G » mal lu par les lecteurs d'écran ;
-- erreur de date affichée seulement après validation du reste ; date par défaut qui ne suit pas minuit ; « Réglages enregistrés. » reste affiché après une nouvelle modification ;
-- espace insécable avant « % » à décider pour tout le projet ;
-- les règles de saisie numérique existent encore en deux versions (`goalSchema` et `features/shared/amountSchema`), aux messages différents.
+- ✅ traité au plan 7 : préremplir le formulaire avec l'objectif en vigueur à la date choisie (`goalForDate`) plutôt qu'avec celui d'aujourd'hui ;
+- ✅ traité au plan 7 : libellé « En vigueur » quand il ne reste qu'un objectif à venir ;
+- ✅ traité au plan 7 : résumé d'objectif construit deux fois (sommaire et sous-page) ; « P / L / G » mal lu par les lecteurs d'écran ;
+- ✅ traité au plan 7 : erreur de date affichée seulement après validation du reste ; date par défaut qui ne suit pas minuit ; « Réglages enregistrés. » reste affiché après une nouvelle modification ;
+- ✅ traité au plan 7 : espace insécable avant « % » à décider pour tout le projet ;
+- ✅ traité au plan 7 : les règles de saisie numérique existent encore en deux versions (`goalSchema` et `features/shared/amountSchema`), aux messages différents.
 
 Navigation et formulaires :
-- le lien « Réglages » des sous-pages empile une entrée d'historique (même choix push / replace que l'Historique et le Bilan) ;
+- ✅ traité au plan 7 : le lien « Réglages » des sous-pages empile une entrée d'historique (même choix push / replace que l'Historique et le Bilan) ;
 - quitter une sous-page, archiver un aliment ou fermer une fiche abandonne les saisies en cours sans prévenir (aucun `isDirty` dans le projet) ; supprimer l'objectif en vigueur réinitialise le formulaire ;
-- les erreurs inattendues des enregistrements (Objectifs, Suivi) ne passent pas par `logError` ;
-- le bouton de fermeture du `Sheet` reste actif pendant un envoi (les panneaux concernés le neutralisent eux-mêmes) ; le focus initial va sur le panneau.
+- ✅ traité au plan 7 : les erreurs inattendues des enregistrements (Objectifs, Suivi) ne passent pas par `logError` ;
+- ✅ traité au plan 7 : le bouton de fermeture du `Sheet` reste actif pendant un envoi (`busy`) ; le focus initial va sur le panneau (reste tel quel).
 
 Aliments et favoris :
-- le toast d'archivage ne dit pas que l'aliment est masqué tant que « Afficher les archivés » est décoché ;
+- ✅ traité au plan 7 : le toast d'archivage ne dit pas que l'aliment est masqué tant que « Afficher les archivés » est décoché ;
 - `delete_food` : `check_favorite_items` ne verrouille pas les aliments cités (course négligeable entre deux appareils) ; un `DELETE` direct sur `foods` par l'API contourne l'archivage (propres données seulement) ;
-- les favoris illisibles ne sont pas journalisés ;
+- ✅ traité au plan 7 : les favoris illisibles ne sont pas journalisés (une fois par montage, voir plan 7) ;
 - modifier un aliment change le recalcul d'un ancien repas ou d'un favori quand on y modifie une quantité (comportement du plan 3, devenu atteignable) ;
 - tests : « `mutateAsync` attend la relecture » n'est pas prouvé par un test avec observateur ; tests `setQueryData` de `queries.test.tsx` peu probants ; mocks inutiles (`goals.list`, `profile.get`).
 
@@ -267,8 +267,52 @@ Confidentialité (avant une diffusion plus large) :
 - les journaux techniques (Supabase Auth, Brevo) survivent à la suppression du compte : mentionné sur la page, durée exacte à préciser si besoin.
 
 Export :
-- le zip CSV ne contient ni l'email ni la date d'export, contrairement au JSON ;
-- CSV au format RFC 4180 (virgule, point décimal) : dans un Excel français, l'ouvrir par « Données › À partir d'un fichier texte/CSV » ; à indiquer dans l'app si besoin ;
+- ✅ traité au plan 7 : le zip CSV ne contient ni l'email ni la date d'export, contrairement au JSON (`a_propos.csv`) ;
+- ✅ traité au plan 7 : CSV au format RFC 4180 (virgule, point décimal) : une phrase d'aide sur l'ouverture dans Excel est affichée ; à vérifier dans Excel FR au test réel ;
 - pas de neutralisation des formules (`=`, `+`, `-`, `@`) : données brutes de l'utilisateur, choix assumé.
 
 Tests manquants reportés du plan 6 : double clic sur `#/lien`, parcours de récupération complet jusqu'à `/nouveau-mot-de-passe`, enregistrement d'un repas existant et « Supprimer ce repas » hors ligne.
+
+## Points reportés lors du plan 7
+
+Issus de l'exécution et des revues du plan 7 (branche `feat/plan-7-finition`, non poussée ; tag `plan-7-finition` à poser après le test réel).
+
+Hors périmètre du plan (décision 15), toujours reportés :
+- CAPTCHA (Cloudflare Turnstile) sur l'inscription et le mot de passe oublié ;
+- identité et contact du responsable sur la page Confidentialité, droit de réclamation auprès de la CNIL (adresse de contact à fournir par le propriétaire) ;
+- avertissement avant de quitter un formulaire modifié (`isDirty` ; `useBlocker` n'existe pas avec `HashRouter`) ;
+- tests manquants des plans 4 à 6 (listés plus haut) ;
+- points qui demandent un iPhone : barre d'état, double marge des bandeaux, toast hors ligne ;
+- cosmétique du plan 4 : `calendarWeeks` en `readonly`, mock de `queries.test.tsx`, helper `tile()`, ordre des imports de `routes.tsx` ;
+- espace insécable avant « : », « ; », « ! », « ? ».
+
+Nouveaux points, issus des revues :
+- Bilan : après un « Réessayer » réussi (série ou page), le focus clavier retombe en haut de page ; aucun retour visuel pendant la relecture ;
+- changement de période sans cache : « Chargement… » puis le libellé de période sont annoncés à la suite (VoiceOver iOS peut les fusionner) ; piste : n'afficher le texte de chargement qu'après environ 500 ms ;
+- la pastille de série de la carte de score est démontée puis remontée à chaque chargement et peut être relue ;
+- `WeekStrip` affiche « 1 » au lieu de « 1er » et dessine encore un repère vide pendant le chargement ;
+- focus du jour en cours dans le calendrier : le contour recouvre l'anneau « aujourd'hui » ;
+- anneau kcal contre sa piste teintée : 2,86:1 (la valeur est aussi donnée en texte) ;
+- `parseAmount` refuse un nombre recopié avec séparateur de milliers (« 1 650 » avec U+202F) ; piste : retirer les blancs entre chiffres ;
+- export CSV : décimale en point, à vérifier dans Excel FR pendant le test réel (ajouter une phrase d'aide si besoin) ; valeurs commençant par `=`, `+`, `-` ou `@` non neutralisées (risque faible, données de l'utilisateur) ;
+- favoris illisibles journalisés une fois par montage (pas de déduplication) ;
+- légende « Pointillés » du graphique kcal : compte aussi les objectifs des jours à venir ;
+- un supplément en erreur masque l'indice « Facultatif » ;
+- écran Jour : changer de jour ajoute encore une entrée d'historique (la décision ne visait que l'Historique et le Bilan) ;
+- « / 1 650 kcal » garde une espace normale après « / » (span en `nowrap`, sans effet) ;
+- à confirmer par le propriétaire : depuis la semaine passée du 30 nov. au 6 déc., « Mois » affiche novembre (mois où commence la semaine, règle choisie).
+
+Test réel à faire par le propriétaire (sur le site en local ou en ligne, à 375 px, en clair et en sombre) :
+- retour arrière après un changement de mois ou de période (Historique, Bilan) : il ramène à l'écran précédent, pas au mois précédent ;
+- lien « Réglages » d'une sous-page (et Compte → Mot de passe) : il n'ajoute pas d'étape de retour ;
+- Bilan : Semaine → Mois revient au mois d'origine ;
+- Bilan quand la série échoue (difficile à provoquer : couper le réseau) : le reste du bilan reste affiché, « Réessayer la série » ;
+- anneaux lipides et glucides lisibles en clair (écran Jour, Bilan) ;
+- calendrier de l'Historique : survol, focus clavier, « 1er », tuiles « Meilleure série » ;
+- Réglages › Objectifs : date au-dessus des valeurs, préremplissage selon la date, saisie conservée quand la date change, messages « enregistré » effacés à la modification, focus sur le message ou la première erreur ;
+- Réglages › Suivi : message d'enregistrement effacé à la modification ;
+- Mes aliments : toast d'archivage (dit que l'aliment est masqué) ;
+- panneaux (aliment, favori, suppression de compte) qui ne se ferment pas pendant un envoi (Fermer, Échap, fond) ;
+- export CSV : `a_propos.csv` (app, date d'export, email), phrase d'aide, ouverture dans Excel FR ;
+- espaces insécables : « 25 % », « 100 g », « 1 650 kcal » jamais coupés ;
+- lecteur d'écran si possible (VoiceOver) : annonce unique de la période, listes, tuiles de statistiques, légendes.
