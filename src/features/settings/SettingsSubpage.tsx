@@ -2,6 +2,11 @@ import { ChevronLeft } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
+/** État à poser sur tout lien vers une sous-page : son lien de retour recule au lieu d'empiler une étape. */
+export function backState(to: string) {
+  return { backTo: to };
+}
+
 /** Mise en page d'une sous-page des Réglages : retour, titre, contenu en cartes. */
 export function SettingsSubpage({
   title,
@@ -9,21 +14,32 @@ export function SettingsSubpage({
   children,
 }: {
   title: string;
-  /** Lien de retour ; par défaut le sommaire des Réglages. */
+  /**
+   * Lien de retour ; par défaut le sommaire des Réglages. Les liens qui mènent ici posent
+   * `state={backState(back.to)}` pour que le retour recule au lieu d'empiler une étape.
+   */
   back?: { to: string; label: string };
   children: ReactNode;
 }) {
   const location = useLocation();
   const navigate = useNavigate();
   // Venu de la page de retour (état posé par son lien) : on recule au lieu d'empiler une étape.
-  const cameFromBack = (location.state as { from?: unknown } | null)?.from === back.to;
+  const cameFromBack = (location.state as { backTo?: unknown } | null)?.backTo === back.to;
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),1.5rem)]">
       <Link
         to={back.to}
         replace
         onClick={(event) => {
-          if (!cameFromBack) return;
+          if (
+            !cameFromBack ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
           event.preventDefault();
           void navigate(-1);
         }}

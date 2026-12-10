@@ -1,10 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Goal } from '../../domain/goals';
 import { formatNumber } from '../../ui/format';
 import { GOAL } from '../../test/fixtures';
 import { SettingsPage } from './SettingsPage';
+import { backState } from './SettingsSubpage';
 
 const mocks = vi.hoisted(() => ({
   goals: { data: [] as Goal[] } as { data?: Goal[] },
@@ -30,7 +32,23 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function Arrival() {
+  return <p data-testid="state">{JSON.stringify(useLocation().state)}</p>;
+}
+
 describe('SettingsPage', () => {
+  it('pose l’état de retour en menant à une sous-page', async () => {
+    render(
+      <MemoryRouter initialEntries={['/reglages']}>
+        <Routes>
+          <Route path="/reglages" element={<SettingsPage />} />
+          <Route path="/reglages/objectifs" element={<Arrival />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole('link', { name: /Objectifs/ }));
+    expect(screen.getByTestId('state')).toHaveTextContent(JSON.stringify(backState('/reglages')));
+  });
   it('affiche le titre et ne propose plus la déconnexion', () => {
     renderPage();
     expect(screen.getByRole('heading', { level: 1, name: 'Réglages' })).toBeInTheDocument();

@@ -14,6 +14,7 @@ import { goalForDate } from '../../domain/goals';
 import { formatNutrient, formatNumber } from '../../ui/format';
 import { useAuth } from '../auth/AuthProvider';
 import { useToday } from '../shared/useToday';
+import { backState } from './SettingsSubpage';
 
 const ROW_CLASS =
   'flex min-h-14 items-center gap-3 rounded-card bg-card px-4 py-3 shadow-card transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to';
@@ -30,7 +31,7 @@ function SettingsLink({
   detail?: string;
 }) {
   return (
-    <Link to={to} state={{ from: '/reglages' }} className={ROW_CLASS}>
+    <Link to={to} state={backState('/reglages')} className={ROW_CLASS}>
       <Icon aria-hidden className="size-5 shrink-0 text-brand-to" />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{label}</span>
