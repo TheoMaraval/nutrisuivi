@@ -81,4 +81,34 @@ describe('GoalForm', () => {
     );
     expect(onSubmit).not.toHaveBeenCalled();
   });
+  it('vérifie les champs extérieurs en même temps que les siens', async () => {
+    const onSubmit = vi.fn();
+    const validateExtra = vi.fn().mockReturnValue(false);
+    render(
+      <GoalForm
+        defaultValues={DEFAULT_GOAL_INPUT}
+        submitLabel="Valider"
+        onSubmit={onSubmit}
+        validateExtra={validateExtra}
+      />,
+    );
+    await userEvent.clear(screen.getByLabelText('Énergie (kcal)'));
+    await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
+    expect(validateExtra).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('Énergie (kcal)')).toHaveAccessibleDescription(/Saisis/);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+  it('signale chaque modification', async () => {
+    const onEdit = vi.fn();
+    render(
+      <GoalForm
+        defaultValues={DEFAULT_GOAL_INPUT}
+        submitLabel="Valider"
+        onSubmit={vi.fn()}
+        onEdit={onEdit}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText('Protéines (g)'), '1');
+    expect(onEdit).toHaveBeenCalled();
+  });
 });

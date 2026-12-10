@@ -20,7 +20,9 @@ const mocks = vi.hoisted(() => ({
   },
   save: vi.fn(),
   remove: vi.fn(),
+  logError: vi.fn(),
 }));
+vi.mock('../../ui/logError', () => ({ logError: mocks.logError }));
 vi.mock('../../data/queries', () => ({
   useGoals: () => mocks.goals,
   useProfile: () => mocks.profile,
@@ -44,6 +46,7 @@ beforeEach(() => {
   mocks.profile = { data: { extraNutrients: [] }, refetch: vi.fn() };
   mocks.save.mockReset().mockResolvedValue(GOAL);
   mocks.remove.mockReset().mockResolvedValue(undefined);
+  mocks.logError.mockReset();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -232,5 +235,46 @@ describe('GoalsSettingsPage', () => {
       'listitem',
     );
     expect(items[2]).not.toHaveTextContent(/En vigueur|À venir/);
+  });
+  it('préremplit avec l’objectif en vigueur à la date choisie', async () => {
+    renderPage();
+    const date = screen.getByLabelText('À partir du');
+    await userEvent.clear(date);
+    await userEvent.type(date, '2026-12-25');
+    expect(screen.getByLabelText('Énergie (kcal)')).toHaveValue('1500');
+  });
+  it('signale la date manquante en même temps que les autres erreurs', async () => {
+    renderPage();
+    await userEvent.clear(screen.getByLabelText('À partir du'));
+    await userEvent.clear(screen.getByLabelText('Énergie (kcal)'));
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(screen.getByText('Choisis une date.')).toBeInTheDocument();
+    expect(screen.getByText(/^Saisis /)).toBeInTheDocument();
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+  it('efface « Objectifs enregistrés. » à la modification suivante', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Objectifs enregistrés.')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Protéines (g)'), '1');
+    expect(screen.queryByText('Objectifs enregistrés.')).not.toBeInTheDocument();
+  });
+  it('un seul objectif, daté dans le futur, est « En vigueur »', () => {
+    mocks.goals = { data: [NEXT], isError: false, refetch: vi.fn() };
+    renderPage();
+    expect(screen.getByRole('region', { name: 'En vigueur' })).toHaveTextContent(
+      'il s’applique aussi aux jours précédents',
+    );
+    const history = screen.getByRole('region', { name: 'Historique' });
+    expect(history).toHaveTextContent('En vigueur');
+    expect(history).not.toHaveTextContent('À venir');
+  });
+  it('journalise une erreur inattendue d’enregistrement', async () => {
+    const boom = new Error('boom');
+    mocks.save.mockRejectedValueOnce(boom);
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await screen.findByRole('alert');
+    expect(mocks.logError).toHaveBeenCalledWith(boom, 'Enregistrement des objectifs');
   });
 });

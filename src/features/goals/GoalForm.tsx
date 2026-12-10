@@ -14,6 +14,13 @@ interface GoalFormProps {
   extras?: readonly ExtraNutrient[];
   /** Champs propres à l'écran (date d'effet), affichés avant le bouton. */
   children?: ReactNode;
+  /**
+   * Vérifie les champs hors du formulaire (date d'effet) en même temps que les siens, pour que
+   * toutes les erreurs s'affichent ensemble ; `false` bloque l'envoi.
+   */
+  validateExtra?: () => boolean;
+  /** Appelé à chaque modification d'un champ (efface un message « enregistré »). */
+  onEdit?: () => void;
 }
 
 const FIELDS = [
@@ -29,6 +36,8 @@ export function GoalForm({
   onSubmit,
   extras = [],
   children,
+  validateExtra,
+  onEdit,
 }: GoalFormProps) {
   const {
     register,
@@ -42,7 +51,13 @@ export function GoalForm({
   return (
     <form
       noValidate
-      onSubmit={handleSubmit((values) => onSubmit(values))}
+      onChange={onEdit}
+      onSubmit={(event) => {
+        const extraValid = validateExtra?.() ?? true;
+        void handleSubmit(async (values) => {
+          if (extraValid) await onSubmit(values);
+        })(event);
+      }}
       className="flex flex-col gap-4"
     >
       <div className="grid grid-cols-2 gap-3">

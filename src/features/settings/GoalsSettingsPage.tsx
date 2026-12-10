@@ -1,13 +1,14 @@
 import { Trash2 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { userMessage } from '../../data/errors';
+import { DataError, userMessage } from '../../data/errors';
 import { useDeleteGoal, useGoals, useProfile, useSaveGoal } from '../../data/queries';
 import { goalForDate, type Goal } from '../../domain/goals';
 import { isIsoDate } from '../../domain/period';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { FormAlert } from '../../ui/FormAlert';
 import { LoadError } from '../../ui/LoadError';
+import { logError } from '../../ui/logError';
 import { TextField } from '../../ui/TextField';
 import { GoalForm } from '../goals/GoalForm';
 import { goalToInput, type GoalFormOutput } from '../goals/goalSchema';
@@ -27,7 +28,9 @@ export function GoalsSettingsPage() {
   const saveGoal = useSaveGoal();
   const deleteGoal = useDeleteGoal();
   const ids = { current: useId(), edit: useId(), history: useId() };
-  const [date, setDate] = useState<string>(today);
+  // Pas de date choisie : aujourd'hui, qui suit minuit (useToday).
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const date = pickedDate ?? today;
   const [dateError, setDateError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -68,6 +71,8 @@ export function GoalsSettingsPage() {
   // formulaire, seulement l'historique vide.
   const current = goalForDate(list, today);
   const history = [...list].sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
+  // Valeurs proposées : l'objectif en vigueur à la date choisie (aujourd'hui par défaut).
+  const atDate = isIsoDate(date) ? goalForDate(list, date) : current;
 
   const dateHint = `Un objectif déjà enregistré à cette date sera remplacé. ${
     isIsoDate(date) && date < today
@@ -75,18 +80,24 @@ export function GoalsSettingsPage() {
       : 'Les jours passés gardent leur objectif.'
   }`;
 
+  function validateDate(): boolean {
+    if (isIsoDate(date)) {
+      setDateError(null);
+      return true;
+    }
+    setDateError('Choisis une date.');
+    return false;
+  }
+
   async function handleSubmit(values: GoalFormOutput): Promise<void> {
+    if (!isIsoDate(date)) return; // déjà signalé par validateDate
     setSaved(false);
     setFormError(null);
-    if (!isIsoDate(date)) {
-      setDateError('Choisis une date.');
-      return;
-    }
-    setDateError(null);
     try {
       await saveGoal.mutateAsync({ effectiveFrom: date, values });
       setSaved(true);
     } catch (error) {
+      if (!(error instanceof DataError)) logError(error, 'Enregistrement des objectifs');
       setFormError(userMessage(error));
     }
   }
@@ -102,6 +113,7 @@ export function GoalsSettingsPage() {
       setSaved(false);
       historyTitle.current?.focus();
     } catch (error) {
+      if (!(error instanceof DataError)) logError(error, 'Suppression d’un objectif');
       setDeleteError(userMessage(error));
     } finally {
       setDeleting(false);
@@ -113,7 +125,9 @@ export function GoalsSettingsPage() {
       {current && (
         <SettingsCard title="En vigueur" titleId={ids.current}>
           <p className="text-sm text-mut">
-            Depuis le {lowerFirst(longDate(current.effectiveFrom, today))}
+            {current.effectiveFrom > today
+              ? `À partir du ${lowerFirst(longDate(current.effectiveFrom, today))} ; faute d’objectif plus ancien, il s’applique aussi aux jours précédents.`
+              : `Depuis le ${lowerFirst(longDate(current.effectiveFrom, today))}`}
           </p>
           <p className="font-semibold tabular-nums">
             <GoalSummary values={current.values} extras={extras} />
@@ -121,29 +135,32 @@ export function GoalsSettingsPage() {
         </SettingsCard>
       )}
 
-      {current && (
+      {current && atDate && (
         <SettingsCard title="Modifier" titleId={ids.edit}>
           {saved && <FormAlert tone="success">Objectifs enregistrés.</FormAlert>}
           {formError && <FormAlert tone="error">{formError}</FormAlert>}
+          <TextField
+            label="À partir du"
+            type="date"
+            value={date}
+            onChange={(event) => {
+              setPickedDate(event.target.value);
+              setDateError(null);
+              setSaved(false);
+            }}
+            hint={dateHint}
+            error={dateError ?? undefined}
+          />
           <GoalForm
-            key={`${current.effectiveFrom}|${extras.join(',')}`}
-            defaultValues={goalToInput(current.values)}
+            // Remonté quand l'objectif de la date choisie change : ses valeurs sont proposées.
+            key={`${atDate.effectiveFrom}|${extras.join(',')}`}
+            defaultValues={goalToInput(atDate.values)}
             extras={extras}
             submitLabel="Enregistrer"
+            validateExtra={validateDate}
+            onEdit={() => setSaved(false)}
             onSubmit={handleSubmit}
-          >
-            <TextField
-              label="À partir du"
-              type="date"
-              value={date}
-              onChange={(event) => {
-                setDate(event.target.value);
-                setDateError(null);
-              }}
-              hint={dateHint}
-              error={dateError ?? undefined}
-            />
-          </GoalForm>
+          />
         </SettingsCard>
       )}
 
@@ -152,7 +169,7 @@ export function GoalsSettingsPage() {
           {history.map((goal) => {
             const label = longDate(goal.effectiveFrom, today);
             const badge =
-              goal.effectiveFrom > today ? 'À venir' : goal === current ? 'En vigueur' : null;
+              goal === current ? 'En vigueur' : goal.effectiveFrom > today ? 'À venir' : null;
             return (
               <li key={goal.effectiveFrom} className="flex items-center gap-2 py-2.5">
                 <div className="min-w-0 flex-1">
