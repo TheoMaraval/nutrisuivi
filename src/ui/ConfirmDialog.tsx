@@ -37,7 +37,11 @@ export function ConfirmDialog({
       onClose={pending ? () => {} : onClose}
       footer={
         <div className="flex flex-col gap-2">
-          <Button loading={pending} onClick={onConfirm} variant={danger ? 'danger' : 'primary'}>
+          <Button
+            loading={pending}
+            onClick={() => onConfirm()}
+            variant={danger ? 'danger' : 'primary'}
+          >
             {confirmLabel}
           </Button>
           <Button variant="ghost" disabled={pending} onClick={onClose}>
@@ -48,7 +52,7 @@ export function ConfirmDialog({
     >
       <div className="flex flex-col gap-3">
         {error && <FormAlert tone="error">{error}</FormAlert>}
-        {children && <p className="leading-relaxed text-mut">{children}</p>}
+        {children && <div className="leading-relaxed text-mut">{children}</div>}
       </div>
     </Sheet>
   );

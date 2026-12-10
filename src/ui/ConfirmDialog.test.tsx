@@ -39,6 +39,10 @@ describe('ConfirmDialog', () => {
     renderDialog({ error: 'La suppression a échoué.' });
     expect(screen.getByRole('alert')).toHaveTextContent('La suppression a échoué.');
   });
+  it('en mode danger, le bouton de confirmation est rouge', () => {
+    renderDialog({ danger: true });
+    expect(screen.getByRole('button', { name: 'Supprimer' })).toHaveClass('bg-status-bad-ink');
+  });
   it('pendant l’envoi, le bouton est occupé et Annuler désactivé', () => {
     renderDialog({ pending: true });
     expect(screen.getByRole('button', { name: /Supprimer/ })).toHaveAttribute('aria-busy', 'true');
