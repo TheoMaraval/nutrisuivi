@@ -18,7 +18,9 @@ const WEEKDAYS = [
 /** Case d'un jour : 44 × 44 px (spec §7), numéro et repère de statut ; contour de focus intérieur. */
 /*
  * Le contour de focus est intérieur (dehors, il déborde sur la case voisine à 375 px), donc posé sur le fond du statut :
- * il prend la couleur du texte pour rester à 3:1 minimum, et il est plus épais que les anneaux de survol et du jour en cours.
+ * il prend la couleur du texte pour rester à 3:1 minimum. Décalé de 6 px, il laisse un espace avec l'anneau du jour
+ * en cours (au bord) : le jour focalisé s'en distingue, et un jour en cours focalisé montre un double anneau.
+ * Le contenu (≈ 28 px de haut) laisse 8 px en haut et en bas de la case de 44 px : le contour (4 à 6 px) ne le recouvre pas.
  */
 const CELL =
   'mx-auto flex size-11 flex-col items-center justify-center gap-0.5 rounded-control transition-[background-color,box-shadow] duration-200';
@@ -109,7 +111,7 @@ function DayCell({ day, evaluation, loading, today }: DayCellProps) {
     <Link
       to={dayPath(day, today)}
       aria-current={inProgress ? 'date' : undefined}
-      className={`${CELL} ${tone} ${inProgress ? 'ring-2 ring-ink ring-inset' : ''} focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-current`}
+      className={`${CELL} ${tone} ${inProgress ? 'ring-2 ring-ink ring-inset' : ''} focus-visible:outline-2 focus-visible:-outline-offset-[6px] focus-visible:outline-current`}
     >
       {content}
     </Link>
