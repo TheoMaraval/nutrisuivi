@@ -20,45 +20,49 @@ import { DayPage } from '../features/today/DayPage';
 import { AppShell } from './AppShell';
 import { GoalsGate, GuestOnly, RecoveryRedirect, RequireAuth, RequireRecovery } from './guards';
 import { ScreenBoundary } from './ScreenBoundary';
+import { ScrollToTop } from './ScrollToTop';
 
 export function AppRoutes() {
   return (
-    <Routes>
-      <Route element={<ScreenBoundary />}>
-        <Route element={<RecoveryRedirect />}>
-          <Route element={<GuestOnly />}>
-            <Route path="/connexion" element={<LoginPage />} />
-            <Route path="/inscription" element={<SignupPage />} />
-            <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
-          </Route>
-          <Route path="/confidentialite" element={<PrivacyPage />} />
-          <Route path={EMAIL_LINK_PATH} element={<EmailLinkPage />} />
-          <Route element={<RequireAuth />}>
-            <Route element={<RequireRecovery />}>
-              <Route path="/nouveau-mot-de-passe" element={<NewPasswordPage />} />
+    <>
+      <ScrollToTop />
+      <Routes>
+        <Route element={<ScreenBoundary />}>
+          <Route element={<RecoveryRedirect />}>
+            <Route element={<GuestOnly />}>
+              <Route path="/connexion" element={<LoginPage />} />
+              <Route path="/inscription" element={<SignupPage />} />
+              <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
             </Route>
-            <Route element={<GoalsGate need="no-goals" />}>
-              <Route path="/bienvenue" element={<OnboardingPage />} />
-            </Route>
-            <Route element={<GoalsGate need="goals" />}>
-              <Route element={<AppShell />}>
-                <Route path="/" element={<DayPage />} />
-                <Route path="/jour/:date" element={<DayPage />} />
-                <Route path="/historique" element={<HistoryPage />} />
-                <Route path="/bilan" element={<ReportPage />} />
-                <Route path="/reglages" element={<SettingsPage />} />
-                <Route path="/reglages/objectifs" element={<GoalsSettingsPage />} />
-                <Route path="/reglages/suivi" element={<TrackingSettingsPage />} />
-                <Route path="/reglages/aliments" element={<FoodsPage />} />
-                <Route path="/reglages/favoris" element={<FavoritesPage />} />
-                <Route path="/reglages/compte" element={<AccountPage />} />
-                <Route path="/reglages/mot-de-passe" element={<ChangePasswordPage />} />
+            <Route path="/confidentialite" element={<PrivacyPage />} />
+            <Route path={EMAIL_LINK_PATH} element={<EmailLinkPage />} />
+            <Route element={<RequireAuth />}>
+              <Route element={<RequireRecovery />}>
+                <Route path="/nouveau-mot-de-passe" element={<NewPasswordPage />} />
+              </Route>
+              <Route element={<GoalsGate need="no-goals" />}>
+                <Route path="/bienvenue" element={<OnboardingPage />} />
+              </Route>
+              <Route element={<GoalsGate need="goals" />}>
+                <Route element={<AppShell />}>
+                  <Route path="/" element={<DayPage />} />
+                  <Route path="/jour/:date" element={<DayPage />} />
+                  <Route path="/historique" element={<HistoryPage />} />
+                  <Route path="/bilan" element={<ReportPage />} />
+                  <Route path="/reglages" element={<SettingsPage />} />
+                  <Route path="/reglages/objectifs" element={<GoalsSettingsPage />} />
+                  <Route path="/reglages/suivi" element={<TrackingSettingsPage />} />
+                  <Route path="/reglages/aliments" element={<FoodsPage />} />
+                  <Route path="/reglages/favoris" element={<FavoritesPage />} />
+                  <Route path="/reglages/compte" element={<AccountPage />} />
+                  <Route path="/reglages/mot-de-passe" element={<ChangePasswordPage />} />
+                </Route>
               </Route>
             </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
-      </Route>
-    </Routes>
+      </Routes>
+    </>
   );
 }
