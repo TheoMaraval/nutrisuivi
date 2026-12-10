@@ -17,6 +17,7 @@ import { formatNumber } from '../../ui/format';
 import { LoadError } from '../../ui/LoadError';
 import { Sheet } from '../../ui/Sheet';
 import { TextField } from '../../ui/TextField';
+import { useToast } from '../../ui/Toast';
 import { SettingsCard, SettingsSubpage } from '../settings/SettingsSubpage';
 
 const nameSchema = z.object({
@@ -42,6 +43,7 @@ function favoriteDetail(favorite: Favorite): string {
 function RenameFavoriteSheet({ favorite, onClose }: { favorite: Favorite; onClose: () => void }) {
   const formId = useId();
   const rename = useRenameFavorite();
+  const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -54,8 +56,13 @@ function RenameFavoriteSheet({ favorite, onClose }: { favorite: Favorite; onClos
 
   const onSubmit = handleSubmit(async ({ name }) => {
     setFormError(null);
+    if (name === favorite.name) {
+      onClose();
+      return;
+    }
     try {
       await rename.mutateAsync({ id: favorite.id, name });
+      toast({ message: 'Favori renommé.' });
       onClose();
     } catch (error) {
       setFormError(userMessage(error));
@@ -98,7 +105,9 @@ interface FavoriteToDelete {
 export function FavoritesPage() {
   const favorites = useFavorites();
   const deleteFavorite = useDeleteFavorite();
-  const unreadableTitleId = useId();
+  const toast = useToast();
+  const idPrefix = useId();
+  const unreadableTitleId = `${idPrefix}-unreadable`;
   const status = useRef<HTMLParagraphElement>(null);
   const [renaming, setRenaming] = useState<Favorite | null>(null);
   const [toDelete, setToDelete] = useState<FavoriteToDelete | null>(null);
@@ -144,6 +153,7 @@ export function FavoritesPage() {
     setDeleteError(null);
     try {
       await deleteFavorite.mutateAsync(toDelete.id);
+      toast({ message: `« ${toDelete.name} » supprimé.` });
       // Le panneau se ferme d'abord (il rend le focus au bouton supprimé, qui n'existe plus), puis
       // le focus va sur le compteur, cible stable de la page.
       flushSync(() => setToDelete(null));
@@ -174,11 +184,14 @@ export function FavoritesPage() {
               <Star aria-hidden className="size-5 shrink-0 text-status-mid" />
               <div className="min-w-0 flex-1">
                 <p className="break-words font-semibold">{favorite.name}</p>
-                <p className="text-sm text-mut">{favoriteDetail(favorite)}</p>
+                <p id={`${idPrefix}-${favorite.id}`} className="text-sm text-mut">
+                  {favoriteDetail(favorite)}
+                </p>
               </div>
               <button
                 type="button"
                 aria-label={`Renommer ${favorite.name}`}
+                aria-describedby={`${idPrefix}-${favorite.id}`}
                 onClick={() => setRenaming(favorite)}
                 className={ICON_BUTTON_CLASS}
               >
@@ -187,6 +200,7 @@ export function FavoritesPage() {
               <button
                 type="button"
                 aria-label={`Supprimer ${favorite.name}`}
+                aria-describedby={`${idPrefix}-${favorite.id}`}
                 onClick={() => askDelete({ id: favorite.id, name: favorite.name })}
                 className={ICON_BUTTON_CLASS}
               >
@@ -238,7 +252,8 @@ export function FavoritesPage() {
         onConfirm={() => void confirmDelete()}
         onClose={() => setToDelete(null)}
       >
-        Tes repas déjà saisis ne changent pas.
+        {toDelete ? `« ${toDelete.name} » sera supprimé. ` : ''}Tes repas déjà saisis ne changent
+        pas.
       </ConfirmDialog>
     </SettingsSubpage>
   );

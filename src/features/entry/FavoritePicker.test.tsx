@@ -45,6 +45,17 @@ describe('FavoritePicker', () => {
     render(<FavoritePicker onPick={vi.fn()} />);
     expect(screen.getByText(/Aucun favori pour l’instant/)).toBeInTheDocument();
   });
+  it('renvoie vers Mes favoris quand seuls des favoris illisibles existent', () => {
+    mocks.favorites = {
+      data: { favorites: [], unreadable: [{ id: 'bad', name: 'Abîmé' }] },
+      isError: false,
+    };
+    render(<FavoritePicker onPick={vi.fn()} />);
+    expect(
+      screen.getByText('Certains favoris sont abîmés : supprime-les dans Réglages, Mes favoris.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Coche/)).not.toBeInTheDocument();
+  });
   it('annonce le chargement, puis propose de réessayer en cas d’échec', async () => {
     mocks.favorites = { data: undefined, isError: false };
     const { unmount } = render(<FavoritePicker onPick={vi.fn()} />);

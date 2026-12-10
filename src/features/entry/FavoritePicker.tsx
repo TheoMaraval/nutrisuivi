@@ -30,6 +30,13 @@ export function FavoritePicker({ onPick }: { onPick: (favorite: Favorite) => voi
   }
 
   if (favorites.data.favorites.length === 0) {
+    if (favorites.data.unreadable.length > 0) {
+      return (
+        <p className="py-6 text-center text-sm text-mut">
+          Certains favoris sont abîmés : supprime-les dans Réglages, Mes favoris.
+        </p>
+      );
+    }
     return (
       <p className="py-6 text-center text-sm text-mut">
         Aucun favori pour l’instant. Coche « Enregistrer comme favori » en ajoutant un repas.

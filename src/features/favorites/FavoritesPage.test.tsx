@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Favorite, FavoriteList } from '../../data/favoritesRepo';
 import { OATS_60G, quickItem } from '../../test/fixtures';
+import { ToastProvider } from '../../ui/Toast';
 import { FavoritesPage } from './FavoritesPage';
 
 const BREAKFAST: Favorite = {
@@ -37,9 +38,11 @@ vi.mock('../../data/queries', () => ({
 
 function renderPage() {
   render(
-    <MemoryRouter>
-      <FavoritesPage />
-    </MemoryRouter>,
+    <ToastProvider>
+      <MemoryRouter>
+        <FavoritesPage />
+      </MemoryRouter>
+    </ToastProvider>,
   );
 }
 
@@ -76,6 +79,26 @@ describe('FavoritesPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     expect(mocks.rename).toHaveBeenCalledWith({ id: 'fav-2', name: 'Fruit du matin' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByText('Favori renommé.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Renommer Pomme' })).toHaveFocus();
+  });
+
+  it('ferme sans appel réseau si le nom est inchangé', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Renommer Pomme' }));
+    const dialog = screen.getByRole('dialog', { name: 'Renommer le favori' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    expect(mocks.rename).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('décrit les boutons par le détail de la ligne', () => {
+    renderPage();
+    for (const verb of ['Renommer', 'Supprimer']) {
+      expect(screen.getByRole('button', { name: `${verb} Pomme` })).toHaveAccessibleDescription(
+        'Tout moment · 1 ligne · 80 kcal',
+      );
+    }
   });
 
   it('refuse un nom vide sans rien envoyer', async () => {
@@ -93,6 +116,7 @@ describe('FavoritesPage', () => {
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: 'Renommer Pomme' }));
     const dialog = screen.getByRole('dialog', { name: 'Renommer le favori' });
+    await userEvent.type(within(dialog).getByLabelText('Nom'), ' 2');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Une erreur est survenue');
     expect(screen.getByRole('dialog', { name: 'Renommer le favori' })).toBeInTheDocument();
@@ -105,13 +129,16 @@ describe('FavoritesPage', () => {
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer Pomme' }));
     const dialog = screen.getByRole('dialog', { name: 'Supprimer ce favori ?' });
-    expect(dialog).toHaveTextContent('Tes repas déjà saisis ne changent pas.');
+    expect(dialog).toHaveTextContent(
+      '« Pomme » sera supprimé. Tes repas déjà saisis ne changent pas.',
+    );
     expect(mocks.remove).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }));
     expect(mocks.remove).toHaveBeenCalledWith('fav-2');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByText('Pomme')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveFocus();
+    expect(await screen.findByText('« Pomme » supprimé.')).toBeInTheDocument();
+    expect(screen.getByText('1 favori')).toHaveFocus();
   });
 
   it('ne supprime rien si on annule', async () => {
@@ -149,6 +176,12 @@ describe('FavoritesPage', () => {
     expect(mocks.remove).toHaveBeenCalledWith('bad-1');
   });
 
+  it('annonce qu’aucun favori n’est utilisable', () => {
+    mocks.query = { data: { favorites: [], unreadable: [{ id: 'bad-1', name: 'Vieux' }] } };
+    renderPage();
+    expect(screen.getByText('Aucun favori utilisable.')).toBeInTheDocument();
+  });
+
   it('annonce l’état vide', () => {
     mocks.query = { data: { favorites: [], unreadable: [] } };
     renderPage();
@@ -158,7 +191,7 @@ describe('FavoritesPage', () => {
   it('affiche le chargement', () => {
     mocks.query = { isError: false };
     renderPage();
-    expect(screen.getByRole('status')).toHaveTextContent('Chargement de tes favoris…');
+    expect(screen.getByText('Chargement de tes favoris…')).toBeInTheDocument();
   });
 
   it('propose de réessayer si le chargement échoue', async () => {
