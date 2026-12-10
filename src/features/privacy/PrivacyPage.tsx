@@ -16,7 +16,7 @@ const SECTIONS = [
   },
   {
     title: 'Combien de temps',
-    body: 'Jusqu’à la suppression de ton compte. La suppression efface définitivement toutes tes données.',
+    body: 'Jusqu’à la suppression de ton compte. La suppression efface définitivement toutes tes données. Les journaux techniques de Supabase et de Brevo (connexions, envois d’emails) sont conservés un temps limité par ces services.',
   },
   {
     title: 'Tes droits',

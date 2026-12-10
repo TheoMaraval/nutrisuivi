@@ -45,6 +45,9 @@ describe('PrivacyPage', () => {
     expect(where).toHaveTextContent(/Brevo/);
     const retention = screen.getByRole('heading', { name: 'Combien de temps' }).parentElement!;
     expect(retention).toHaveTextContent(/suppression de ton compte/);
+    expect(retention).toHaveTextContent(
+      'Les journaux techniques de Supabase et de Brevo (connexions, envois d’emails) sont conservés un temps limité par ces services.',
+    );
   });
   it('liste exactement ce qui est stocké et les journaux de connexion', () => {
     renderFrom(['/confidentialite']);
