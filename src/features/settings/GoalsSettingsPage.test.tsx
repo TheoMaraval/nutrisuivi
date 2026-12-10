@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -291,6 +291,17 @@ describe('GoalsSettingsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     const message = await screen.findByText('Objectifs enregistrés.');
     expect(document.activeElement).toBe(message);
+  });
+  it('n’affiche pas le message et garde le focus si on tape pendant l’envoi', async () => {
+    let resolve: (value: unknown) => void = () => {};
+    mocks.save.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    const protein = screen.getByLabelText('Protéines (g)');
+    await userEvent.type(protein, '1');
+    await act(async () => resolve(GOAL));
+    expect(screen.queryByText('Objectifs enregistrés.')).not.toBeInTheDocument();
+    expect(protein).toHaveFocus();
   });
   it('place le focus sur la date vide', async () => {
     renderPage();

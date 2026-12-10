@@ -51,6 +51,7 @@ function shown(value: string | undefined): string {
 function TrackingForm({ profile }: { profile: Profile }) {
   const updateProfile = useUpdateProfile();
   const ids = { tolerances: useId(), extras: useId() };
+  const edits = useRef(0);
   const savedMessage = useRef<HTMLParagraphElement>(null);
   const [saved, setSaved] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -74,8 +75,11 @@ function TrackingForm({ profile }: { profile: Profile }) {
   const onSubmit = handleSubmit(async (values) => {
     setSaved(false);
     setFormError(null);
+    const editsBefore = edits.current;
     try {
       await updateProfile.mutateAsync({ userId: profile.userId, patch: values });
+      // Une modification faite pendant l'envoi : le message serait trompeur et le focus volé à la saisie.
+      if (edits.current !== editsBefore) return;
       // Le message remplace le bouton cliqué (en chargement) comme repère : il reçoit le focus.
       flushSync(() => setSaved(true));
       savedMessage.current?.focus();
@@ -88,7 +92,10 @@ function TrackingForm({ profile }: { profile: Profile }) {
   return (
     <form
       noValidate
-      onChange={() => setSaved(false)}
+      onChange={() => {
+        edits.current += 1;
+        setSaved(false);
+      }}
       onSubmit={onSubmit}
       className="flex flex-col gap-4"
     >

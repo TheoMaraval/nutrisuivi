@@ -38,6 +38,7 @@ export function GoalsSettingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const historyTitle = useRef<HTMLHeadingElement>(null);
+  const edits = useRef(0);
   const savedMessage = useRef<HTMLParagraphElement>(null);
   const dateInput = useRef<HTMLInputElement>(null);
 
@@ -97,8 +98,11 @@ export function GoalsSettingsPage() {
     if (!isIsoDate(date)) return false; // déjà signalé par validateDate
     setSaved(false);
     setFormError(null);
+    const editsBefore = edits.current;
     try {
       await saveGoal.mutateAsync({ effectiveFrom: date, values });
+      // Une modification faite pendant l'envoi : le message serait trompeur et le focus volé à la saisie.
+      if (edits.current !== editsBefore) return true;
       // Le message remplace le bouton cliqué (en chargement) comme repère : il reçoit le focus.
       flushSync(() => setSaved(true));
       savedMessage.current?.focus();
@@ -159,6 +163,7 @@ export function GoalsSettingsPage() {
             onChange={(event) => {
               setPickedDate(event.target.value);
               setDateError(null);
+              edits.current += 1;
               setSaved(false);
             }}
             hint={dateHint}
@@ -172,7 +177,10 @@ export function GoalsSettingsPage() {
             extras={extras}
             submitLabel="Enregistrer"
             validateExtra={validateDate}
-            onEdit={() => setSaved(false)}
+            onEdit={() => {
+              edits.current += 1;
+              setSaved(false);
+            }}
             onSubmit={handleSubmit}
           />
         </SettingsCard>

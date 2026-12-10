@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DataError } from '../../data/errors';
 import { TrackingSettingsPage } from './TrackingSettingsPage';
 
 const mocks = vi.hoisted(() => ({
@@ -116,6 +117,24 @@ describe('TrackingSettingsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await screen.findByRole('alert');
     expect(mocks.logError).toHaveBeenCalledWith(boom, 'Enregistrement du suivi');
+  });
+  it('n’affiche pas le message et garde le focus si on tape pendant l’envoi', async () => {
+    let resolve: (value: unknown) => void = () => {};
+    mocks.update.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    const kcal = screen.getByLabelText('Tolérance sur les kcal (%)');
+    await userEvent.type(kcal, '5');
+    await act(async () => resolve(PROFILE));
+    expect(screen.queryByText('Réglages enregistrés.')).not.toBeInTheDocument();
+    expect(kcal).toHaveFocus();
+  });
+  it('ne journalise pas une DataError', async () => {
+    mocks.update.mockRejectedValueOnce(new DataError('Pas de connexion.'));
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pas de connexion.');
+    expect(mocks.logError).not.toHaveBeenCalled();
   });
   it('propose de réessayer si le profil ne se charge pas', async () => {
     mocks.profile = { isError: true, error: new Error('x'), refetch: vi.fn() };
