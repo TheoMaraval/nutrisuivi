@@ -103,6 +103,12 @@ describe('TrackingSettingsPage', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Sel' }));
     expect(screen.queryByText('Réglages enregistrés.')).not.toBeInTheDocument();
   });
+  it('met le focus sur « Réglages enregistrés. » après l’enregistrement', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    const message = await screen.findByText('Réglages enregistrés.');
+    expect(message).toHaveFocus();
+  });
   it('journalise une erreur inattendue d’enregistrement', async () => {
     const boom = new Error('boom');
     mocks.update.mockRejectedValueOnce(boom);
