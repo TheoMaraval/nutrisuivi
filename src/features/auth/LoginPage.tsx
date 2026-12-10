@@ -2,18 +2,22 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
-import { userMessage } from '../../data/errors';
+import { isEmailNotConfirmed, userMessage } from '../../data/errors';
 import { getRepos } from '../../data/repos';
 import { AuthLayout, LINK_CLASS } from '../../ui/AuthLayout';
 import { Button } from '../../ui/Button';
 import { FormAlert } from '../../ui/FormAlert';
 import { TextField } from '../../ui/TextField';
 import { useAuth } from './AuthProvider';
+import { appRootUrl } from './redirect';
 import { loginSchema, type LoginInput, type LoginOutput } from './schemas';
 
 export function LoginPage() {
   const { linkError, clearLinkError } = useAuth();
   const [formError, setFormError] = useState<string | null>(null);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
+  const [resending, setResending] = useState(false);
   const {
     register,
     handleSubmit,
@@ -26,13 +30,30 @@ export function LoginPage() {
   // En cas de succès, AuthProvider reçoit SIGNED_IN et la garde GuestOnly redirige.
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
+    setUnconfirmedEmail(null);
+    setResent(false);
     clearLinkError();
     try {
       await getRepos().auth.signIn(values);
     } catch (error) {
       setFormError(userMessage(error));
+      if (isEmailNotConfirmed(error)) setUnconfirmedEmail(values.email);
     }
   });
+
+  async function resend() {
+    if (!unconfirmedEmail) return;
+    setResending(true);
+    setFormError(null);
+    try {
+      await getRepos().auth.resendConfirmation(unconfirmedEmail, appRootUrl());
+      setResent(true);
+    } catch (error) {
+      setFormError(userMessage(error));
+    } finally {
+      setResending(false);
+    }
+  }
 
   return (
     <AuthLayout
@@ -57,6 +78,16 @@ export function LoginPage() {
           </FormAlert>
         )}
         {formError && <FormAlert tone="error">{formError}</FormAlert>}
+        {unconfirmedEmail && !resent && (
+          <Button variant="ghost" loading={resending} onClick={() => void resend()}>
+            Renvoyer l’email de confirmation
+          </Button>
+        )}
+        {resent && (
+          <FormAlert tone="success">
+            Email renvoyé. Ouvre le lien qu’il contient pour activer ton compte.
+          </FormAlert>
+        )}
         <TextField
           label="Email"
           type="email"

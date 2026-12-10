@@ -6,6 +6,7 @@ import { getRepos } from '../../data/repos';
 import { AuthLayout, LINK_CLASS } from '../../ui/AuthLayout';
 import { Button } from '../../ui/Button';
 import { FormAlert } from '../../ui/FormAlert';
+import { useAuth } from './AuthProvider';
 import { isEmailLinkType } from './emailLink';
 
 export const INCOMPLETE_LINK = 'Ce lien est incomplet. Ouvre-le en entier ou redemande un email.';
@@ -39,6 +40,7 @@ const COPY: Readonly<Record<EmailLinkType, LinkCopy>> = {
  * appelle `verifyOtp`, qui ouvre la session dans ce navigateur, quel qu'il soit.
  */
 export function EmailLinkPage() {
+  const { session } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +92,12 @@ export function EmailLinkPage() {
       }
     >
       <div className="flex flex-col gap-4">
+        {session?.user.email && (
+          <p className="rounded-control bg-track px-3.5 py-3 text-sm">
+            Tu es connecté avec {session.user.email}. Si ce lien concerne un autre compte, tu
+            basculeras sur celui-ci.
+          </p>
+        )}
         {error && <FormAlert tone="error">{error}</FormAlert>}
         <Button loading={pending} onClick={() => void confirm()}>
           {copy.action}

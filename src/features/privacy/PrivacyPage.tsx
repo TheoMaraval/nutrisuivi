@@ -20,7 +20,7 @@ const SECTIONS = [
   },
   {
     title: 'Tes droits',
-    body: 'La suppression de ton compte, qui retire ton consentement, et l’export de tes données seront disponibles dans les réglages de l’app. En attendant, tu peux demander l’un ou l’autre au propriétaire de l’app.',
+    body: 'Dans Réglages › Compte, tu peux exporter toutes tes données (JSON ou CSV) et supprimer ton compte. La suppression efface définitivement toutes tes données et retire ton consentement. Pour toute question, écris au propriétaire de l’app.',
   },
 ] as const;
 
