@@ -15,8 +15,9 @@ const WEEKDAYS = [
   ['D', 'dimanche'],
 ] as const;
 
-/** Case d'un jour : 44 × 44 px (spec §7), numéro et repère de statut ; contour de focus intérieur. */
-/*
+/**
+ * Case d'un jour : 44 × 44 px (spec §7), numéro et repère de statut ; contour de focus intérieur.
+ *
  * Le contour de focus est intérieur (dehors, il déborde sur la case voisine à 375 px), donc posé sur le fond du statut :
  * il prend la couleur du texte pour rester à 3:1 minimum. Décalé de 6 px, il laisse un espace avec l'anneau du jour
  * en cours (au bord) : le jour focalisé s'en distingue, et un jour en cours focalisé montre un double anneau.

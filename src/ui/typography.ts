@@ -1,5 +1,5 @@
 /**
- * Espaces insécables de la typographie française (plan 7). Dans les chaînes, gabarits et textes
+ * Espaces insécables de la typographie française. Dans les chaînes, gabarits et textes
  * JSX, on écrit le caractère littéral. Quand l'insécable touche un retour à la ligne JSX, on écrit
  * `{NBSP}` (ou `{NNBSP}`) en expression : le compilateur JSX rogne les blancs de bord de ligne.
  */

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { userMessage } from '../../data/errors';
+import { DataError, userMessage } from '../../data/errors';
 import { useSaveGoal } from '../../data/queries';
 import { toIsoDate } from '../../domain/period';
 import { AuthLayout } from '../../ui/AuthLayout';
 import { FormAlert } from '../../ui/FormAlert';
+import { logError } from '../../ui/logError';
 import { GoalForm } from '../goals/GoalForm';
 import { DEFAULT_GOAL_INPUT, type GoalFormOutput } from '../goals/goalSchema';
 
@@ -20,6 +21,7 @@ export function OnboardingPage() {
       navigate('/', { replace: true });
       return true;
     } catch (error) {
+      if (!(error instanceof DataError)) logError(error, 'Premier objectif');
       setFormError(userMessage(error));
       return false;
     }

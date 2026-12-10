@@ -45,7 +45,7 @@ export function ReportPage() {
   const streakData = useDayEvaluations(streakWindow(today), today);
   const extras = useProfile().data?.extraNutrients ?? [];
 
-  // Période ou vue changée : l'entrée d'historique est remplacée (décision 1 du plan 7).
+  // Changer de période ou de vue remplace l'entrée : le retour arrière ramène à l'écran précédent, pas à la période précédente.
   const show = (next: Period) => setParams(periodSearch(next, today), { replace: true });
   const switchKind = (kind: PeriodKind) => show(switchPeriodKind(period, kind, today));
 

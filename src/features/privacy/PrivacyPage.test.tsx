@@ -83,6 +83,15 @@ describe('PrivacyPage', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Retour' }));
     expect(screen.getByText('page inscription')).toBeInTheDocument();
   });
+  it('« Retour » laisse le comportement normal pour un clic modifié', async () => {
+    const user = userEvent.setup();
+    renderFrom(['/inscription']);
+    await user.click(screen.getByRole('link', { name: 'voir' }));
+    await user.keyboard('{Control>}');
+    await user.click(screen.getByRole('link', { name: 'Retour' }));
+    await user.keyboard('{/Control}');
+    expect(screen.queryByText('page inscription')).not.toBeInTheDocument();
+  });
   it('« Retour » mène à l’accueil quand la page est ouverte directement', async () => {
     renderFrom(['/confidentialite']);
     const back = screen.getByRole('link', { name: 'Retour' });

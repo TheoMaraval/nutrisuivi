@@ -34,7 +34,15 @@ export function PrivacyPage() {
         to="/"
         className={`self-start text-sm ${LINK_CLASS}`}
         onClick={(event) => {
-          if (!hasHistory) return;
+          if (
+            !hasHistory ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
           event.preventDefault();
           void navigate(-1);
         }}
