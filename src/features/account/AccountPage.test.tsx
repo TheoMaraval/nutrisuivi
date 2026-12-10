@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { strFromU8, unzipSync } from 'fflate';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AccountExport } from '../../data/accountRepo';
@@ -109,6 +110,15 @@ describe('AccountPage', () => {
       expect(mocks.downloadBlob).toHaveBeenCalledWith(
         expect.any(Blob),
         'nutrisuivi-export-2026-12-09.zip',
+      );
+      const blob = mocks.downloadBlob.mock.calls[0][0] as Blob;
+      const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+      const exportedAt = new Date(2026, 11, 9, 12, 0).toISOString();
+      const about = files['a_propos.csv'];
+      // Le décodeur retire le BOM : on le vérifie sur les octets.
+      expect([...about.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+      expect(strFromU8(about)).toBe(
+        `app,exported_at,email\r\nNutriSuivi,${exportedAt},theo@example.com\r\n`,
       );
     });
     it('affiche et journalise l’échec de l’export', async () => {

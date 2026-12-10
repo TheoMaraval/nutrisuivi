@@ -76,7 +76,7 @@ describe('buildCsvFiles', () => {
   });
   it('a_propos.csv donne l’app, la date d’export et l’email, comme le JSON', () => {
     expect(buildCsvFiles(DATA, META)['a_propos.csv']).toBe(
-      '﻿app,exported_at,email\r\nNutriSuivi,2026-12-10T08:00:00.000Z,exemple@exemple.fr\r\n',
+      '\uFEFFapp,exported_at,email\r\nNutriSuivi,2026-12-10T08:00:00.000Z,exemple@exemple.fr\r\n',
     );
   });
   it('profil absent : en-tête seul', () => {
