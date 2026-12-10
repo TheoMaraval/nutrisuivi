@@ -90,7 +90,11 @@ export function ReportPage() {
           <LoadError
             title="Impossible de charger ton bilan."
             message={userMessage(error)}
-            onRetry={periodData.retry}
+            onRetry={() => {
+              periodData.retry();
+              // Si la série a aussi échoué, un seul clic relance les deux lectures.
+              if (streakData.error != null) streakData.retry();
+            }}
           />
         ) : stats && bars ? (
           <>

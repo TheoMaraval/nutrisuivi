@@ -66,7 +66,8 @@ export function ScoreCard({ stats, streak }: ScoreCardProps) {
         </p>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2 text-sm font-bold">
-        <span className={PILL}>
+        {/* Seul le texte de la série est annoncé ; le bouton de relance reste hors de la zone. */}
+        <span role="status" className={PILL}>
           <Flame aria-hidden className="size-4" />
           {streakLine(streak)}
         </span>

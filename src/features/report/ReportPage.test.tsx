@@ -143,6 +143,35 @@ describe('ReportPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer la série' }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
+  it('relance la période et la série quand les deux échouent', async () => {
+    const refetchPeriod = vi.fn();
+    const refetchStreak = vi.fn();
+    mocks.period = {
+      data: undefined,
+      isError: true,
+      error: new Error('x'),
+      refetch: refetchPeriod,
+    };
+    mocks.streak = {
+      data: undefined,
+      isError: true,
+      error: new Error('y'),
+      refetch: refetchStreak,
+    };
+    renderAt();
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(refetchPeriod).toHaveBeenCalledTimes(1);
+    expect(refetchStreak).toHaveBeenCalledTimes(1);
+  });
+  it('affiche la carte avec « chargement… » quand seule la série se charge', () => {
+    mocks.streak = { data: undefined, isError: false };
+    renderAt();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('Chargement du bilan…')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Jours dans l’objectif' })).toHaveTextContent(
+      'Série en cours : chargement…',
+    );
+  });
   it('annonce le chargement', () => {
     mocks.period = { data: undefined, isError: false };
     renderAt();
