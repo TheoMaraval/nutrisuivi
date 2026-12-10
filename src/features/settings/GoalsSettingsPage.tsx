@@ -1,5 +1,6 @@
 import { Trash2 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { userMessage } from '../../data/errors';
 import { useDeleteGoal, useGoals, useProfile, useSaveGoal } from '../../data/queries';
 import { goalForDate, type Goal } from '../../domain/goals';
@@ -49,6 +50,7 @@ export function GoalsSettingsPage() {
   const [toDelete, setToDelete] = useState<Goal | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const historyTitle = useRef<HTMLHeadingElement>(null);
 
   // Le formulaire n'est créé qu'une fois objectifs et profil chargés : react-hook-form ne relit pas
   // ses valeurs par défaut, des suppléments arrivés après coup seraient donc vidés à l'envoi.
@@ -83,6 +85,12 @@ export function GoalsSettingsPage() {
   const current = goalForDate(list, today);
   const history = [...list].sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
 
+  const dateHint = `Un objectif déjà enregistré à cette date sera remplacé. ${
+    isIsoDate(date) && date < today
+      ? `Les jours depuis le ${lowerFirst(longDate(date, today))} suivront ce nouvel objectif.`
+      : 'Les jours passés gardent leur objectif.'
+  }`;
+
   async function handleSubmit(values: GoalFormOutput): Promise<void> {
     setSaved(false);
     setFormError(null);
@@ -105,8 +113,10 @@ export function GoalsSettingsPage() {
     setDeleteError(null);
     try {
       await deleteGoal.mutateAsync(toDelete.effectiveFrom);
-      setToDelete(null);
+      // Le panneau se ferme d'abord (il rend le focus au bouton supprimé), puis le focus va au titre.
+      flushSync(() => setToDelete(null));
       setSaved(false);
+      historyTitle.current?.focus();
     } catch (error) {
       setDeleteError(userMessage(error));
     } finally {
@@ -144,14 +154,14 @@ export function GoalsSettingsPage() {
                 setDate(event.target.value);
                 setDateError(null);
               }}
-              hint="Un objectif déjà enregistré à cette date sera remplacé. Les jours passés gardent leur objectif."
+              hint={dateHint}
               error={dateError ?? undefined}
             />
           </GoalForm>
         </SettingsCard>
       )}
 
-      <SettingsCard title="Historique" titleId={ids.history}>
+      <SettingsCard title="Historique" titleId={ids.history} titleRef={historyTitle}>
         <ul className="flex flex-col divide-y divide-line">
           {history.map((goal) => {
             const label = longDate(goal.effectiveFrom, today);
@@ -193,7 +203,11 @@ export function GoalsSettingsPage() {
 
       <ConfirmDialog
         open={toDelete !== null}
-        title="Supprimer cet objectif ?"
+        title={
+          toDelete
+            ? `Supprimer l’objectif du ${lowerFirst(longDate(toDelete.effectiveFrom, today))} ?`
+            : ''
+        }
         confirmLabel="Supprimer"
         danger
         pending={deleting}

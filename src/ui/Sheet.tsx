@@ -72,7 +72,7 @@ export function Sheet({ open, title, onClose, children, footer }: SheetProps) {
       document.removeEventListener('keydown', onKeyDown);
       openSheets.splice(openSheets.indexOf(token), 1);
       if (openSheets.length === 0) document.body.style.overflow = savedOverflow;
-      previous?.focus();
+      if (previous?.isConnected) previous.focus();
     };
   }, [open]);
 

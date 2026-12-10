@@ -1,5 +1,5 @@
 import { ChevronLeft } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Link } from 'react-router';
 
 /** Mise en page d'une sous-page des Réglages : retour, titre, contenu en cartes. */
@@ -23,10 +23,13 @@ export function SettingsSubpage({ title, children }: { title: string; children: 
 export function SettingsCard({
   title,
   titleId,
+  titleRef,
   children,
 }: {
   title: string;
   titleId: string;
+  /** Rend le titre focalisable par programme (déplacer le focus après une action). */
+  titleRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 }) {
   return (
@@ -34,7 +37,12 @@ export function SettingsCard({
       aria-labelledby={titleId}
       className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card"
     >
-      <h2 id={titleId} className="font-head text-lg font-bold">
+      <h2
+        id={titleId}
+        ref={titleRef}
+        tabIndex={titleRef ? -1 : undefined}
+        className="font-head text-lg font-bold outline-none"
+      >
         {title}
       </h2>
       {children}

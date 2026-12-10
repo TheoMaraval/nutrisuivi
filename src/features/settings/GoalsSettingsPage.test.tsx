@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -113,6 +113,32 @@ describe('GoalsSettingsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
     expect(mocks.remove).toHaveBeenCalledWith('2026-12-20');
   });
+  it('nomme l’objectif à supprimer dans le titre du panneau', async () => {
+    renderPage();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Supprimer l’objectif du dimanche 20 décembre' }),
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Supprimer l’objectif du dimanche 20 décembre ?' }),
+    ).toBeInTheDocument();
+  });
+  it('place le focus sur le titre Historique après une suppression réussie', async () => {
+    renderPage();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Supprimer l’objectif du dimanche 20 décembre' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(screen.getByRole('heading', { name: 'Historique' })).toHaveFocus();
+  });
+  it('annonce que les jours passés suivront un objectif daté dans le passé', async () => {
+    renderPage();
+    expect(screen.getByText(/Les jours passés gardent leur objectif\./)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('À partir du'), { target: { value: '2026-12-02' } });
+    expect(
+      screen.getByText(/Les jours depuis le mercredi 2 décembre suivront ce nouvel objectif./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Les jours passés gardent/)).not.toBeInTheDocument();
+  });
   it('ne propose pas de supprimer le dernier objectif', () => {
     mocks.goals = { data: [GOAL] };
     renderPage();
@@ -163,7 +189,9 @@ describe('GoalsSettingsPage', () => {
       screen.getByRole('button', { name: 'Supprimer l’objectif du dimanche 20 décembre' }),
     );
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
-    expect(screen.queryByText('Supprimer cet objectif ?')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Supprimer l’objectif du dimanche 20 décembre ?'),
+    ).not.toBeInTheDocument();
   });
   it('garde le panneau ouvert et affiche l’erreur si la suppression échoue', async () => {
     mocks.remove.mockRejectedValue(new Error('boom'));
@@ -172,7 +200,9 @@ describe('GoalsSettingsPage', () => {
       screen.getByRole('button', { name: 'Supprimer l’objectif du dimanche 20 décembre' }),
     );
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
-    expect(await screen.findByText('Supprimer cet objectif ?')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Supprimer l’objectif du dimanche 20 décembre ?'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Une erreur est survenue');
   });
   it('annule sans supprimer', async () => {
@@ -182,7 +212,9 @@ describe('GoalsSettingsPage', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(mocks.remove).not.toHaveBeenCalled();
-    expect(screen.queryByText('Supprimer cet objectif ?')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Supprimer l’objectif du dimanche 20 décembre ?'),
+    ).not.toBeInTheDocument();
   });
   it('masque « Objectifs enregistrés » après une suppression réussie', async () => {
     renderPage();
