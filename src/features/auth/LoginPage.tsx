@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { isEmailNotConfirmed, userMessage } from '../../data/errors';
@@ -21,9 +21,19 @@ export function LoginPage() {
   const [resending, setResending] = useState(false);
   // Lu au premier rendu sans effet de bord (StrictMode appelle l'initialiseur deux fois), effacé ensuite.
   const [accountDeleted] = useState(wasAccountDeleted);
+  const deletedRef = useRef<HTMLParagraphElement>(null);
+  // Le message est présent dès le premier rendu, donc non annoncé : on lui donne le focus.
   useEffect(() => {
-    if (accountDeleted) clearAccountDeleted();
+    if (!accountDeleted) return;
+    clearAccountDeleted();
+    deletedRef.current?.focus();
   }, [accountDeleted]);
+  // Le bouton « Renvoyer » disparaît au clic : le focus passe au message de résultat.
+  const resendResultRef = useRef<HTMLParagraphElement>(null);
+  const [resendOutcomes, setResendOutcomes] = useState(0);
+  useEffect(() => {
+    if (resendOutcomes > 0) resendResultRef.current?.focus();
+  }, [resendOutcomes]);
   const {
     register,
     handleSubmit,
@@ -58,6 +68,7 @@ export function LoginPage() {
       setFormError(userMessage(error));
     } finally {
       setResending(false);
+      setResendOutcomes((count) => count + 1);
     }
   }
 
@@ -76,7 +87,9 @@ export function LoginPage() {
     >
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
         {accountDeleted && (
-          <FormAlert tone="success">Ton compte et toutes tes données ont été supprimés.</FormAlert>
+          <FormAlert tone="success" ref={deletedRef} tabIndex={-1}>
+            Ton compte et toutes tes données ont été supprimés.
+          </FormAlert>
         )}
         {linkError && (
           <FormAlert tone="error">
@@ -86,14 +99,18 @@ export function LoginPage() {
             </Link>
           </FormAlert>
         )}
-        {formError && <FormAlert tone="error">{formError}</FormAlert>}
+        {formError && (
+          <FormAlert tone="error" ref={resendResultRef} tabIndex={-1}>
+            {formError}
+          </FormAlert>
+        )}
         {unconfirmedEmail && !resent && (
           <Button variant="ghost" loading={resending} onClick={() => void resend()}>
             Renvoyer l’email de confirmation
           </Button>
         )}
         {resent && (
-          <FormAlert tone="success">
+          <FormAlert tone="success" ref={resendResultRef} tabIndex={-1}>
             Email renvoyé. Ouvre le lien qu’il contient pour activer ton compte.
           </FormAlert>
         )}

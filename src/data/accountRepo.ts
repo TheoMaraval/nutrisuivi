@@ -20,7 +20,9 @@ const PAGE_SIZE = 1000;
 
 /**
  * Lit toutes les lignes par pagination par clé (`gt` sur la dernière clé lue), jusqu'à une page vide :
- * pas de doublon ni de perte en cas d'écriture concurrente, et pas de dépendance au réglage `max_rows`.
+ * pas de doublon et pas de dépendance au réglage `max_rows`. Limites : une ligne insérée pendant
+ * l'export avec une clé inférieure au curseur est manquée, et les tables sont lues en parallèle,
+ * pas dans un même instantané (l'export reflète donc un état approximatif si l'on écrit en même temps).
  */
 async function selectAll<T extends object>(
   key: keyof T & string,

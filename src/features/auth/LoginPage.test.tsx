@@ -36,6 +36,11 @@ describe('LoginPage', () => {
     );
     expect(wasAccountDeleted()).toBe(false);
   });
+  it('donne le focus au message de suppression pour qu’il soit annoncé', () => {
+    markAccountDeleted();
+    renderPage();
+    expect(screen.getByRole('status')).toHaveFocus();
+  });
   it('n’affiche pas ce message sans suppression', () => {
     renderPage();
     expect(screen.queryByText(/ont été supprimés/)).not.toBeInTheDocument();
@@ -109,6 +114,7 @@ describe('LoginPage', () => {
       expect(auth.resendConfirmation).toHaveBeenCalledWith('t@e.com', expect.any(String));
       expect(await screen.findByRole('status')).toHaveTextContent('Email renvoyé');
       expect(screen.queryByRole('button', { name: RESEND })).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveFocus();
     });
     it('ne propose pas le renvoi pour une autre erreur', async () => {
       auth.signIn.mockRejectedValueOnce(new DataError('Email ou mot de passe incorrect.'));
@@ -125,6 +131,7 @@ describe('LoginPage', () => {
       await userEvent.click(await screen.findByRole('button', { name: RESEND }));
       expect(await screen.findByText('Trop de demandes.')).toBeInTheDocument();
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.getByText('Trop de demandes.')).toHaveFocus();
     });
   });
   it('n’affiche aucune alerte sans erreur de lien', () => {
