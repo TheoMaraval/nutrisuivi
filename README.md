@@ -12,8 +12,10 @@ Le projet est découpé en **6 plans** (détail dans la [feuille de route](docs/
 | 2   | Supabase et comptes          | ✅ fait (tag `plan-2-supabase-comptes`)  |
 | 3   | Saisie et écran du jour      | ✅ fait (tag `plan-3-saisie-jour`)       |
 | 4   | Historique et bilan          | ✅ fait (tag `plan-4-historique-bilan`)  |
-| 5   | Réglages et RGPD             | 🧪 exécuté, test réel à faire            |
+| 5   | Réglages et RGPD             | ✅ publié (tag `plan-5-reglages-rgpd`)¹  |
 | 6   | PWA, CI/CD et mise en ligne  | ✅ fait (tag `plan-6-pwa-mise-en-ligne`) |
+
+¹ Le plan 5 a été publié le 2026-12-10 **sans test réel complet**, à la demande du propriétaire : export, changement de mot de passe, suppression de compte et renvoi de la confirmation n'ont pas été essayés sur un vrai compte avant la publication. Les points à vérifier en ligne sont listés dans la [feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md) (« Points reportés lors du plan 5 »).
 
 Aujourd'hui, on peut s'inscrire (email confirmé via Brevo), se connecter, fixer ses objectifs, réinitialiser son mot de passe, **saisir ses repas** (aliments, saisie rapide, favoris), les modifier ou les supprimer, suivre sa journée et sa semaine sur l'écran Jour, **parcourir son historique** (calendrier mensuel coloré par statut) et **lire son bilan** de la semaine ou du mois (score, série, calories, moyennes, répartition P/L/G). Les **Réglages** permettent de modifier ses objectifs (datés : les jours passés gardent les leurs), ses tolérances et ses nutriments suivis, de gérer **Mes aliments** (créer, modifier, archiver, supprimer) et **Mes favoris** (renommer, supprimer), et, dans **Compte**, de changer son mot de passe, d'**exporter toutes ses données** (JSON ou CSV) et de **supprimer son compte**. L'app est en ligne sur https://theomaraval.github.io/nutrisuivi/, installable sur iPhone (voir « Mise en ligne »).
 
@@ -190,4 +192,4 @@ Stack : React 19, TypeScript strict, Vite, Tailwind v4, TanStack Query, react-ro
 
 1. Ouvre le dossier du projet dans Claude Code : `CLAUDE.md` est lu automatiquement.
 2. Installe les plugins **Superpowers** et **UI UX Pro Max**, et connecte le connecteur **Supabase** avec ton compte **personnel**.
-3. Les plans 1 à 6 sont écrits et exécutés. Demande la suite d'après la [feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md) (passe de finition, CAPTCHA avant une diffusion publique) : Claude suit le cycle Superpowers (plan détaillé à partir du code réel, exécution par sous-agents avec revues, test réel par toi, puis tag et fusion dans `main`).
+3. Les plans 1 à 6 sont écrits, exécutés et publiés. Demande la suite d'après la [feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md) (test en ligne du plan 5, passe de finition, CAPTCHA avant une diffusion publique) : Claude suit le cycle Superpowers (plan détaillé à partir du code réel, exécution par sous-agents avec revues, test réel par toi, puis tag et fusion dans `main`).

@@ -2,7 +2,7 @@
 
 Spec de référence : [`docs/superpowers/specs/2026-12-08-nutrisuivi-design.md`](../specs/2026-12-08-nutrisuivi-design.md)
 
-**État au 2026-12-10 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Le 2026-12-10, le plan 5 a été exécuté sur `feat/plan-5-reglages-rgpd` ; prochaine étape : son test réel par le propriétaire (liste en fin de document), puis tag et fusion.**
+**État au 2026-12-10 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Le 2026-12-10, le plan 5 a été exécuté sur `feat/plan-5-reglages-rgpd`, tagué (`plan-5-reglages-rgpd`), fusionné dans `main` et publié. Écart au cycle : décision du propriétaire, il est parti en ligne sans test réel complet (voir « Points reportés lors du plan 5 »). Prochaine étape : ce test réel, sur le site en ligne, puis la passe de finition et le CAPTCHA avant toute diffusion publique.**
 
 La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fonctionne et se teste. Un plan n'est rédigé en détail qu'une fois le précédent terminé, à partir du code réel, pour que chemins, types et signatures restent exacts.
 
@@ -12,7 +12,7 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 | 2 | **Supabase et comptes** — [plan détaillé](2026-12-08-plan-2-supabase-comptes.md) | Migrations SQL (tables, RLS, triggers, fonctions), catalogue de ~60 aliments, client Supabase, repositories `auth` / `profile` / `goals`, écrans connexion / inscription / mot de passe oublié / premier lancement (objectifs), page Confidentialité, gardes de navigation, script `verify:rls` | 4, 8, 13.1, 13.6 | ✅ fait |
 | 3 | **Saisie et écran du jour** — [plan détaillé](2026-12-09-plan-3-saisie-jour.md) | Écran Jour réel (anneaux, tuiles, repas, navigation entre jours), panneau d'ajout complet (Aliments / Saisie rapide / Favoris), édition, suppression avec annulation, mutations optimistes, barre d'onglets + FAB | 5, 6 (Jour, Ajout), 9, 13.2–13.3 | ✅ fait |
 | 4 | **Historique et bilan** — [plan détaillé](2026-12-09-plan-4-historique-bilan.md) | Calendrier mensuel par statut, Bilan semaine / mois (score, série, barres kcal, moyennes, répartition P/L/G) | 5.6–5.9, 6 (Historique, Bilan), 13.4–13.5 | ✅ fait |
-| 5 | **Réglages et RGPD** — [plan détaillé](2026-12-09-plan-5-reglages-rgpd.md) | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | 🧪 exécuté, test réel à faire |
+| 5 | **Réglages et RGPD** — [plan détaillé](2026-12-09-plan-5-reglages-rgpd.md) | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | ✅ publié, test réel à faire en ligne |
 | 6 | **PWA, CI/CD et mise en ligne** — [plan détaillé](2026-12-09-plan-6-pwa-mise-en-ligne.md) | `vite-plugin-pwa` (manifest, icônes, cache, bandeau hors ligne), workflow CI + déploiement GitHub Pages, workflow anti-pause, README pas à pas (Supabase, Brevo, variables GitHub) | 6 (hors ligne), 11, 13.7, 13.9 | ✅ fait |
 
 ## Prérequis à fournir par le propriétaire
@@ -219,9 +219,11 @@ Plan 5 / UX — ✅ traité au plan 5 (sauf les tests manquants, reportés) :
 
 ## Points reportés lors du plan 5
 
-Issus de l'exécution et des revues du plan 5 (tag `plan-5-reglages-rgpd` à poser après le test réel).
+Issus de l'exécution et des revues du plan 5 (tag `plan-5-reglages-rgpd`).
 
-Tests réels à faire par le propriétaire (aucun écran connecté n'a pu être vérifié dans le navigateur pendant l'exécution) :
+**Écart au cycle (décision du propriétaire, 2026-12-10)** : le plan 5 a été tagué, fusionné dans `main` et publié **sans le test réel par le propriétaire**. Ce qui a été vérifié avant la publication : 968 tests, lint, typecheck, Prettier, build et `check:secrets` au vert ; `verify:rls` prouve sur le vrai projet que `delete_my_account` supprime toutes les lignes du compte et seulement elles ; correctif du défilement entre écrans vérifié dans le navigateur. Ce qui ne l'a pas été : aucun écran connecté du plan 5 n'a été essayé sur un vrai compte, en particulier l'export, le changement de mot de passe, la suppression d'un compte et le renvoi de l'email de confirmation. Les migrations `delete_food` (`…07`, `…08`) étaient déjà appliquées avant la publication.
+
+Tests réels à faire par le propriétaire, sur le site en ligne (aucun n'a été fait avant la publication) :
 - modifier un objectif à la date du jour : les jours passés gardent leur statut (critère 13.4) ; un objectif daté dans le passé s'applique bien depuis cette date ;
 - changer les tolérances : le calendrier se recolore ; cocher un nutriment suivi : il apparaît dans le Jour, la saisie rapide et le bilan ;
 - Mes aliments : créer, modifier, archiver, désarchiver, supprimer un aliment jamais utilisé (supprimé) et un aliment utilisé par un favori ou un repas (archivé) ;
