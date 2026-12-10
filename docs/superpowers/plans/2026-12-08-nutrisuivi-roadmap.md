@@ -2,7 +2,7 @@
 
 Spec de référence : [`docs/superpowers/specs/2026-12-08-nutrisuivi-design.md`](../specs/2026-12-08-nutrisuivi-design.md)
 
-**État au 2026-12-10 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Le 2026-12-10, le plan 5 a été exécuté sur `feat/plan-5-reglages-rgpd`, tagué (`plan-5-reglages-rgpd`), fusionné dans `main` et publié. Écart au cycle : décision du propriétaire, il est parti en ligne sans test réel complet (voir « Points reportés lors du plan 5 »). Prochaine étape : ce test réel, sur le site en ligne, puis le CAPTCHA avant toute diffusion publique.** **Le 2026-12-10, le plan 7 (passe de finition) a été exécuté sur `feat/plan-7-finition` (non poussée) : il attend le test réel du propriétaire (liste dans « Points reportés lors du plan 7 »), puis le tag `plan-7-finition` et la fusion `--no-ff` dans `main`. Le test réel du plan 5 reste à faire en parallèle ; ensuite CAPTCHA et page Confidentialité avant toute diffusion publique.**
+**État au 2026-12-10 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Le 2026-12-10, le plan 5 a été exécuté sur `feat/plan-5-reglages-rgpd`, tagué (`plan-5-reglages-rgpd`), fusionné dans `main` et publié. Écart au cycle : décision du propriétaire, il est parti en ligne sans test réel complet (voir « Points reportés lors du plan 5 »). Prochaine étape : ce test réel, sur le site en ligne, puis le CAPTCHA avant toute diffusion publique.** **Le 2026-12-10, le plan 7 (passe de finition) a été exécuté, testé par le propriétaire, tagué (`plan-7-finition`), fusionné dans `main` et publié. Le test réel du plan 5 reste à faire ; ensuite CAPTCHA et page Confidentialité avant toute diffusion publique.**
 
 La spec est découpée en 6 plans successifs, suivis d'une passe de finition (plan 7). Chacun produit un logiciel qui fonctionne et se teste. Un plan n'est rédigé en détail qu'une fois le précédent terminé, à partir du code réel, pour que chemins, types et signatures restent exacts.
 
@@ -14,7 +14,7 @@ La spec est découpée en 6 plans successifs, suivis d'une passe de finition (pl
 | 4 | **Historique et bilan** — [plan détaillé](2026-12-09-plan-4-historique-bilan.md) | Calendrier mensuel par statut, Bilan semaine / mois (score, série, barres kcal, moyennes, répartition P/L/G) | 5.6–5.9, 6 (Historique, Bilan), 13.4–13.5 | ✅ fait |
 | 5 | **Réglages et RGPD** — [plan détaillé](2026-12-09-plan-5-reglages-rgpd.md) | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | ✅ publié, test réel à faire en ligne |
 | 6 | **PWA, CI/CD et mise en ligne** — [plan détaillé](2026-12-09-plan-6-pwa-mise-en-ligne.md) | `vite-plugin-pwa` (manifest, icônes, cache, bandeau hors ligne), workflow CI + déploiement GitHub Pages, workflow anti-pause, README pas à pas (Supabase, Brevo, variables GitHub) | 6 (hors ligne), 11, 13.7, 13.9 | ✅ fait |
-| 7 | **Passe de finition** — [plan détaillé](2026-12-10-plan-7-finition.md) | Retour arrière sans étapes de période, Semaine → Mois au mois d'origine, Bilan sans série en échec, contraste des anneaux, accessibilité (listes, tuiles, calendrier, annonces), finitions des Réglages, de Mes aliments, des favoris et de l'export, espaces insécables | points reportés des plans 4 à 6 | ✅ exécuté, en attente du test réel du propriétaire |
+| 7 | **Passe de finition** — [plan détaillé](2026-12-10-plan-7-finition.md) | Retour arrière sans étapes de période, Semaine → Mois au mois d'origine, Bilan sans série en échec, contraste des anneaux, accessibilité (listes, tuiles, calendrier, annonces), finitions des Réglages, de Mes aliments, des favoris et de l'export, espaces insécables | points reportés des plans 4 à 6 | ✅ fait |
 
 ## Prérequis à fournir par le propriétaire
 
@@ -275,7 +275,7 @@ Tests manquants reportés du plan 6 : double clic sur `#/lien`, parcours de réc
 
 ## Points reportés lors du plan 7
 
-Issus de l'exécution et des revues du plan 7 (branche `feat/plan-7-finition`, non poussée ; tag `plan-7-finition` à poser après le test réel).
+Issus de l'exécution et des revues du plan 7 (tag `plan-7-finition`, fusionné dans `main` et publié le 2026-12-10).
 
 Hors périmètre du plan (décision 15), toujours reportés :
 - CAPTCHA (Cloudflare Turnstile) sur l'inscription et le mot de passe oublié ;
@@ -306,7 +306,7 @@ Nouveaux points, issus des revues :
 - dette : motif dupliqué « compteur d'éditions + flushSync + focus du message » dans `GoalsSettingsPage` et `TrackingSettingsPage` → futur hook `useSavedNotice()` ; idem pour le lien « recule au lieu d'empiler » (`SettingsSubpage`, `PrivacyPage`) → helper commun ;
 - Entrée dans le champ date d'Objectifs n'envoie plus le formulaire (date hors du `<form>`, voulu).
 
-Test réel à faire par le propriétaire (sur le site en local ou en ligne, à 375 px, en clair et en sombre) :
+Test réel fait par le propriétaire le 2026-12-10, en local : écrans, Réglages › Objectifs (date au-dessus, message selon la date), export CSV (`a_propos.csv` présent ; fichiers vérifiés : virgule, point décimal, marque UTF-8, JSON des favoris bien échappé). Non confirmés, à vérifier à l'occasion : lecture des décimales dans Excel FR, VoiceOver (annonces, double lecture des messages « enregistré »). Liste d'origine :
 - retour arrière après un changement de mois ou de période (Historique, Bilan) : il ramène à l'écran précédent, pas au mois précédent ;
 - lien « Réglages » d'une sous-page (et Compte → Mot de passe) : il n'ajoute pas d'étape de retour ;
 - Bilan : Semaine → Mois revient au mois d'origine ;

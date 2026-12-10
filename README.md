@@ -14,11 +14,11 @@ Le projet est découpé en **7 plans** (détail dans la [feuille de route](docs/
 | 4   | Historique et bilan          | ✅ fait (tag `plan-4-historique-bilan`)  |
 | 5   | Réglages et RGPD             | ✅ publié (tag `plan-5-reglages-rgpd`)¹  |
 | 6   | PWA, CI/CD et mise en ligne  | ✅ fait (tag `plan-6-pwa-mise-en-ligne`) |
-| 7   | Passe de finition            | ✅ exécuté, en attente du test réel²     |
+| 7   | Passe de finition            | ✅ fait (tag `plan-7-finition`)²         |
 
 ¹ Le plan 5 a été publié le 2026-12-10 **sans test réel complet**, à la demande du propriétaire : export, changement de mot de passe, suppression de compte et renvoi de la confirmation n'ont pas été essayés sur un vrai compte avant la publication. Les points à vérifier en ligne sont listés dans la [feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md) (« Points reportés lors du plan 5 »).
 
-² Le plan 7 (navigation, accessibilité, contraste, finitions des Réglages et de l'export, espaces insécables) a été exécuté le 2026-12-10 sur la branche `feat/plan-7-finition`, pas encore poussée ni fusionnée : il attend le test réel du propriétaire (liste dans « Points reportés lors du plan 7 » de la feuille de route), puis le tag `plan-7-finition` et la fusion dans `main`.
+² Le plan 7 (navigation, accessibilité, contraste, finitions des Réglages et de l'export, espaces insécables) a été exécuté, testé par le propriétaire, fusionné et publié le 2026-12-10. Restent à confirmer : la lecture des décimales dans Excel FR et VoiceOver ; les points reportés sont dans « Points reportés lors du plan 7 » de la feuille de route.
 
 Aujourd'hui, on peut s'inscrire (email confirmé via Brevo), se connecter, fixer ses objectifs, réinitialiser son mot de passe, **saisir ses repas** (aliments, saisie rapide, favoris), les modifier ou les supprimer, suivre sa journée et sa semaine sur l'écran Jour, **parcourir son historique** (calendrier mensuel coloré par statut) et **lire son bilan** de la semaine ou du mois (score, série, calories, moyennes, répartition P/L/G). Les **Réglages** permettent de modifier ses objectifs (datés : les jours passés gardent les leurs), ses tolérances et ses nutriments suivis, de gérer **Mes aliments** (créer, modifier, archiver, supprimer) et **Mes favoris** (renommer, supprimer), et, dans **Compte**, de changer son mot de passe, d'**exporter toutes ses données** (JSON ou CSV) et de **supprimer son compte**. L'app est en ligne sur https://theomaraval.github.io/nutrisuivi/, installable sur iPhone (voir « Mise en ligne »).
 
@@ -186,7 +186,7 @@ Stack : React 19, TypeScript strict, Vite, Tailwind v4, TanStack Query, react-ro
 
 - [Spec de conception](docs/superpowers/specs/2026-12-08-nutrisuivi-design.md) : la référence fonctionnelle et technique.
 - [Feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md) : les 7 plans et les points reportés à traiter dans chacun.
-- Plans détaillés exécutés : [plan 1](docs/superpowers/plans/2026-12-08-plan-1-fondations-domaine.md), [plan 2](docs/superpowers/plans/2026-12-08-plan-2-supabase-comptes.md), [plan 3](docs/superpowers/plans/2026-12-09-plan-3-saisie-jour.md), [plan 4](docs/superpowers/plans/2026-12-09-plan-4-historique-bilan.md), [plan 5](docs/superpowers/plans/2026-12-09-plan-5-reglages-rgpd.md), [plan 6](docs/superpowers/plans/2026-12-09-plan-6-pwa-mise-en-ligne.md), [plan 7](docs/superpowers/plans/2026-12-10-plan-7-finition.md) (exécuté, en attente du test réel).
+- Plans détaillés exécutés : [plan 1](docs/superpowers/plans/2026-12-08-plan-1-fondations-domaine.md), [plan 2](docs/superpowers/plans/2026-12-08-plan-2-supabase-comptes.md), [plan 3](docs/superpowers/plans/2026-12-09-plan-3-saisie-jour.md), [plan 4](docs/superpowers/plans/2026-12-09-plan-4-historique-bilan.md), [plan 5](docs/superpowers/plans/2026-12-09-plan-5-reglages-rgpd.md), [plan 6](docs/superpowers/plans/2026-12-09-plan-6-pwa-mise-en-ligne.md), [plan 7](docs/superpowers/plans/2026-12-10-plan-7-finition.md).
 - [Maquettes](docs/design/maquettes.html) : à ouvrir dans un navigateur.
 - [Guide Brevo](docs/guides/brevo-smtp.md).
 - [`CLAUDE.md`](CLAUDE.md) : consignes pour reprendre le travail avec Claude Code.
@@ -195,4 +195,4 @@ Stack : React 19, TypeScript strict, Vite, Tailwind v4, TanStack Query, react-ro
 
 1. Ouvre le dossier du projet dans Claude Code : `CLAUDE.md` est lu automatiquement.
 2. Installe les plugins **Superpowers** et **UI UX Pro Max**, et connecte le connecteur **Supabase** avec ton compte **personnel**.
-3. Les plans 1 à 6 sont écrits, exécutés et publiés ; le plan 7 est exécuté, en attente de ton test réel. Demande la suite d'après la [feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md) (test réel du plan 7 puis tag et fusion, test en ligne du plan 5, CAPTCHA avant une diffusion publique) : Claude suit le cycle Superpowers (plan détaillé à partir du code réel, exécution par sous-agents avec revues, test réel par toi, puis tag et fusion dans `main`).
+3. Les plans 1 à 7 sont écrits, exécutés et publiés. Demande la suite d'après la [feuille de route](docs/superpowers/plans/2026-12-08-nutrisuivi-roadmap.md) (test en ligne du plan 5, puis CAPTCHA et page Confidentialité avant une diffusion publique) : Claude suit le cycle Superpowers (plan détaillé à partir du code réel, exécution par sous-agents avec revues, test réel par toi, puis tag et fusion dans `main`).
