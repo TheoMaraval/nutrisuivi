@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CATEGORY_LABELS,
   FOOD_CATEGORIES,
+  filterFoods,
   isFoodCategory,
   normalizeSearch,
   searchFoods,
@@ -87,5 +88,36 @@ describe('searchFoods', () => {
   });
   it('écarte les aliments archivés', () => {
     expect(searchFoods(FOODS, 'ancien')).toEqual([]);
+  });
+});
+
+describe('filterFoods', () => {
+  const LIST: Food[] = [
+    food('Skyr nature', { category: 'laitiers' }),
+    food('Riz basmati', { category: 'feculents' }),
+    food('Pâtes complètes', { category: 'feculents' }),
+    food('Ancien pain', { category: 'feculents', archived: true }),
+  ];
+  it('sans recherche ni catégorie : les actifs, par ordre alphabétique', () => {
+    expect(names(filterFoods(LIST, { query: '', category: 'all', showArchived: false }))).toEqual([
+      'Pâtes complètes',
+      'Riz basmati',
+      'Skyr nature',
+    ]);
+  });
+  it('filtre par catégorie', () => {
+    expect(
+      names(filterFoods(LIST, { query: '', category: 'laitiers', showArchived: false })),
+    ).toEqual(['Skyr nature']);
+  });
+  it('cherche tous les mots, sans accents ni casse', () => {
+    expect(
+      names(filterFoods(LIST, { query: 'PATES comp', category: 'all', showArchived: false })),
+    ).toEqual(['Pâtes complètes']);
+  });
+  it('montre les archivés sur demande', () => {
+    expect(
+      names(filterFoods(LIST, { query: '', category: 'feculents', showArchived: true })),
+    ).toEqual(['Ancien pain', 'Pâtes complètes', 'Riz basmati']);
   });
 });

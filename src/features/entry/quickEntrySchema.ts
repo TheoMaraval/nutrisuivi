@@ -4,6 +4,7 @@ import { EXTRA_NUTRIENTS, type Nutrients } from '../../domain/nutrients';
 import { suggestKcal } from '../../domain/quickEntry';
 import { formatNumber } from '../../ui/format';
 import { parseAmount, type AmountRules } from '../../ui/numberInput';
+import { amount } from '../shared/amountSchema';
 
 const KCAL: AmountRules = { decimals: 0, max: MAX_NUTRIENT_VALUE };
 const GRAMS: AmountRules = { decimals: 1, max: MAX_NUTRIENT_VALUE };
@@ -12,16 +13,6 @@ const GRAMS: AmountRules = { decimals: 1, max: MAX_NUTRIENT_VALUE };
 export function readGrams(text: string): number | null {
   const parsed = parseAmount(text, GRAMS);
   return parsed.ok ? parsed.value : null;
-}
-
-/** Texte d'un champ → nombre, ou `null` s'il est vide ; mêmes messages que `NumberField`. */
-function amount(rules: AmountRules) {
-  return z.string().transform((text, ctx) => {
-    const parsed = parseAmount(text, rules);
-    if (parsed.ok) return parsed.value;
-    ctx.addIssue({ code: 'custom', message: parsed.error });
-    return z.NEVER;
-  });
 }
 
 export const quickEntrySchema = z
