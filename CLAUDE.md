@@ -5,7 +5,8 @@ Lis d'abord le [README](README.md) (état du projet, installation), puis la [feu
 ## État
 
 - Plans 1, 2, 3, 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). Décision du 2026-12-09 : le plan 6 est passé avant le plan 5, pour donner tôt un lien aux amis du propriétaire. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/ (publication automatique de `main`).
-- Le 2026-12-09, le propriétaire a fait les réglages Supabase d'après publication (URL Configuration, nouveaux modèles d'email par `token_hash`, limites de débit) et lancé « Anti-pause Supabase » (vert). **Prochaine étape : écrire puis exécuter le plan 5** (réglages et RGPD) sur `feat/plan-5-reglages-rgpd`, avec en premier la modification des objectifs depuis les Réglages, en intégrant les points « Plan 5 » de la feuille de route.
+- Le 2026-12-09, le propriétaire a fait les réglages Supabase d'après publication (URL Configuration, nouveaux modèles d'email par `token_hash`, limites de débit) et lancé « Anti-pause Supabase » (vert).
+- Le 2026-12-10, le plan 5 (réglages et RGPD, [plan détaillé](docs/superpowers/plans/2026-12-09-plan-5-reglages-rgpd.md)) a été exécuté sur `feat/plan-5-reglages-rgpd`, non poussé. Les migrations `delete_food` (`…07` et `…08`) sont déjà appliquées sur le projet. **Prochaine étape : test réel du plan 5 par le propriétaire** (liste dans la feuille de route), puis tag `plan-5-reglages-rgpd` et fusion dans `main` avec son accord. Ensuite : passe de finition, puis CAPTCHA avant toute diffusion publique.
 - Décision du 2026-12-09 : inscription ouverte à tous, « Confirm email » activé, emails envoyés par Brevo. L'allowlist décrite dans le plan 2 n'existe plus.
 
 ## Méthode

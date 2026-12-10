@@ -2,7 +2,7 @@
 
 Spec de référence : [`docs/superpowers/specs/2026-12-08-nutrisuivi-design.md`](../specs/2026-12-08-nutrisuivi-design.md)
 
-**État au 2026-12-09 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Prochaine étape : réglages Supabase d'après publication, test réel en ligne, puis écrire le plan 5.**
+**État au 2026-12-10 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Le 2026-12-10, le plan 5 a été exécuté sur `feat/plan-5-reglages-rgpd` ; prochaine étape : son test réel par le propriétaire (liste en fin de document), puis tag et fusion.**
 
 La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fonctionne et se teste. Un plan n'est rédigé en détail qu'une fois le précédent terminé, à partir du code réel, pour que chemins, types et signatures restent exacts.
 
@@ -12,7 +12,7 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 | 2 | **Supabase et comptes** — [plan détaillé](2026-12-08-plan-2-supabase-comptes.md) | Migrations SQL (tables, RLS, triggers, fonctions), catalogue de ~60 aliments, client Supabase, repositories `auth` / `profile` / `goals`, écrans connexion / inscription / mot de passe oublié / premier lancement (objectifs), page Confidentialité, gardes de navigation, script `verify:rls` | 4, 8, 13.1, 13.6 | ✅ fait |
 | 3 | **Saisie et écran du jour** — [plan détaillé](2026-12-09-plan-3-saisie-jour.md) | Écran Jour réel (anneaux, tuiles, repas, navigation entre jours), panneau d'ajout complet (Aliments / Saisie rapide / Favoris), édition, suppression avec annulation, mutations optimistes, barre d'onglets + FAB | 5, 6 (Jour, Ajout), 9, 13.2–13.3 | ✅ fait |
 | 4 | **Historique et bilan** — [plan détaillé](2026-12-09-plan-4-historique-bilan.md) | Calendrier mensuel par statut, Bilan semaine / mois (score, série, barres kcal, moyennes, répartition P/L/G) | 5.6–5.9, 6 (Historique, Bilan), 13.4–13.5 | ✅ fait |
-| 5 | **Réglages et RGPD** | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | ⏭️ prochain |
+| 5 | **Réglages et RGPD** — [plan détaillé](2026-12-09-plan-5-reglages-rgpd.md) | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | 🧪 exécuté, test réel à faire |
 | 6 | **PWA, CI/CD et mise en ligne** — [plan détaillé](2026-12-09-plan-6-pwa-mise-en-ligne.md) | `vite-plugin-pwa` (manifest, icônes, cache, bandeau hors ligne), workflow CI + déploiement GitHub Pages, workflow anti-pause, README pas à pas (Supabase, Brevo, variables GitHub) | 6 (hors ligne), 11, 13.7, 13.9 | ✅ fait |
 
 ## Prérequis à fournir par le propriétaire
@@ -65,7 +65,7 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
   - réexporter le type `Session` depuis `src/data/` et interdire `@supabase/*` dans `src/features` par ESLint ;
   - une seule constante TypeScript pour la longueur maximale du prénom (80).
 - **Plan 4 — ✅ traité au plan 4** : `summariesRepo` construit `DaySummary` à partir de `daily_summaries` (totaux seuls) et de `goalForDate` ; mettre à jour le commentaire de `DaySummary` dans `stats.ts`.
-- **Plan 5** :
+- **Plan 5 — ✅ traité au plan 5** :
   - le changement de mot de passe depuis les Réglages a besoin d'un autre chemin que `RequireRecovery`, qui ne s'ouvre qu'après un lien de réinitialisation ;
   - brancher `delete_my_account` et l'export, puis mettre à jour la page Confidentialité.
 - **Plan 6 — ✅ traité au plan 6 (sauf le CAPTCHA, reporté)** :
@@ -97,7 +97,7 @@ Résolus :
   - option (plan 4 ou plus tard) : `groupBySlot` trie seulement sur `createdAt`, les égalités suivent l'ordre du serveur ; départager par identifiant si besoin.
   - imports croisés entre `features/today` et `features/entry` (`slotStyle`, `dayLabels`, `useToday`) : les déplacer dans un module partagé ;
   - helpers en double : `formatLimit` (`domain/draft.ts`) refait le séparateur de milliers de `ui/format.ts`, `roundTenth` (`ui/QuantityStepper.tsx`) recoupe `roundNutrient` (`domain/nutrients.ts`).
-- **Plan 5** :
+- **Plan 5 — ✅ traité au plan 5** :
   - champs des nutriments supplémentaires dans la saisie rapide ;
   - gestion des favoris (renommer, supprimer) ; un seul favori mal formé en base fait échouer tout `favoritesRepo.list()` : ignorer (et journaliser) les lignes illisibles, ou ajouter `remove` avec la gestion des favoris ;
   - un aliment supprimé ou archivé reste cité par les favoris et les repas (valeurs figées, `lineFromItem` le gère) ;
@@ -166,7 +166,7 @@ Polissage et accessibilité (à traiter avec une passe de finition) :
 - `MacroAverages` : « Fibres : – g en moyenne, sans objectif » est maladroit pour une valeur inconnue ; légende « Trait : ton objectif » absente ; pastille de couleur devant chaque libellé d'`EnergySplitCard` pour lier couleur et macro ;
 - cosmétique : `calendarWeeks` renvoie un type non `readonly` ; « 90 j et plus » (texte d'interface) dans un commentaire du domaine ; import de `HistoryPage` entre deux imports `auth` dans `routes.tsx` ; mock de `queries.test.tsx` qui renvoie `['jour']` au lieu d'un `DayTotals` ; helper `tile()` de `HistoryPage.test` lié au DOM de `StatTile`.
 
-Plan 5 (Réglages et RGPD) :
+Plan 5 (Réglages et RGPD) — ✅ traité au plan 5 :
 - quand l'objectif change, l'Historique et le Bilan suivent sans relecture (objectif appliqué côté client) ;
 - les tolérances modifiées dans les Réglages doivent invalider `['profile']` pour recolorer le calendrier ;
 - un objectif de supplément à 0 est permis en base et afficherait « / 0 g » dans `MacroAverages` : traiter `goal <= 0` comme `null`, ou l'interdire dans l'écran des objectifs.
@@ -211,8 +211,58 @@ Passe de finition :
 - un toast d'erreur d'une mutation de l'ancien compte peut apparaître après un changement de compte (pas de fuite de données) ;
 - un `onRegisteredSW` appelé deux fois remplace l'inscription suivie (normal en production).
 
-Plan 5 / UX :
+Plan 5 / UX — ✅ traité au plan 5 (sauf les tests manquants, reportés) :
 - l'export et la suppression du compte restent « sur demande au propriétaire » d'ici là ; mettre à jour la page Confidentialité quand ils arrivent ;
 - ouvrir un lien d'email en étant connecté à un autre compte bascule silencieusement sur le compte du lien : prévenir ou proposer de se déconnecter ;
 - aucun moyen de redemander l'email de confirmation (« Redemande un email » sans bouton) ;
 - tests manquants : double clic sur `#/lien`, parcours de récupération complet jusqu'à `/nouveau-mot-de-passe`, enregistrement d'un repas existant et « Supprimer ce repas » hors ligne.
+
+## Points reportés lors du plan 5
+
+Issus de l'exécution et des revues du plan 5 (tag `plan-5-reglages-rgpd` à poser après le test réel).
+
+Tests réels à faire par le propriétaire (aucun écran connecté n'a pu être vérifié dans le navigateur pendant l'exécution) :
+- modifier un objectif à la date du jour : les jours passés gardent leur statut (critère 13.4) ; un objectif daté dans le passé s'applique bien depuis cette date ;
+- changer les tolérances : le calendrier se recolore ; cocher un nutriment suivi : il apparaît dans le Jour, la saisie rapide et le bilan ;
+- Mes aliments : créer, modifier, archiver, désarchiver, supprimer un aliment jamais utilisé (supprimé) et un aliment utilisé par un favori ou un repas (archivé) ;
+- Mes favoris : renommer, supprimer ;
+- changer le mot de passe (mot de passe actuel faux, puis juste) ;
+- exporter en JSON et en CSV (zip), ouvrir les fichiers, y compris sur iPhone en PWA installée (flux « Préparer » puis « Enregistrer ») ;
+- supprimer un compte **de test** et vérifier qu'il ne peut plus se connecter (critère 13.8) ; rouvrir le panneau de suppression après « Annuler » : le champ est vide ;
+- si un ami a Android : exporter depuis la PWA installée (repli vers le téléchargement quand le partage refuse le fichier) ;
+- écrans Réglages, Objectifs, Suivi, Mes aliments, Mes favoris, Compte, Mot de passe et panneau de suppression à 375 px, en clair et en sombre (libellés de tolérance sur deux lignes, contraste des badges « En vigueur » / « À venir »).
+
+Réglage du tableau de bord à envisager :
+- l'alerte Supabase « Leaked Password Protection Disabled » (vérification des mots de passe fuités, Authentication › Passwords) ; elle dépend de l'offre du projet.
+
+Objectifs et suivi :
+- préremplir le formulaire avec l'objectif en vigueur à la date choisie (`goalForDate`) plutôt qu'avec celui d'aujourd'hui ;
+- libellé « En vigueur » quand il ne reste qu'un objectif à venir ;
+- résumé d'objectif construit deux fois (sommaire et sous-page) ; « P / L / G » mal lu par les lecteurs d'écran ;
+- erreur de date affichée seulement après validation du reste ; date par défaut qui ne suit pas minuit ; « Réglages enregistrés. » reste affiché après une nouvelle modification ;
+- espace insécable avant « % » à décider pour tout le projet ;
+- les règles de saisie numérique existent encore en deux versions (`goalSchema` et `features/shared/amountSchema`), aux messages différents.
+
+Navigation et formulaires :
+- le lien « Réglages » des sous-pages empile une entrée d'historique (même choix push / replace que l'Historique et le Bilan) ;
+- quitter une sous-page, archiver un aliment ou fermer une fiche abandonne les saisies en cours sans prévenir (aucun `isDirty` dans le projet) ; supprimer l'objectif en vigueur réinitialise le formulaire ;
+- les erreurs inattendues des enregistrements (Objectifs, Suivi) ne passent pas par `logError` ;
+- le bouton de fermeture du `Sheet` reste actif pendant un envoi (les panneaux concernés le neutralisent eux-mêmes) ; le focus initial va sur le panneau.
+
+Aliments et favoris :
+- le toast d'archivage ne dit pas que l'aliment est masqué tant que « Afficher les archivés » est décoché ;
+- `delete_food` : `check_favorite_items` ne verrouille pas les aliments cités (course négligeable entre deux appareils) ; un `DELETE` direct sur `foods` par l'API contourne l'archivage (propres données seulement) ;
+- les favoris illisibles ne sont pas journalisés ;
+- modifier un aliment change le recalcul d'un ancien repas ou d'un favori quand on y modifie une quantité (comportement du plan 3, devenu atteignable) ;
+- tests : « `mutateAsync` attend la relecture » n'est pas prouvé par un test avec observateur ; tests `setQueryData` de `queries.test.tsx` peu probants ; mocks inutiles (`goals.list`, `profile.get`).
+
+Confidentialité (avant une diffusion plus large) :
+- la page ne donne ni l'identité ni le contact du responsable, ni le droit de réclamation auprès de la CNIL (RGPD, art. 13) : adresse de contact à fournir par le propriétaire ;
+- les journaux techniques (Supabase Auth, Brevo) survivent à la suppression du compte : mentionné sur la page, durée exacte à préciser si besoin.
+
+Export :
+- le zip CSV ne contient ni l'email ni la date d'export, contrairement au JSON ;
+- CSV au format RFC 4180 (virgule, point décimal) : dans un Excel français, l'ouvrir par « Données › À partir d'un fichier texte/CSV » ; à indiquer dans l'app si besoin ;
+- pas de neutralisation des formules (`=`, `+`, `-`, `@`) : données brutes de l'utilisateur, choix assumé.
+
+Tests manquants reportés du plan 6 : double clic sur `#/lien`, parcours de récupération complet jusqu'à `/nouveau-mot-de-passe`, enregistrement d'un repas existant et « Supprimer ce repas » hors ligne.
