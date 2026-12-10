@@ -13,13 +13,15 @@ export function OnboardingPage() {
   const saveGoal = useSaveGoal();
   const [formError, setFormError] = useState<string | null>(null);
 
-  async function handleSubmit(values: GoalFormOutput): Promise<void> {
+  async function handleSubmit(values: GoalFormOutput): Promise<boolean> {
     setFormError(null);
     try {
       await saveGoal.mutateAsync({ effectiveFrom: toIsoDate(new Date()), values });
       navigate('/', { replace: true });
+      return true;
     } catch (error) {
       setFormError(userMessage(error));
+      return false;
     }
   }
 

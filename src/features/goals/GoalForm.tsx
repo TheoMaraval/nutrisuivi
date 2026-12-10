@@ -10,10 +10,11 @@ interface GoalFormProps {
   defaultValues: GoalFormInput;
   submitLabel: string;
   /**
-   * Enregistre les valeurs ; renvoyer `false` signale un échec : la saisie reste alors marquée
-   * modifiée et n'est pas remplacée par de nouvelles valeurs proposées.
+   * Enregistre les valeurs et dit si l'enregistrement a réussi. Réussi, le formulaire repart non
+   * modifié sur ces valeurs ; échoué (`false`), la saisie reste « modifiée » et n'est pas remplacée
+   * par de nouvelles valeurs proposées.
    */
-  onSubmit: (values: GoalFormOutput) => Promise<boolean | void>;
+  onSubmit: (values: GoalFormOutput) => Promise<boolean>;
   /** Nutriments supplémentaires suivis : leurs objectifs sont facultatifs. */
   extras?: readonly ExtraNutrient[];
   /**
@@ -82,8 +83,11 @@ export function GoalForm({
         void handleSubmit(
           async (values) => {
             if (!extraValid) return;
-            // Enregistré : la saisie devient la référence, le formulaire n'est plus « modifié ».
-            if ((await onSubmit(values)) !== false) reset(getValues());
+            const submitted = getValues();
+            if (!(await onSubmit(values))) return;
+            // Enregistré : la saisie devient la référence, le formulaire n'est plus « modifié »,
+            // sauf si elle a changé pendant l'envoi (les champs restent modifiables).
+            if (JSON.stringify(getValues()) === JSON.stringify(submitted)) reset(submitted);
           },
           (fieldErrors) => {
             if (extraValid) focusFirstError(fieldErrors);

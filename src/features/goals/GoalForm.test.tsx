@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { GoalForm } from './GoalForm';
@@ -199,6 +199,31 @@ describe('GoalForm', () => {
     await userEvent.type(screen.getByLabelText('Protéines (g)'), '1');
     await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    rerender(
+      <GoalForm
+        defaultValues={{ ...DEFAULT_GOAL_INPUT, kcal: '1500' }}
+        submitLabel="Valider"
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.getByLabelText('Énergie (kcal)')).toHaveValue('1650');
+    expect(screen.getByLabelText('Protéines (g)')).toHaveValue('1001');
+  });
+  it('garde « modifiée » une saisie faite pendant l’envoi', async () => {
+    let resolve: (ok: boolean) => void = () => {};
+    const onSubmit = vi.fn(
+      () =>
+        new Promise<boolean>((done) => {
+          resolve = done;
+        }),
+    );
+    const { rerender } = render(
+      <GoalForm defaultValues={DEFAULT_GOAL_INPUT} submitLabel="Valider" onSubmit={onSubmit} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    await userEvent.type(screen.getByLabelText('Protéines (g)'), '1');
+    await act(async () => resolve(true));
     rerender(
       <GoalForm
         defaultValues={{ ...DEFAULT_GOAL_INPUT, kcal: '1500' }}
