@@ -24,10 +24,13 @@ function token(name: string): string {
 }
 
 describe('tokens (clair)', () => {
+  // Les anneaux sont dessinés sur la carte, les barres sur la piste (`bg-track`).
   it.each(['kcal', 'protein', 'fat', 'carbs', 'extra'])(
-    'la fin du dégradé %s fait au moins 3:1 sur la carte (WCAG 1.4.11)',
+    'la fin du dégradé %s fait au moins 3:1 sur la carte et sur la piste (WCAG 1.4.11)',
     (nutrient) => {
-      expect(contrast(token(`ring-${nutrient}-to`), token('card'))).toBeGreaterThanOrEqual(3);
+      const end = token(`ring-${nutrient}-to`);
+      expect(contrast(end, token('card'))).toBeGreaterThanOrEqual(3);
+      expect(contrast(end, token('track'))).toBeGreaterThanOrEqual(3);
     },
   );
 });
