@@ -12,12 +12,18 @@ const NEXT: Goal = { effectiveFrom: '2026-12-20', values: { ...GOAL_VALUES, kcal
 const mocks = vi.hoisted(() => ({
   goals: {} as { data?: Goal[]; isError?: boolean; error?: unknown; refetch?: () => void },
   extras: [] as string[],
+  profile: {} as {
+    data?: { extraNutrients: string[] };
+    isError?: boolean;
+    error?: unknown;
+    refetch?: () => void;
+  },
   save: vi.fn(),
   remove: vi.fn(),
 }));
 vi.mock('../../data/queries', () => ({
   useGoals: () => mocks.goals,
-  useProfile: () => ({ data: { extraNutrients: mocks.extras } }),
+  useProfile: () => mocks.profile,
   useSaveGoal: () => ({ mutateAsync: mocks.save }),
   useDeleteGoal: () => ({ mutateAsync: mocks.remove }),
 }));
@@ -35,6 +41,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 11, 9, 12, 0));
   mocks.goals = { data: [OLD, GOAL, NEXT], isError: false, refetch: vi.fn() };
   mocks.extras = [];
+  mocks.profile = { data: { extraNutrients: [] }, refetch: vi.fn() };
   mocks.save.mockReset().mockResolvedValue(GOAL);
   mocks.remove.mockReset().mockResolvedValue(undefined);
 });
@@ -77,7 +84,7 @@ describe('GoalsSettingsPage', () => {
     expect(mocks.save).not.toHaveBeenCalled();
   });
   it('affiche les champs des suppléments suivis', () => {
-    mocks.extras = ['fiber'];
+    mocks.profile = { data: { extraNutrients: ['fiber'] } };
     renderPage();
     expect(screen.getByLabelText('Fibres (g)')).toBeInTheDocument();
   });
@@ -124,5 +131,74 @@ describe('GoalsSettingsPage', () => {
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(mocks.goals.refetch).toHaveBeenCalled();
+  });
+  it('attend le profil avant de montrer le formulaire', () => {
+    mocks.profile = { refetch: vi.fn() };
+    const { rerender } = render(
+      <MemoryRouter>
+        <GoalsSettingsPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement des objectifs…');
+    expect(screen.queryByLabelText('Énergie (kcal)')).not.toBeInTheDocument();
+    mocks.goals = { data: [{ ...GOAL, values: { ...GOAL_VALUES, fiber: 30 } }] };
+    mocks.profile = { data: { extraNutrients: ['fiber'] } };
+    rerender(
+      <MemoryRouter>
+        <GoalsSettingsPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByLabelText('Fibres (g)')).toHaveValue('30');
+  });
+  it('propose de réessayer si le profil ne se charge pas', async () => {
+    mocks.profile = { isError: true, error: new Error('boom'), refetch: vi.fn() };
+    renderPage();
+    expect(screen.getByText('Impossible de charger tes réglages.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(mocks.profile.refetch).toHaveBeenCalled();
+  });
+  it('ferme le panneau après une suppression réussie', async () => {
+    renderPage();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Supprimer l’objectif du dimanche 20 décembre' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(screen.queryByText('Supprimer cet objectif ?')).not.toBeInTheDocument();
+  });
+  it('garde le panneau ouvert et affiche l’erreur si la suppression échoue', async () => {
+    mocks.remove.mockRejectedValue(new Error('boom'));
+    renderPage();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Supprimer l’objectif du dimanche 20 décembre' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(await screen.findByText('Supprimer cet objectif ?')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Une erreur est survenue');
+  });
+  it('annule sans supprimer', async () => {
+    renderPage();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Supprimer l’objectif du dimanche 20 décembre' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(mocks.remove).not.toHaveBeenCalled();
+    expect(screen.queryByText('Supprimer cet objectif ?')).not.toBeInTheDocument();
+  });
+  it('masque « Objectifs enregistrés » après une suppression réussie', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Objectifs enregistrés.')).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Supprimer l’objectif du dimanche 20 décembre' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(screen.queryByText('Objectifs enregistrés.')).not.toBeInTheDocument();
+  });
+  it('n’affiche pas de badge sur un objectif passé', () => {
+    renderPage();
+    const items = within(screen.getByRole('region', { name: 'Historique' })).getAllByRole(
+      'listitem',
+    );
+    expect(items[2]).not.toHaveTextContent(/En vigueur|À venir/);
   });
 });

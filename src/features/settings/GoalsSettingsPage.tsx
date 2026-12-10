@@ -38,7 +38,7 @@ function goalSummary(values: Nutrients, extras: readonly ExtraNutrient[]): strin
 export function GoalsSettingsPage() {
   const today = useToday();
   const goals = useGoals();
-  const extras = useProfile().data?.extraNutrients ?? [];
+  const profile = useProfile();
   const saveGoal = useSaveGoal();
   const deleteGoal = useDeleteGoal();
   const ids = { current: useId(), edit: useId(), history: useId() };
@@ -50,7 +50,9 @@ export function GoalsSettingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  if (!goals.data) {
+  // Le formulaire n'est créé qu'une fois objectifs et profil chargés : react-hook-form ne relit pas
+  // ses valeurs par défaut, des suppléments arrivés après coup seraient donc vidés à l'envoi.
+  if (!goals.data || !profile.data) {
     return (
       <SettingsSubpage title="Objectifs">
         {goals.isError ? (
@@ -58,6 +60,12 @@ export function GoalsSettingsPage() {
             title="Impossible de charger tes objectifs."
             message={userMessage(goals.error)}
             onRetry={() => void goals.refetch()}
+          />
+        ) : profile.isError ? (
+          <LoadError
+            title="Impossible de charger tes réglages."
+            message={userMessage(profile.error)}
+            onRetry={() => void profile.refetch()}
           />
         ) : (
           <p role="status" className="text-sm text-mut">
@@ -68,7 +76,10 @@ export function GoalsSettingsPage() {
     );
   }
 
+  const extras = profile.data.extraNutrients;
   const list = goals.data;
+  // Sous GoalsGate la liste n'est jamais vide ; sinon (null), on n'affiche ni « En vigueur » ni
+  // formulaire, seulement l'historique vide.
   const current = goalForDate(list, today);
   const history = [...list].sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
 
@@ -95,6 +106,7 @@ export function GoalsSettingsPage() {
     try {
       await deleteGoal.mutateAsync(toDelete.effectiveFrom);
       setToDelete(null);
+      setSaved(false);
     } catch (error) {
       setDeleteError(userMessage(error));
     } finally {
@@ -113,32 +125,34 @@ export function GoalsSettingsPage() {
         </SettingsCard>
       )}
 
-      <SettingsCard title="Modifier" titleId={ids.edit}>
-        {saved && <FormAlert tone="success">Objectifs enregistrés.</FormAlert>}
-        {formError && <FormAlert tone="error">{formError}</FormAlert>}
-        <GoalForm
-          key={current?.effectiveFrom ?? 'aucun'}
-          defaultValues={goalToInput(
-            current?.values ?? { kcal: 1650, protein: 100, fat: 55, carbs: 180 },
-            extras,
-          )}
-          extras={extras}
-          submitLabel="Enregistrer"
-          onSubmit={handleSubmit}
-        >
-          <TextField
-            label="À partir du"
-            type="date"
-            value={date}
-            onChange={(event) => {
-              setDate(event.target.value);
-              setDateError(null);
-            }}
-            hint="Un objectif déjà enregistré à cette date sera remplacé. Les jours passés gardent leur objectif."
-            error={dateError ?? undefined}
-          />
-        </GoalForm>
-      </SettingsCard>
+      {current && (
+        <SettingsCard title="Modifier" titleId={ids.edit}>
+          {saved && <FormAlert tone="success">Objectifs enregistrés.</FormAlert>}
+          {formError && <FormAlert tone="error">{formError}</FormAlert>}
+          <GoalForm
+            key={`${current.effectiveFrom}|${extras.join(',')}`}
+            defaultValues={goalToInput(
+              current?.values ?? { kcal: 1650, protein: 100, fat: 55, carbs: 180 },
+              extras,
+            )}
+            extras={extras}
+            submitLabel="Enregistrer"
+            onSubmit={handleSubmit}
+          >
+            <TextField
+              label="À partir du"
+              type="date"
+              value={date}
+              onChange={(event) => {
+                setDate(event.target.value);
+                setDateError(null);
+              }}
+              hint="Un objectif déjà enregistré à cette date sera remplacé. Les jours passés gardent leur objectif."
+              error={dateError ?? undefined}
+            />
+          </GoalForm>
+        </SettingsCard>
+      )}
 
       <SettingsCard title="Historique" titleId={ids.history}>
         <ul className="flex flex-col divide-y divide-line">
@@ -190,7 +204,7 @@ export function GoalsSettingsPage() {
         onConfirm={() => void confirmDelete()}
         onClose={() => setToDelete(null)}
       >
-        Les jours concernés reprendront l’objectif précédent.
+        Les jours concernés suivront l’objectif qui reste en vigueur à leur date.
       </ConfirmDialog>
     </SettingsSubpage>
   );
