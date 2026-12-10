@@ -35,7 +35,7 @@ Décisions du propriétaire (2026-12-10), prises sur recommandation :
 
 Décisions techniques :
 
-6. **Contraste des anneaux (WCAG 1.4.11).** La fin du dégradé de chaque nutriment fait au moins 3:1 sur la carte blanche en clair : lipides `#fbbf24 → #d97706` (3,19:1), glucides `#38bdf8 → #0284c7` (4,10:1). Le mode sombre ne change pas. `status-none` (`#c9d6d1`) reste tel quel : il ne sert qu'à la poignée décorative du panneau et au remplissage des barres, dont le haut est dessiné en `-ink`.
+6. **Contraste des anneaux (WCAG 1.4.11).** La fin du dégradé de chaque nutriment fait au moins 3:1 sur la carte blanche en clair : lipides `#fbbf24 → #d97706` (3,19:1), glucides `#38bdf8 → #0284c7` (4,10:1). Le mode sombre ne change pas. *Écart à l'exécution : `#c2610a` (3:1 aussi sur `--track`).* `status-none` (`#c9d6d1`) reste tel quel : il ne sert qu'à la poignée décorative du panneau et au remplissage des barres, dont le haut est dessiné en `-ink`.
 7. **Tuiles de statistiques en liste de définitions** (`<dl>`, `<dt>`, `<dd>`) : libellé et valeur sont reliés.
 8. **Annonce unique de la période** : le titre `h2` n'est plus `aria-live` ; une zone `sr-only` `aria-live` annonce le nouveau libellé, sauf quand le focus passe au titre (le lecteur d'écran le lit déjà).
 9. **`role="status"` toujours monté** sur l'Historique et le Bilan, vide une fois chargé : NVDA et JAWS annoncent alors le texte de chargement.
@@ -521,7 +521,7 @@ Si `css` est une chaîne vide sous Vitest (import `?raw` d'un `.css` non transmi
 
 ```css
   --ring-fat-from: #fbbf24;
-  --ring-fat-to: #d97706;
+  --ring-fat-to: #d97706; /* Écart à l'exécution : #c2610a (3:1 aussi sur --track) */
   --ring-carbs-from: #38bdf8;
   --ring-carbs-to: #0284c7;
 ```

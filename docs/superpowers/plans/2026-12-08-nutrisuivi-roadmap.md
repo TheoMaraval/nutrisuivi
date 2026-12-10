@@ -2,7 +2,7 @@
 
 Spec de référence : [`docs/superpowers/specs/2026-12-08-nutrisuivi-design.md`](../specs/2026-12-08-nutrisuivi-design.md)
 
-**État au 2026-12-10 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Le 2026-12-10, le plan 5 a été exécuté sur `feat/plan-5-reglages-rgpd`, tagué (`plan-5-reglages-rgpd`), fusionné dans `main` et publié. Écart au cycle : décision du propriétaire, il est parti en ligne sans test réel complet (voir « Points reportés lors du plan 5 »). Prochaine étape : ce test réel, sur le site en ligne, puis la passe de finition et le CAPTCHA avant toute diffusion publique.** **Le 2026-12-10, le plan 7 (passe de finition) a été exécuté sur `feat/plan-7-finition` (non poussée) : il attend le test réel du propriétaire (liste dans « Points reportés lors du plan 7 »), puis le tag `plan-7-finition` et la fusion `--no-ff` dans `main`. Le test réel du plan 5 reste à faire en parallèle ; ensuite CAPTCHA et page Confidentialité avant toute diffusion publique.**
+**État au 2026-12-10 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Le 2026-12-10, le plan 5 a été exécuté sur `feat/plan-5-reglages-rgpd`, tagué (`plan-5-reglages-rgpd`), fusionné dans `main` et publié. Écart au cycle : décision du propriétaire, il est parti en ligne sans test réel complet (voir « Points reportés lors du plan 5 »). Prochaine étape : ce test réel, sur le site en ligne, puis le CAPTCHA avant toute diffusion publique.** **Le 2026-12-10, le plan 7 (passe de finition) a été exécuté sur `feat/plan-7-finition` (non poussée) : il attend le test réel du propriétaire (liste dans « Points reportés lors du plan 7 »), puis le tag `plan-7-finition` et la fusion `--no-ff` dans `main`. Le test réel du plan 5 reste à faire en parallèle ; ensuite CAPTCHA et page Confidentialité avant toute diffusion publique.**
 
 La spec est découpée en 6 plans successifs, suivis d'une passe de finition (plan 7). Chacun produit un logiciel qui fonctionne et se teste. Un plan n'est rédigé en détail qu'une fois le précédent terminé, à partir du code réel, pour que chemins, types et signatures restent exacts.
 
@@ -251,7 +251,7 @@ Objectifs et suivi :
 
 Navigation et formulaires :
 - ✅ traité au plan 7 : le lien « Réglages » des sous-pages empile une entrée d'historique (même choix push / replace que l'Historique et le Bilan) ;
-- quitter une sous-page, archiver un aliment ou fermer une fiche abandonne les saisies en cours sans prévenir (aucun `isDirty` dans le projet) ; supprimer l'objectif en vigueur réinitialise le formulaire ;
+- quitter une sous-page, archiver un aliment ou fermer une fiche abandonne les saisies en cours sans prévenir ; `GoalForm` utilise `isDirty` : après une suppression, le formulaire d'Objectifs ne reprend l'objectif de la date choisie que s'il n'est pas modifié ; l'avertissement avant de quitter un formulaire modifié reste reporté ;
 - ✅ traité au plan 7 : les erreurs inattendues des enregistrements (Objectifs, Suivi) ne passent pas par `logError` ;
 - ✅ traité au plan 7 : le bouton de fermeture du `Sheet` reste actif pendant un envoi (`busy`) ; le focus initial va sur le panneau (reste tel quel).
 
@@ -291,16 +291,20 @@ Nouveaux points, issus des revues :
 - changement de période sans cache : « Chargement… » puis le libellé de période sont annoncés à la suite (VoiceOver iOS peut les fusionner) ; piste : n'afficher le texte de chargement qu'après environ 500 ms ;
 - la pastille de série de la carte de score est démontée puis remontée à chaque chargement et peut être relue ;
 - `WeekStrip` affiche « 1 » au lieu de « 1er » et dessine encore un repère vide pendant le chargement ;
-- focus du jour en cours dans le calendrier : le contour recouvre l'anneau « aujourd'hui » ;
+- focus du jour en cours dans le calendrier : ✅ corrigé (commit 97e87e3), contour de focus à 6 px à l'intérieur de la case, double anneau sur le jour en cours ; le focus clavier du calendrier reste dans la liste du test réel ;
 - anneau kcal contre sa piste teintée : 2,86:1 (la valeur est aussi donnée en texte) ;
 - `parseAmount` refuse un nombre recopié avec séparateur de milliers (« 1 650 » avec U+202F) ; piste : retirer les blancs entre chiffres ;
-- export CSV : décimale en point, à vérifier dans Excel FR pendant le test réel (ajouter une phrase d'aide si besoin) ; valeurs commençant par `=`, `+`, `-` ou `@` non neutralisées (risque faible, données de l'utilisateur) ;
+- export CSV : décimale en point, à vérifier dans Excel FR pendant le test réel (phrase d'aide affichée dans Compte ; ouverture et nombres décimaux à vérifier dans Excel FR au test réel) ; valeurs commençant par `=`, `+`, `-` ou `@` non neutralisées (risque faible, données de l'utilisateur) ;
 - favoris illisibles journalisés une fois par montage (pas de déduplication) ;
 - légende « Pointillés » du graphique kcal : compte aussi les objectifs des jours à venir ;
 - un supplément en erreur masque l'indice « Facultatif » ;
 - écran Jour : changer de jour ajoute encore une entrée d'historique (la décision ne visait que l'Historique et le Bilan) ;
 - « / 1 650 kcal » garde une espace normale après « / » (span en `nowrap`, sans effet) ;
-- à confirmer par le propriétaire : depuis la semaine passée du 30 nov. au 6 déc., « Mois » affiche novembre (mois où commence la semaine, règle choisie).
+- à confirmer par le propriétaire : depuis la semaine passée du 30 nov. au 6 déc., « Mois » affiche novembre (mois où commence la semaine, règle choisie) ; autre cas : pour un mois passé dont la dernière semaine contient aujourd'hui (ex. novembre consulté le 2 décembre), Semaine → Mois mène à décembre ;
+- écart de la décision 6 : `--ring-fat-to` vaut `#c2610a` (et non `#d97706` comme dans le plan) pour tenir 3:1 aussi sur la piste des barres (`--track`), vérifié par `tokens.test.ts` ;
+- VoiceOver au test réel : vérifier que « Objectifs enregistrés. » / « Réglages enregistrés. » n'est lu qu'une fois (message `role="status"` qui reçoit aussi le focus ; si double lecture, retirer `role="status"`) ;
+- dette : motif dupliqué « compteur d'éditions + flushSync + focus du message » dans `GoalsSettingsPage` et `TrackingSettingsPage` → futur hook `useSavedNotice()` ; idem pour le lien « recule au lieu d'empiler » (`SettingsSubpage`, `PrivacyPage`) → helper commun ;
+- Entrée dans le champ date d'Objectifs n'envoie plus le formulaire (date hors du `<form>`, voulu).
 
 Test réel à faire par le propriétaire (sur le site en local ou en ligne, à 375 px, en clair et en sombre) :
 - retour arrière après un changement de mois ou de période (Historique, Bilan) : il ramène à l'écran précédent, pas au mois précédent ;
