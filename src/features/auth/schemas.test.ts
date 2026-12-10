@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { forgotSchema, loginSchema, newPasswordSchema, signupSchema } from './schemas';
+import {
+  changePasswordSchema,
+  forgotSchema,
+  loginSchema,
+  newPasswordSchema,
+  signupSchema,
+} from './schemas';
 
 function messages(result: { success: boolean; error?: { issues: { message: string }[] } }) {
   return result.error?.issues.map((issue) => issue.message) ?? [];
@@ -39,6 +45,30 @@ describe('schémas des formulaires de compte', () => {
     expect(newPasswordSchema.safeParse({ password: '12345678', confirm: '12345678' }).success).toBe(
       true,
     );
+  });
+  it('changement de mot de passe : actuel, nouveau, confirmation', () => {
+    const valid = { current: 'ancien-mdp', password: 'nouveau-mdp', confirm: 'nouveau-mdp' };
+    expect(changePasswordSchema.safeParse(valid).success).toBe(true);
+    expect(messages(changePasswordSchema.safeParse({ ...valid, current: '' }))).toEqual([
+      'Saisis ton mot de passe actuel.',
+    ]);
+    expect(
+      messages(
+        changePasswordSchema.safeParse({ ...valid, password: '1234567', confirm: '1234567' }),
+      ),
+    ).toEqual(['8 caractères minimum.']);
+    expect(messages(changePasswordSchema.safeParse({ ...valid, confirm: 'autre-mdp-xx' }))).toEqual(
+      ['Les mots de passe ne correspondent pas.'],
+    );
+    expect(
+      messages(
+        changePasswordSchema.safeParse({
+          current: 'meme-mdp-1',
+          password: 'meme-mdp-1',
+          confirm: 'meme-mdp-1',
+        }),
+      ),
+    ).toEqual(['Choisis un mot de passe différent de l’actuel.']);
   });
   it('mot de passe oublié : email valide', () => {
     expect(forgotSchema.safeParse({ email: 'a@b.fr' }).success).toBe(true);

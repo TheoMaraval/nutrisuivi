@@ -3,15 +3,24 @@ import type { ReactNode, Ref } from 'react';
 import { Link } from 'react-router';
 
 /** Mise en page d'une sous-page des Réglages : retour, titre, contenu en cartes. */
-export function SettingsSubpage({ title, children }: { title: string; children: ReactNode }) {
+export function SettingsSubpage({
+  title,
+  back = { to: '/reglages', label: 'Réglages' },
+  children,
+}: {
+  title: string;
+  /** Lien de retour ; par défaut le sommaire des Réglages. */
+  back?: { to: string; label: string };
+  children: ReactNode;
+}) {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),1.5rem)]">
       <Link
-        to="/reglages"
+        to={back.to}
         className="-ml-2 inline-flex min-h-11 items-center gap-1 self-start rounded-control px-2 text-sm font-semibold text-mut transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to"
       >
         <ChevronLeft aria-hidden className="size-5" />
-        Réglages
+        {back.label}
       </Link>
       <h1 className="font-head text-3xl font-extrabold tracking-tight">{title}</h1>
       {children}
