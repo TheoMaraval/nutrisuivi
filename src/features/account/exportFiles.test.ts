@@ -1,6 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import type { AccountExport } from '../../data/accountRepo';
+import type { Database } from '../../data/database.types';
 import {
   buildCsvFiles,
   buildCsvZip,
@@ -9,6 +10,8 @@ import {
   EXPORT_TABLES,
   zipFiles,
 } from './exportFiles';
+
+type Row<T extends keyof Database['public']['Tables']> = Database['public']['Tables'][T]['Row'];
 
 const DATA: AccountExport = {
   profile: {
@@ -87,7 +90,7 @@ describe('colonnes exportées', () => {
     sat_fat: null,
   };
   // Une ligne complète par table (toutes les colonnes de database.types.ts).
-  const SAMPLES: Record<string, object> = {
+  const SAMPLES = {
     'profil.csv': DATA.profile!,
     'objectifs.csv': {
       id: 'g1',
@@ -134,26 +137,35 @@ describe('colonnes exportées', () => {
       items: [],
       created_at: 'c',
     },
+  } satisfies {
+    'profil.csv': Row<'profiles'>;
+    'objectifs.csv': Row<'goals'>;
+    'aliments.csv': Row<'foods'>;
+    'repas.csv': Row<'meals'>;
+    'lignes_de_repas.csv': Row<'meal_items'>;
+    'favoris.csv': Row<'favorite_meals'>;
   };
 
   it.each(EXPORT_TABLES.map((t) => [t.file, t.columns] as const))(
     '%s couvre exactement les colonnes de la table',
     (file, columns) => {
-      expect([...columns].sort()).toEqual(Object.keys(SAMPLES[file]).sort());
+      expect([...columns].sort()).toEqual(
+        Object.keys(SAMPLES[file as keyof typeof SAMPLES]).sort(),
+      );
     },
   );
 });
 
 describe('zipFiles', () => {
-  it('produit un zip relisible', () => {
-    const bytes = zipFiles({ 'a.csv': 'x,y\r\n' });
+  it('produit un zip relisible', async () => {
+    const bytes = await zipFiles({ 'a.csv': 'x,y\r\n' });
     expect(strFromU8(unzipSync(bytes)['a.csv'])).toBe('x,y\r\n');
   });
 });
 
 describe('buildCsvZip', () => {
   it('emballe les six CSV dans un blob zip', async () => {
-    const blob = buildCsvZip(DATA);
+    const blob = await buildCsvZip(DATA);
     expect(blob.type).toBe('application/zip');
     const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
     expect(Object.keys(files)).toHaveLength(6);

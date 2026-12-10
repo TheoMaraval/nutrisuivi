@@ -18,33 +18,53 @@ export interface AccountExport {
 /** Limite de lignes d'une réponse PostgREST. */
 const PAGE_SIZE = 1000;
 
-/** Lit toutes les lignes, page par page, jusqu'à une page incomplète. */
-async function selectAll<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+/**
+ * Lit toutes les lignes par pagination par clé (`gt` sur la dernière clé lue), jusqu'à une page vide :
+ * pas de doublon ni de perte en cas d'écriture concurrente, et pas de dépendance au réglage `max_rows`.
+ */
+async function selectAll<T extends object>(
+  key: keyof T & string,
+  fetchPage: (after: string | null) => PromiseLike<{ data: T[] | null; error: unknown }>,
 ): Promise<T[]> {
   const rows: T[] = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const batch = unwrap(await page(from, from + PAGE_SIZE - 1));
+  let after: string | null = null;
+  for (;;) {
+    const batch: T[] = unwrap(await fetchPage(after));
+    if (batch.length === 0) return rows;
     rows.push(...batch);
-    if (batch.length < PAGE_SIZE) return rows;
+    after = String(batch[batch.length - 1][key]);
   }
 }
 
 export function createAccountRepo(client: AppSupabaseClient) {
   return {
-    /** La RLS ne laisse lire que les lignes de l'utilisateur connecté ; l'ordre par id rend la pagination stable. */
+    /** La RLS ne laisse lire que les lignes de l'utilisateur connecté ; la clé de tri rend la pagination stable. */
     async exportData(): Promise<AccountExport> {
       const [profiles, goals, foods, meals, mealItems, favorites] = await Promise.all([
-        selectAll((from, to) =>
-          client.from('profiles').select('*').order('user_id').range(from, to),
-        ),
-        selectAll((from, to) => client.from('goals').select('*').order('id').range(from, to)),
-        selectAll((from, to) => client.from('foods').select('*').order('id').range(from, to)),
-        selectAll((from, to) => client.from('meals').select('*').order('id').range(from, to)),
-        selectAll((from, to) => client.from('meal_items').select('*').order('id').range(from, to)),
-        selectAll((from, to) =>
-          client.from('favorite_meals').select('*').order('id').range(from, to),
-        ),
+        selectAll('user_id', (after) => {
+          const query = client.from('profiles').select('*').order('user_id').limit(PAGE_SIZE);
+          return after === null ? query : query.gt('user_id', after);
+        }),
+        selectAll('id', (after) => {
+          const query = client.from('goals').select('*').order('id').limit(PAGE_SIZE);
+          return after === null ? query : query.gt('id', after);
+        }),
+        selectAll('id', (after) => {
+          const query = client.from('foods').select('*').order('id').limit(PAGE_SIZE);
+          return after === null ? query : query.gt('id', after);
+        }),
+        selectAll('id', (after) => {
+          const query = client.from('meals').select('*').order('id').limit(PAGE_SIZE);
+          return after === null ? query : query.gt('id', after);
+        }),
+        selectAll('id', (after) => {
+          const query = client.from('meal_items').select('*').order('id').limit(PAGE_SIZE);
+          return after === null ? query : query.gt('id', after);
+        }),
+        selectAll('id', (after) => {
+          const query = client.from('favorite_meals').select('*').order('id').limit(PAGE_SIZE);
+          return after === null ? query : query.gt('id', after);
+        }),
       ]);
       return {
         profile: profiles[0] ?? null,
@@ -60,7 +80,11 @@ export function createAccountRepo(client: AppSupabaseClient) {
     async deleteAccount(): Promise<void> {
       ensureOk(await client.rpc('delete_my_account'));
       // Le compte n'existe plus : la révocation côté serveur est inutile, seule la session locale reste.
-      await client.auth.signOut({ scope: 'local' });
+      try {
+        await client.auth.signOut({ scope: 'local' });
+      } catch {
+        // Ignoré : le compte est déjà supprimé, la session locale expirera d'elle-même.
+      }
     },
   };
 }

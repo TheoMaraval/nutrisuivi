@@ -10,5 +10,5 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   link.click();
   link.remove();
   // Safari lit le fichier après le clic : on libère l'URL plus tard.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
 }

@@ -18,20 +18,36 @@ function fakeClient(pages: Record<string, unknown[][]>) {
 }
 
 describe('accountRepo.exportData', () => {
-  it('lit chaque table par pages de 1 000 lignes', async () => {
-    const page = Array.from({ length: 1000 }, (_, i) => ({ id: `m${i}` }));
+  it('lit les six tables, triées par clé', async () => {
+    const { client, from, queries } = fakeClient({});
+    await createAccountRepo(client).exportData();
+    expect(from.mock.calls.map(([table]) => table).sort()).toEqual([
+      'favorite_meals',
+      'foods',
+      'goals',
+      'meal_items',
+      'meals',
+      'profiles',
+    ]);
+    const order = (table: string) => queries[table][0].calls.find(([n]) => n === 'order')?.[1];
+    expect(order('profiles')).toEqual(['user_id']);
+    for (const table of ['goals', 'foods', 'meals', 'meal_items', 'favorite_meals']) {
+      expect(order(table)).toEqual(['id']);
+    }
+  });
+  it('pagine par clé jusqu’à une page vide, sans s’arrêter sur une page incomplète', async () => {
     const { client, queries } = fakeClient({
       profiles: [[{ user_id: 'u1' }]],
-      meals: [page, [{ id: 'last' }]],
+      meals: [[{ id: 'a' }, { id: 'b' }], [{ id: 'c' }], []],
     });
     const data = await createAccountRepo(client).exportData();
     expect(data.profile).toEqual({ user_id: 'u1' });
-    expect(data.meals).toHaveLength(1001);
+    expect(data.meals.map((m) => m.id)).toEqual(['a', 'b', 'c']);
     expect(data.goals).toEqual([]);
-    expect(queries.meals.map((q) => q.calls.find(([name]) => name === 'range')?.[1])).toEqual([
-      [0, 999],
-      [1000, 1999],
-    ]);
+    const gt = (q: (typeof queries)['meals'][number]) => q.calls.find(([n]) => n === 'gt')?.[1];
+    expect(queries.meals.map(gt)).toEqual([undefined, ['id', 'b'], ['id', 'c']]);
+    expect(queries.meals[0].calls.find(([n]) => n === 'limit')?.[1]).toEqual([1000]);
+    expect(queries.profiles.map(gt)).toEqual([undefined, ['user_id', 'u1']]);
   });
   it('profil absent : null', async () => {
     const { client } = fakeClient({});
@@ -50,6 +66,11 @@ describe('accountRepo.deleteAccount', () => {
     await createAccountRepo(client).deleteAccount();
     expect(rpc).toHaveBeenCalledWith('delete_my_account');
     expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+  it('ignore une erreur de fermeture de session : le compte est déjà supprimé', async () => {
+    const { client, signOut } = fakeClient({});
+    signOut.mockRejectedValue(new Error('réseau'));
+    await expect(createAccountRepo(client).deleteAccount()).resolves.toBeUndefined();
   });
   it('échec : DataError, la session reste ouverte', async () => {
     const { client, rpc, signOut } = fakeClient({});

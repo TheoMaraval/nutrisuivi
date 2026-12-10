@@ -1,4 +1,3 @@
-import { strToU8, zipSync } from 'fflate';
 import type { AccountExport } from '../../data/accountRepo';
 import type { Database } from '../../data/database.types';
 import { toCsv } from '../../domain/csv';
@@ -73,6 +72,21 @@ const FAVORITE_COLUMNS = [
   'created_at',
 ] as const satisfies Columns<'favorite_meals'>;
 
+/** Échoue à la compilation si une colonne de la table manque dans la liste. */
+type AllColumnsListed<T extends keyof Tables, L extends readonly string[]> = [
+  Exclude<keyof Tables[T]['Row'], L[number]>,
+] extends [never]
+  ? true
+  : never;
+export const COLUMNS_ARE_EXHAUSTIVE: [
+  AllColumnsListed<'profiles', typeof PROFILE_COLUMNS>,
+  AllColumnsListed<'goals', typeof GOAL_COLUMNS>,
+  AllColumnsListed<'foods', typeof FOOD_COLUMNS>,
+  AllColumnsListed<'meals', typeof MEAL_COLUMNS>,
+  AllColumnsListed<'meal_items', typeof MEAL_ITEM_COLUMNS>,
+  AllColumnsListed<'favorite_meals', typeof FAVORITE_COLUMNS>,
+] = [true, true, true, true, true, true];
+
 interface ExportTable {
   file: string;
   columns: readonly string[];
@@ -100,8 +114,8 @@ export function buildJsonExport(
   data: AccountExport,
   meta: { email: string | null; exportedAt: string },
 ): Blob {
-  const document = { app: 'NutriSuivi', exportedAt: meta.exportedAt, email: meta.email, ...data };
-  return new Blob([JSON.stringify(document, null, 2)], { type: 'application/json' });
+  const payload = { app: 'NutriSuivi', exportedAt: meta.exportedAt, email: meta.email, ...data };
+  return new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
 }
 
 export function buildCsvFiles(data: AccountExport): Record<string, string> {
@@ -113,13 +127,17 @@ export function buildCsvFiles(data: AccountExport): Record<string, string> {
   );
 }
 
-export function zipFiles(files: Record<string, string>): Uint8Array {
+/** fflate est chargé à la demande : il ne pèse pas dans le bundle de démarrage. */
+export async function zipFiles(files: Record<string, string>): Promise<Uint8Array> {
+  const { strToU8, zipSync } = await import('fflate');
   return zipSync(
     Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])),
   );
 }
 
-export function buildCsvZip(data: AccountExport): Blob {
+export async function buildCsvZip(data: AccountExport): Promise<Blob> {
   // Copie dans un ArrayBuffer ordinaire : le type de `zipSync` n'est pas un BlobPart pour TypeScript.
-  return new Blob([new Uint8Array(zipFiles(buildCsvFiles(data)))], { type: 'application/zip' });
+  return new Blob([new Uint8Array(await zipFiles(buildCsvFiles(data)))], {
+    type: 'application/zip',
+  });
 }

@@ -17,7 +17,7 @@ describe('downloadBlob', () => {
     revokeObjectURL.mockClear();
   });
 
-  it('clique sur un lien de téléchargement, le retire, et libère l’URL après 60 s', () => {
+  it('clique sur un lien de téléchargement, le retire, et libère l’URL après 5 min', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
       expect(document.querySelector('a[download]')).not.toBeNull();
     });
@@ -32,7 +32,7 @@ describe('downloadBlob', () => {
     expect(link.href).toBe('blob:fake');
     expect(document.body.contains(link)).toBe(false);
     expect(revokeObjectURL).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(5 * 60_000);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:fake');
   });
 });
