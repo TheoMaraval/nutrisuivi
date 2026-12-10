@@ -65,17 +65,20 @@ describe('MonthCalendar', () => {
       '/jour/2026-12-01',
     );
   });
-  it('ne rend pas les jours à venir cliquables', () => {
+  it('ne rend pas les jours à venir cliquables, sans aria-disabled sans effet', () => {
     renderCalendar();
-    expect(
-      screen.getByText('Jeudi 10 décembre, à venir').closest('[aria-disabled]'),
-    ).not.toBeNull();
-    expect(screen.queryByRole('link', { name: /^Jeudi 10 décembre/ })).toBeNull();
+    const future = screen.getByText('Jeudi 10 décembre, à venir');
+    expect(future.closest('a')).toBeNull();
+    expect(future.closest('[aria-disabled]')).toBeNull();
   });
-  it('n’annonce aucun statut pendant le chargement', () => {
-    renderCalendar(null);
+  it('n’annonce ni ne dessine aucun statut pendant le chargement', () => {
+    const { container } = renderCalendar(null);
+    expect(container.querySelector('[data-status]')).toBeNull();
     expect(screen.getByRole('link', { name: 'Mardi 1er décembre' })).toBeInTheDocument();
-    expect(screen.queryByText(/Dans la cible|Rien saisi/)).toBeNull();
+  });
+  it('affiche « 1er » comme dans le nom du jour (WCAG 2.5.3)', () => {
+    renderCalendar();
+    expect(screen.getByRole('link', { name: /^Mardi 1er décembre/ })).toHaveTextContent(/^1er/);
   });
   it('nomme le mois et les jours, et tient sur 6 lignes si besoin', () => {
     const november = monthOf('2026-11-15');

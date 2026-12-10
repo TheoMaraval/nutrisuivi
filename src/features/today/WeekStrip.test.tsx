@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { daysOf, weekOf } from '../../domain/period';
@@ -120,9 +120,15 @@ describe('WeekStrip', () => {
   });
   it('ne rend pas les jours à venir cliquables', () => {
     renderStrip();
-    expect(
-      screen.getByText('Jeudi 10 décembre, à venir').closest('[aria-disabled]'),
-    ).not.toBeNull();
+    const future = screen.getByText('Jeudi 10 décembre, à venir');
+    expect(future.closest('a')).toBeNull();
+    expect(future.closest('[aria-disabled]')).toBeNull();
+  });
+  it('garde la sémantique de liste explicite (Safari / VoiceOver)', () => {
+    renderStrip();
+    const list = screen.getByRole('list');
+    expect(list).toHaveAttribute('role', 'list');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(7);
   });
   it('marque le jour affiché', () => {
     renderStrip(YESTERDAY);

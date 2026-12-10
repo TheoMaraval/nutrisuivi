@@ -15,9 +15,9 @@ const WEEKDAYS = [
   ['D', 'dimanche'],
 ] as const;
 
-/** Case d'un jour : 44 × 44 px (spec §7), numéro et repère de statut. */
+/** Case d'un jour : 44 × 44 px (spec §7), numéro et repère de statut ; contour de focus intérieur. */
 const CELL =
-  'mx-auto flex size-11 flex-col items-center justify-center gap-0.5 rounded-control transition-colors duration-200';
+  'mx-auto flex size-11 flex-col items-center justify-center gap-0.5 rounded-control transition-[background-color,box-shadow] duration-200';
 
 interface MonthCalendarProps {
   month: Period;
@@ -84,31 +84,28 @@ function DayCell({ day, evaluation, loading, today }: DayCellProps) {
     <>
       <span aria-hidden className="font-head text-sm font-bold tabular-nums">
         {dayOfMonth(day)}
+        {dayOfMonth(day) === '1' && <sup className="text-[0.6em]">er</sup>}
       </span>
-      {future ? (
+      {future || loading ? (
         <span aria-hidden className="h-1.5" />
       ) : (
-        <StatusMarker status={loading ? 'empty' : status} />
+        <StatusMarker status={status} />
       )}
       <span className="sr-only">{description}</span>
     </>
   );
   if (future) {
-    return (
-      <span aria-disabled="true" className={`${CELL} text-mut opacity-50`}>
-        {content}
-      </span>
-    );
+    return <span className={`${CELL} text-mut opacity-50`}>{content}</span>;
   }
   const tone =
     loading || status === 'empty'
       ? 'text-ink hover:bg-track'
-      : `${STATUS_STYLE[status].badge} hover:opacity-80`;
+      : `${STATUS_STYLE[status].badge} ${inProgress ? '' : 'hover:ring-2 hover:ring-current hover:ring-inset'}`;
   return (
     <Link
       to={dayPath(day, today)}
       aria-current={inProgress ? 'date' : undefined}
-      className={`${CELL} ${tone} ${inProgress ? 'ring-2 ring-ink ring-inset' : ''} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to`}
+      className={`${CELL} ${tone} ${inProgress ? 'ring-2 ring-ink ring-inset' : ''} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-to`}
     >
       {content}
     </Link>
