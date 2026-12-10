@@ -1,6 +1,6 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { MAX_NAME_LENGTH } from '../domain/limits';
-import { authErrorMessage, DataError, type AuthErrorLike } from './errors';
+import { authErrorMessage, DataError, WRONG_CURRENT_PASSWORD, type AuthErrorLike } from './errors';
 import type { AppSupabaseClient } from './supabaseClient';
 
 /** Types de session exposés au reste de l'app : seul src/data dépend de @supabase/*. */
@@ -85,6 +85,35 @@ export function createAuthRepo(client: AppSupabaseClient) {
 
     async updatePassword(password: string): Promise<void> {
       const { error } = await client.auth.updateUser({ password });
+      if (error) fail(error);
+    },
+
+    /**
+     * Changement depuis les Réglages : le mot de passe actuel est vérifié d'abord (même compte,
+     * la session est seulement renouvelée), pour qu'un appareil resté ouvert ne suffise pas.
+     */
+    async changePassword(email: string, current: string, next: string): Promise<void> {
+      const check = await client.auth.signInWithPassword({
+        email: normalizeEmail(email),
+        password: current,
+      });
+      if (check.error) {
+        if (check.error.code === 'invalid_credentials') {
+          throw new DataError(WRONG_CURRENT_PASSWORD, { cause: check.error });
+        }
+        fail(check.error);
+      }
+      const { error } = await client.auth.updateUser({ password: next });
+      if (error) fail(error);
+    },
+
+    /** Renvoie l'email de confirmation d'inscription ; le lien ramène à `redirectTo`. */
+    async resendConfirmation(email: string, redirectTo: string): Promise<void> {
+      const { error } = await client.auth.resend({
+        type: 'signup',
+        email: normalizeEmail(email),
+        options: { emailRedirectTo: redirectTo },
+      });
       if (error) fail(error);
     },
 
