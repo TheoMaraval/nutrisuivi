@@ -12,6 +12,17 @@ describe('StatTile', () => {
     expect(screen.getByRole('term')).toHaveTextContent('Taux');
     expect(screen.getByRole('definition')).toHaveTextContent('71 %');
   });
+  it('met une espace fine insécable avant « % » et une insécable avant les autres unités', () => {
+    render(
+      <dl>
+        <StatTile label="Taux" value="71" unit="%" />
+        <StatTile label="Série" value="4" unit="j" />
+      </dl>,
+    );
+    const [rate, streak] = screen.getAllByRole('definition');
+    expect(rate.textContent).toBe('71 %');
+    expect(streak.textContent).toBe('4 j');
+  });
   it('fonctionne sans unité', () => {
     render(
       <dl>

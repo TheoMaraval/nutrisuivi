@@ -1,4 +1,4 @@
-import { NBSP } from './typography';
+import { NBSP, NNBSP } from './typography';
 
 interface StatTileProps {
   label: string;
@@ -15,7 +15,7 @@ export function StatTile({ label, value, unit }: StatTileProps) {
       <dd className="mt-1.5 font-head text-2xl font-bold tabular-nums">
         {value}
         {unit && (
-          <span className="font-body text-sm font-semibold text-mut">{`${NBSP}${unit}`}</span>
+          <span className="font-body text-sm font-semibold text-mut">{`${unit === '%' ? NNBSP : NBSP}${unit}`}</span>
         )}
       </dd>
     </div>
