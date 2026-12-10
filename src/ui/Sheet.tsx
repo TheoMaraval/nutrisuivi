@@ -22,7 +22,7 @@ let savedOverflow = '';
 
 /**
  * Panneau modal qui monte du bas de l'écran : focus pris à l'ouverture et rendu à la fermeture,
- * Tab piégé dans le panneau, Échap et le fond ferment, défilement de la page bloqué.
+ * Tab piégé dans le panneau, Échap et le fond ferment (sauf pendant `busy`), défilement de la page bloqué.
  */
 export function Sheet({ open, title, onClose, children, footer, busy = false }: SheetProps) {
   const titleId = useId();
@@ -106,6 +106,7 @@ export function Sheet({ open, title, onClose, children, footer, busy = false }: 
           <h2 id={titleId} className="font-head text-2xl font-extrabold tracking-tight">
             {title}
           </h2>
+          {/* `disabled` natif (et non `aria-disabled` comme Button) : le focus ne peut pas être ici quand un envoi démarre. */}
           <button
             type="button"
             aria-label="Fermer"

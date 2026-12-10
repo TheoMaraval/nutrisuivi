@@ -25,6 +25,16 @@ function Harness({ onClose = () => {} }: { onClose?: () => void }) {
 }
 
 describe('Sheet', () => {
+  it('prend en compte busy après le montage', async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<Sheet open title="Ajouter" onClose={onClose} />);
+    rerender(<Sheet open busy title="Ajouter" onClose={onClose} />);
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    rerender(<Sheet open busy={false} title="Ajouter" onClose={onClose} />);
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
   it('occupé : bouton Fermer désactivé, Échap et fond sans effet', async () => {
     const onClose = vi.fn();
     render(
