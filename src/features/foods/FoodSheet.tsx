@@ -98,7 +98,9 @@ export function FoodSheet({ open, food, defaultCategory, onClose }: FoodSheetPro
         message:
           result === 'deleted'
             ? `« ${food.name} » supprimé.`
-            : `« ${food.name} » est utilisé dans tes repas ou tes favoris : il a été archivé.`,
+            : food.archived
+              ? `« ${food.name} » reste archivé : il est encore utilisé dans tes repas ou tes favoris.`
+              : `« ${food.name} » est utilisé dans tes repas ou tes favoris : il a été archivé.`,
       });
       setConfirming(false);
       onClose();

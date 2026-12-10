@@ -135,6 +135,19 @@ describe('FoodSheet', () => {
       ),
     ).toBeInTheDocument();
   });
+  it('annonce que l’aliment déjà archivé le reste', async () => {
+    mocks.remove.mutateAsync = vi.fn().mockResolvedValue('archived');
+    const { onClose } = renderSheet({ food: OLD_BREAD });
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    const confirm = screen.getAllByRole('button', { name: 'Supprimer' });
+    await userEvent.click(confirm[confirm.length - 1]);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(
+      await screen.findByText(
+        `« ${OLD_BREAD.name} » reste archivé : il est encore utilisé dans tes repas ou tes favoris.`,
+      ),
+    ).toBeInTheDocument();
+  });
   it('en création, ni Archiver ni Supprimer', () => {
     renderSheet();
     expect(screen.queryByRole('button', { name: 'Archiver' })).not.toBeInTheDocument();
