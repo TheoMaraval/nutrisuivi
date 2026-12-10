@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { userMessage } from '../../data/errors';
 import { useFoods } from '../../data/queries';
 import {
@@ -42,6 +43,8 @@ interface SheetState {
 /** Mes aliments : liste filtrable, fiche de création et de modification. */
 export function FoodsPage() {
   const foods = useFoods();
+  const idPrefix = useId();
+  const status = useRef<HTMLParagraphElement>(null);
   const [filter, setFilter] = useState<FoodFilter>({
     query: '',
     category: 'all',
@@ -75,6 +78,28 @@ export function FoodsPage() {
   }
 
   const visible = filterFoods(foods.data, filter);
+  const allArchived =
+    foods.data.length > 0 &&
+    foods.data.every((food) => food.archived) &&
+    filter.query.trim() === '' &&
+    filter.category === 'all' &&
+    !filter.showArchived;
+  const statusText =
+    foods.data.length === 0
+      ? 'Ajoute ton premier aliment.'
+      : allArchived
+        ? 'Tous tes aliments sont archivés.'
+        : countLabel(visible.length);
+
+  function closeSheet() {
+    flushSync(() => setSheet((current) => (current ? { ...current, open: false } : current)));
+    // L'aliment ouvert a pu quitter la liste (archivé, supprimé, renommé hors recherche) : le focus
+    // rendu par la fiche est alors perdu ; il va sur le compteur.
+    const active = document.activeElement;
+    if (!active || active === document.body || !document.contains(active)) {
+      status.current?.focus();
+    }
+  }
 
   return (
     <SettingsSubpage title="Mes aliments">
@@ -111,8 +136,8 @@ export function FoodsPage() {
         </label>
       </div>
 
-      <p role="status" className="text-sm text-mut">
-        {foods.data.length === 0 ? 'Ajoute ton premier aliment.' : countLabel(visible.length)}
+      <p ref={status} role="status" tabIndex={-1} className="text-sm text-mut outline-none">
+        {statusText}
       </p>
 
       {visible.length > 0 && (
@@ -122,12 +147,15 @@ export function FoodsPage() {
               <button
                 type="button"
                 aria-label={food.archived ? `${food.name}, archivé` : food.name}
+                aria-describedby={`${idPrefix}-${food.id}`}
                 onClick={() => openSheet(food)}
                 className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-card bg-card px-4 py-3 text-left shadow-card transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{food.name}</span>
-                  <span className="block text-sm text-mut">{foodDetail(food)}</span>
+                  <span className="block break-words font-semibold">{food.name}</span>
+                  <span id={`${idPrefix}-${food.id}`} className="block text-sm text-mut">
+                    {foodDetail(food)}
+                  </span>
                 </span>
                 {food.archived && (
                   <span className="shrink-0 rounded-control border border-line px-2 py-0.5 text-xs font-semibold text-mut">
@@ -146,7 +174,7 @@ export function FoodsPage() {
           open={sheet.open}
           food={sheet.food}
           defaultCategory={filter.category === 'all' ? 'divers' : filter.category}
-          onClose={() => setSheet({ ...sheet, open: false })}
+          onClose={closeSheet}
         />
       )}
     </SettingsSubpage>

@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Food } from '../../domain/foods';
@@ -7,16 +8,40 @@ import { FOODS } from '../../test/fixtures';
 import { FoodsPage } from './FoodsPage';
 
 const mocks = vi.hoisted(() => ({
+  mounts: 0,
   foods: {} as { data?: Food[]; isError?: boolean; error?: unknown; refetch?: () => void },
 }));
 vi.mock('../../data/queries', () => ({ useFoods: () => mocks.foods }));
 vi.mock('./FoodSheet', () => ({
-  FoodSheet: (props: { open: boolean; food: Food | null; defaultCategory?: string }) =>
-    props.open ? (
-      <p>
-        Fiche {props.food?.name ?? 'nouvelle'} ({props.defaultCategory ?? 'aucune'})
-      </p>
-    ) : null,
+  FoodSheet: (props: {
+    open: boolean;
+    food: Food | null;
+    defaultCategory?: string;
+    onClose: () => void;
+  }) => {
+    useState(() => {
+      mocks.mounts += 1;
+    });
+    return props.open ? (
+      <div>
+        <p>
+          Fiche {props.food?.name ?? 'nouvelle'} ({props.defaultCategory ?? 'aucune'})
+        </p>
+        <button type="button" onClick={props.onClose}>
+          Fermer la fiche
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            mocks.foods = { ...mocks.foods, data: FOODS.filter((food) => food.id !== 'f-egg') };
+            props.onClose();
+          }}
+        >
+          Retirer et fermer
+        </button>
+      </div>
+    ) : null;
+  },
 }));
 
 function renderPage() {
@@ -34,6 +59,7 @@ function names(): string[] {
 }
 
 beforeEach(() => {
+  mocks.mounts = 0;
   mocks.foods = { data: FOODS, isError: false, refetch: vi.fn() };
 });
 
@@ -84,6 +110,31 @@ describe('FoodsPage', () => {
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: 'Nouvel aliment' }));
     expect(screen.getByText('Fiche nouvelle (divers)')).toBeInTheDocument();
+  });
+  it('repart d’une fiche neuve à chaque ouverture', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Œuf entier' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer la fiche' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Œuf entier' }));
+    expect(mocks.mounts).toBe(2);
+  });
+  it('donne le focus au compteur quand l’aliment ouvert quitte la liste', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Œuf entier' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer et fermer' }));
+    expect(screen.queryByRole('button', { name: 'Œuf entier' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveFocus();
+  });
+  it('décrit chaque aliment par ses valeurs', () => {
+    renderPage();
+    expect(screen.getByRole('button', { name: 'Œuf entier' })).toHaveAccessibleDescription(
+      /140 kcal/,
+    );
+  });
+  it('indique que tous les aliments sont archivés', () => {
+    mocks.foods = { data: [{ ...FOODS[0], archived: true }], isError: false, refetch: vi.fn() };
+    renderPage();
+    expect(screen.getByRole('status')).toHaveTextContent('Tous tes aliments sont archivés.');
   });
   it('indique qu’aucun aliment ne correspond', async () => {
     renderPage();
