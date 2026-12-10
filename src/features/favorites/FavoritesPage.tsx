@@ -18,6 +18,7 @@ import { LoadError } from '../../ui/LoadError';
 import { Sheet } from '../../ui/Sheet';
 import { TextField } from '../../ui/TextField';
 import { useToast } from '../../ui/Toast';
+import { useLogUnreadableFavorites } from '../shared/useLogUnreadableFavorites';
 import { SettingsCard, SettingsSubpage } from '../settings/SettingsSubpage';
 
 const nameSchema = z.object({
@@ -73,7 +74,8 @@ function RenameFavoriteSheet({ favorite, onClose }: { favorite: Favorite; onClos
     <Sheet
       open
       title="Renommer le favori"
-      onClose={isSubmitting ? () => {} : onClose}
+      busy={isSubmitting}
+      onClose={onClose}
       footer={
         <div className="flex flex-col gap-2">
           {formError && <FormAlert tone="error">{formError}</FormAlert>}
@@ -104,6 +106,7 @@ interface FavoriteToDelete {
 /** Mes favoris : renommer ou supprimer les repas enregistrés comme favoris. */
 export function FavoritesPage() {
   const favorites = useFavorites();
+  useLogUnreadableFavorites(favorites.data?.unreadable);
   const deleteFavorite = useDeleteFavorite();
   const toast = useToast();
   const idPrefix = useId();

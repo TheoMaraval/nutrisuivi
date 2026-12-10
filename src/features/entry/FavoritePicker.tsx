@@ -5,10 +5,12 @@ import { useFavorites } from '../../data/queries';
 import { itemsTotals } from '../../domain/meals';
 import { Button } from '../../ui/Button';
 import { formatNumber } from '../../ui/format';
+import { useLogUnreadableFavorites } from '../shared/useLogUnreadableFavorites';
 
 /** Repas enregistrés comme favoris ; un toucher ajoute toutes leurs lignes au repas en cours. */
 export function FavoritePicker({ onPick }: { onPick: (favorite: Favorite) => void }) {
   const favorites = useFavorites();
+  useLogUnreadableFavorites(favorites.data?.unreadable);
 
   if (!favorites.data) {
     if (favorites.isError) {

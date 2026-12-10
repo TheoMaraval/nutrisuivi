@@ -34,7 +34,8 @@ export function ConfirmDialog({
     <Sheet
       open={open}
       title={title}
-      onClose={pending ? () => {} : onClose}
+      busy={pending}
+      onClose={onClose}
       footer={
         <div className="flex flex-col gap-2">
           <Button

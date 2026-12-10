@@ -100,7 +100,11 @@ describe('FoodSheet', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Archiver' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(mocks.archive.mutateAsync).toHaveBeenCalledWith({ id: 'f-oats', archived: true });
-    expect(await screen.findByText('« Flocons d’avoine » archivé.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        '« Flocons d’avoine » archivé. Coche « Afficher les aliments archivés » pour le retrouver.',
+      ),
+    ).toBeInTheDocument();
   });
   it('désarchive un aliment archivé', async () => {
     const { onClose } = renderSheet({ food: OLD_BREAD });
@@ -131,7 +135,7 @@ describe('FoodSheet', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(
       await screen.findByText(
-        '« Flocons d’avoine » est utilisé dans tes repas ou tes favoris : il a été archivé.',
+        '« Flocons d’avoine » est utilisé dans tes repas ou tes favoris : il a été archivé. Coche « Afficher les aliments archivés » pour le retrouver.',
       ),
     ).toBeInTheDocument();
   });
