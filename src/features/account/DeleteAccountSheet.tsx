@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { userMessage } from '../../data/errors';
+import { DataError, userMessage } from '../../data/errors';
 import { getRepos } from '../../data/repos';
 import { Button } from '../../ui/Button';
 import { FormAlert } from '../../ui/FormAlert';
+import { logError } from '../../ui/logError';
 import { Sheet } from '../../ui/Sheet';
 import { TextField } from '../../ui/TextField';
 import { clearAccountDeleted, markAccountDeleted } from '../auth/accountDeleted';
@@ -20,6 +21,13 @@ export function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: 
   const [error, setError] = useState<string | null>(null);
   const confirmed = word.trim().toLocaleUpperCase('fr') === CONFIRM_WORD;
 
+  // Fermeture par Annuler, Échap ou le fond : la prochaine ouverture repart de zéro.
+  function close() {
+    setWord('');
+    setError(null);
+    onClose();
+  }
+
   async function deleteAccount() {
     setPending(true);
     setError(null);
@@ -29,6 +37,7 @@ export function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: 
       await getRepos().account.deleteAccount();
     } catch (cause) {
       clearAccountDeleted();
+      if (!(cause instanceof DataError)) logError(cause, 'Suppression du compte');
       setError(userMessage(cause));
       setPending(false);
     }
@@ -38,7 +47,7 @@ export function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: 
     <Sheet
       open={open}
       title="Supprimer ton compte ?"
-      onClose={pending ? () => {} : onClose}
+      onClose={pending ? () => {} : close}
       footer={
         <div className="flex flex-col gap-2">
           <Button
@@ -49,7 +58,7 @@ export function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: 
           >
             Supprimer définitivement
           </Button>
-          <Button variant="ghost" disabled={pending} onClick={onClose}>
+          <Button variant="ghost" disabled={pending} onClick={close}>
             Annuler
           </Button>
         </div>
@@ -68,6 +77,8 @@ export function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: 
         <TextField
           label={`Pour confirmer, écris ${CONFIRM_WORD}`}
           autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
           autoCapitalize="characters"
           value={word}
           onChange={(event) => setWord(event.target.value)}

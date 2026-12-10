@@ -6,12 +6,14 @@ import { Button } from '../ui/Button';
 import { Splash } from '../ui/Splash';
 
 const NEW_PASSWORD_PATH = '/nouveau-mot-de-passe';
-/** Pages où l'on ne revient pas après la connexion : mot de passe en cours de changement, pages invités. */
+/** Pages où l'on ne revient pas après la connexion : mot de passe en cours de changement, pages invités, page Compte. */
 const NO_RETURN_PATHS = new Set([
   NEW_PASSWORD_PATH,
   '/connexion',
   '/inscription',
   '/mot-de-passe-oublie',
+  // Après une suppression de compte, le prochain compte du même appareil ne doit pas y atterrir.
+  '/reglages/compte',
 ]);
 
 /** Après un lien « mot de passe oublié », toute navigation mène au choix du nouveau mot de passe. */

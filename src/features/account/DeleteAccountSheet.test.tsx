@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataError } from '../../data/errors';
 import { wasAccountDeleted } from '../auth/accountDeleted';
@@ -60,6 +61,57 @@ describe('DeleteAccountSheet', () => {
     expect(wasAccountDeleted()).toBe(false);
     expect(confirmButton()).not.toHaveAttribute('aria-disabled');
     expect(confirmButton()).toBeEnabled();
+  });
+  it('désactive correcteur et majuscules automatiques sur le champ de confirmation', () => {
+    renderSheet();
+    const field = screen.getByLabelText(/Pour confirmer/);
+    expect(field).toHaveAttribute('spellcheck', 'false');
+    expect(field).toHaveAttribute('autocorrect', 'off');
+    expect(field).toHaveAttribute('autocapitalize', 'characters');
+  });
+  it('journalise un échec inattendu et affiche le message générique', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.deleteAccount.mockRejectedValue(new Error('boom'));
+    renderSheet();
+    await userEvent.type(screen.getByLabelText(/Pour confirmer/), 'SUPPRIMER');
+    await userEvent.click(confirmButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Une erreur est survenue');
+    expect(consoleError).toHaveBeenCalledWith(
+      '[NutriSuivi] Suppression du compte',
+      expect.any(Error),
+    );
+    consoleError.mockRestore();
+  });
+  it('ne journalise pas une erreur attendue (DataError)', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.deleteAccount.mockRejectedValue(new DataError('Réseau indisponible.'));
+    renderSheet();
+    await userEvent.type(screen.getByLabelText(/Pour confirmer/), 'SUPPRIMER');
+    await userEvent.click(confirmButton());
+    await screen.findByRole('alert');
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+  it('remet le mot et l’erreur à zéro après Annuler puis réouverture', async () => {
+    mocks.deleteAccount.mockRejectedValue(new DataError('Réseau indisponible.'));
+    function Host() {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>rouvrir</button>
+          <DeleteAccountSheet open={open} onClose={() => setOpen(false)} />
+        </>
+      );
+    }
+    render(<Host />);
+    await userEvent.type(screen.getByLabelText(/Pour confirmer/), 'SUPPRIMER');
+    await userEvent.click(confirmButton());
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await userEvent.click(screen.getByRole('button', { name: 'rouvrir' }));
+    expect(screen.getByLabelText(/Pour confirmer/)).toHaveValue('');
+    expect(confirmButton()).toBeDisabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
   it('Annuler ferme le panneau sans rien supprimer', async () => {
     renderSheet();
