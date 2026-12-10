@@ -25,7 +25,7 @@ describe('goalSchema', () => {
     expect(goalSchema.parse({ ...DEFAULT_GOAL_INPUT, protein: '100,5' }).protein).toBe(100.5);
   });
   it('exige chaque valeur', () => {
-    expect(firstMessage({ protein: ' ' })).toBe('Saisis les protéines.');
+    expect(firstMessage({ protein: ' ' })).toBe('Saisis une valeur.');
   });
   it('exige des kcal entières', () => {
     expect(firstMessage({ kcal: '1650,5' })).toBe('Nombre entier attendu.');
@@ -49,10 +49,13 @@ describe('goalSchema', () => {
     expect(goalSchema.parse({ ...DEFAULT_GOAL_INPUT, kcal: ' 9999 ' }).kcal).toBe(9999);
   });
   it('refuse les écritures hexadécimales, exponentielles ou signées', () => {
-    for (const value of ['0x10', '1e3', '-5', '+5', '1 000', '.5', '5.', 'Infinity']) {
+    for (const value of ['0x10', '1e3', '-5', '+5', '1 000', '.5', 'Infinity']) {
       expect(firstMessage({ protein: value })).toBe('Nombre invalide.');
       expect(firstMessage({ kcal: value })).toBe('Nombre invalide.');
     }
+  });
+  it('accepte un séparateur décimal final, comme les autres champs', () => {
+    expect(goalSchema.parse({ ...DEFAULT_GOAL_INPUT, protein: '100,' }).protein).toBe(100);
   });
   it('refuse une décimale dans les kcal, même nulle', () => {
     expect(firstMessage({ kcal: '1650.0' })).toBe('Nombre entier attendu.');
@@ -81,7 +84,7 @@ describe('goalSchema — suppléments', () => {
   it.each([
     ['abc', 'Nombre invalide.'],
     ['1,25', 'Une décimale maximum.'],
-    ['0', 'Doit être supérieur à 0, ou laisse vide.'],
+    ['0', 'Doit être supérieur à 0.'],
     ['10000', `${formatNumber(MAX_NUTRIENT_VALUE)} maximum.`],
   ])('refuse « %s » pour un supplément', (fiber, message) => {
     const result = goalSchema.safeParse({ ...base, fiber });

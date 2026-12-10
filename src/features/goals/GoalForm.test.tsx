@@ -33,8 +33,8 @@ describe('GoalForm', () => {
     );
     await userEvent.clear(screen.getByLabelText('Lipides (g)'));
     await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
-    expect(await screen.findByText('Saisis les lipides.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Lipides (g)')).toHaveAccessibleDescription('Saisis les lipides.');
+    expect(await screen.findByText('Saisis une valeur.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Lipides (g)')).toHaveAccessibleDescription('Saisis une valeur.');
     expect(onSubmit).not.toHaveBeenCalled();
   });
   it('affiche les champs des suppléments demandés et transmet leur valeur', async () => {
@@ -67,7 +67,7 @@ describe('GoalForm', () => {
     await userEvent.type(screen.getByLabelText('Fibres (g)'), '0');
     await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
     expect(screen.getByLabelText('Fibres (g)')).toHaveAccessibleDescription(
-      'Doit être supérieur à 0, ou laisse vide.',
+      'Doit être supérieur à 0.',
     );
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -85,7 +85,9 @@ describe('GoalForm', () => {
     await userEvent.clear(screen.getByLabelText('Énergie (kcal)'));
     await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
     expect(validateExtra).toHaveBeenCalledTimes(1);
-    expect(screen.getByLabelText('Énergie (kcal)')).toHaveAccessibleDescription(/Saisis/);
+    expect(screen.getByLabelText('Énergie (kcal)')).toHaveAccessibleDescription(
+      'Saisis une valeur.',
+    );
     expect(onSubmit).not.toHaveBeenCalled();
   });
   it('signale chaque modification', async () => {
@@ -140,7 +142,7 @@ describe('GoalForm', () => {
     );
     await userEvent.clear(screen.getByLabelText('Énergie (kcal)'));
     await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
-    expect(await screen.findByText(/^Saisis /)).toBeInTheDocument();
+    expect(await screen.findByText('Saisis une valeur.')).toBeInTheDocument();
     expect(screen.getByLabelText('Date')).toHaveFocus();
   });
   it('reprend les nouvelles valeurs proposées tant que rien n’est saisi', () => {

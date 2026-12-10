@@ -250,7 +250,7 @@ describe('GoalsSettingsPage', () => {
     await userEvent.clear(screen.getByLabelText('Énergie (kcal)'));
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(screen.getByText('Choisis une date.')).toBeInTheDocument();
-    expect(screen.getByText(/^Saisis /)).toBeInTheDocument();
+    expect(screen.getByText('Saisis une valeur.')).toBeInTheDocument();
     expect(mocks.save).not.toHaveBeenCalled();
   });
   it('efface « Objectifs enregistrés. » à la modification suivante', async () => {
@@ -304,7 +304,7 @@ describe('GoalsSettingsPage', () => {
     await userEvent.clear(screen.getByLabelText('À partir du'));
     await userEvent.clear(screen.getByLabelText('Énergie (kcal)'));
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(await screen.findByText(/^Saisis /)).toBeInTheDocument();
+    expect(await screen.findByText('Saisis une valeur.')).toBeInTheDocument();
     expect(screen.getByLabelText('À partir du')).toHaveFocus();
   });
   it('ne journalise pas une erreur de données attendue', async () => {
