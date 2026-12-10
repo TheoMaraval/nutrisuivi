@@ -14,7 +14,7 @@ import { useToday } from '../shared/useToday';
 import { EnergySplitCard } from './EnergySplitCard';
 import { KcalChart } from './KcalChart';
 import { MacroAverages } from './MacroAverages';
-import { ScoreCard } from './ScoreCard';
+import { ScoreCard, type StreakState } from './ScoreCard';
 
 const KINDS: readonly { value: PeriodKind; label: string }[] = [
   { value: 'week', label: 'Semaine' },
@@ -53,8 +53,13 @@ export function ReportPage() {
   const evaluations = periodData.evaluations;
   const stats = evaluations ? summarizePeriod(evaluations) : null;
   const bars = evaluations ? kcalBars(evaluations, periodData.goals) : null;
-  const streak = streakData.evaluations ? currentStreak(streakData.evaluations, today) : null;
-  const error = periodData.error ?? streakData.error;
+  // La série (90 jours) peut échouer seule : le reste du bilan s'affiche quand même.
+  const streak: StreakState = streakData.evaluations
+    ? { status: 'ready', days: currentStreak(streakData.evaluations, today) }
+    : streakData.error != null
+      ? { status: 'error', onRetry: streakData.retry }
+      : { status: 'loading' };
+  const error = periodData.error;
   const nav = NAV_LABELS[period.kind];
 
   return (
@@ -85,12 +90,9 @@ export function ReportPage() {
           <LoadError
             title="Impossible de charger ton bilan."
             message={userMessage(error)}
-            onRetry={() => {
-              periodData.retry();
-              streakData.retry();
-            }}
+            onRetry={periodData.retry}
           />
-        ) : stats && bars && streak !== null ? (
+        ) : stats && bars ? (
           <>
             <ScoreCard stats={stats} streak={streak} />
             <KcalChart

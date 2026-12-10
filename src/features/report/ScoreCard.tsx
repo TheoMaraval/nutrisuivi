@@ -8,10 +8,23 @@ function streakText(days: number): string {
   return days >= STREAK_WINDOW_DAYS ? `${STREAK_WINDOW_DAYS} j et plus` : `${days} j`;
 }
 
+/** Série en cours : prête, en cours de lecture, ou en échec (le reste du bilan reste affiché). */
+export type StreakState =
+  | { status: 'ready'; days: number }
+  | { status: 'loading' }
+  | { status: 'error'; onRetry: () => void };
+
+function streakLine(streak: StreakState): string {
+  if (streak.status === 'ready') return `Série en cours : ${streakText(streak.days)}`;
+  return streak.status === 'loading'
+    ? 'Série en cours : chargement…'
+    : 'Série en cours : indisponible';
+}
+
 interface ScoreCardProps {
   stats: PeriodStats;
   /** Série en cours, comptée jusqu'à hier quelle que soit la période affichée. */
-  streak: number;
+  streak: StreakState;
 }
 
 const PILL = 'inline-flex items-center gap-1.5 rounded-full bg-white/40 px-3 py-1.5';
@@ -52,12 +65,21 @@ export function ScoreCard({ stats, streak }: ScoreCardProps) {
           remplit jour après jour.
         </p>
       )}
-      <div className="mt-4 flex flex-wrap gap-2 text-sm font-bold">
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm font-bold">
         <span className={PILL}>
           <Flame aria-hidden className="size-4" />
-          {`Série en cours : ${streakText(streak)}`}
+          {streakLine(streak)}
         </span>
         <span className={PILL}>{`Meilleure série : ${bestStreak} j`}</span>
+        {streak.status === 'error' && (
+          <button
+            type="button"
+            onClick={streak.onRetry}
+            className="min-h-11 cursor-pointer rounded-full px-3 font-bold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-cta"
+          >
+            Réessayer la série
+          </button>
+        )}
       </div>
     </section>
   );

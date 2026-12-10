@@ -131,6 +131,18 @@ describe('ReportPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
+  it('affiche le bilan sans la série quand seule la série échoue', async () => {
+    const refetch = vi.fn();
+    mocks.streak = { data: undefined, isError: true, error: new Error('x'), refetch };
+    renderAt();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    const score = screen.getByRole('region', { name: 'Jours dans l’objectif' });
+    expect(score).toHaveTextContent('2 sur 2 jours saisis');
+    expect(score).toHaveTextContent('Série en cours : indisponible');
+    expect(screen.getByRole('region', { name: 'Calories' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer la série' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
   it('annonce le chargement', () => {
     mocks.period = { data: undefined, isError: false };
     renderAt();
