@@ -1,4 +1,5 @@
 import {
+  Apple,
   ChevronRight,
   LogOut,
   ShieldCheck,
@@ -83,6 +84,12 @@ export function SettingsPage() {
           icon={SlidersHorizontal}
           label="Suivi"
           detail="Tolérances et nutriments suivis"
+        />
+        <SettingsLink
+          to="/reglages/aliments"
+          icon={Apple}
+          label="Mes aliments"
+          detail="Valeurs pour 100 g, portions"
         />
         <SettingsLink to="/confidentialite" icon={ShieldCheck} label="Confidentialité" />
       </nav>

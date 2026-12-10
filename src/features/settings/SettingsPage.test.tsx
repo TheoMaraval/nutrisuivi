@@ -79,6 +79,13 @@ describe('SettingsPage', () => {
     renderPage();
     expect(screen.getByRole('link', { name: /Suivi/ })).toHaveAttribute('href', '/reglages/suivi');
   });
+  it('mène à Mes aliments', () => {
+    renderPage();
+    expect(screen.getByRole('link', { name: /Mes aliments/ })).toHaveAttribute(
+      'href',
+      '/reglages/aliments',
+    );
+  });
   it('n’annonce plus de « prochaine version »', () => {
     renderPage();
     expect(screen.queryByText(/prochaine version/)).not.toBeInTheDocument();

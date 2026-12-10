@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { EmailLinkPage } from '../features/auth/EmailLinkPage';
 import { EMAIL_LINK_PATH } from '../features/auth/emailLink';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
+import { FoodsPage } from '../features/foods/FoodsPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { NewPasswordPage } from '../features/auth/NewPasswordPage';
@@ -45,6 +46,7 @@ export function AppRoutes() {
                 <Route path="/reglages" element={<SettingsPage />} />
                 <Route path="/reglages/objectifs" element={<GoalsSettingsPage />} />
                 <Route path="/reglages/suivi" element={<TrackingSettingsPage />} />
+                <Route path="/reglages/aliments" element={<FoodsPage />} />
               </Route>
             </Route>
           </Route>
