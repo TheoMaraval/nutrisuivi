@@ -1,15 +1,58 @@
-import { ChevronRight, LogOut, ShieldCheck } from 'lucide-react';
+import {
+  ChevronRight,
+  LogOut,
+  ShieldCheck,
+  SlidersHorizontal,
+  Target,
+  type LucideIcon,
+} from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { userMessage } from '../../data/errors';
+import { useGoals } from '../../data/queries';
 import { getRepos } from '../../data/repos';
+import { goalForDate } from '../../domain/goals';
 import { Button } from '../../ui/Button';
 import { FormAlert } from '../../ui/FormAlert';
+import { formatNutrient, formatNumber } from '../../ui/format';
 import { logError } from '../../ui/logError';
+import { useToday } from '../shared/useToday';
 
-/** Réglages minimaux du plan 3 ; objectifs, aliments, favoris et compte arrivent au plan 5. */
+const ROW_CLASS =
+  'flex min-h-14 items-center gap-3 rounded-card bg-card px-4 py-3 shadow-card transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to';
+
+function SettingsLink({
+  to,
+  icon: Icon,
+  label,
+  detail,
+}: {
+  to: string;
+  icon: LucideIcon;
+  label: string;
+  detail?: string;
+}) {
+  return (
+    <Link to={to} className={ROW_CLASS}>
+      <Icon aria-hidden className="size-5 shrink-0 text-brand-to" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{label}</span>
+        {detail && <span className="block truncate text-sm text-mut">{detail}</span>}
+      </span>
+      <ChevronRight aria-hidden className="size-5 shrink-0 text-mut" />
+    </Link>
+  );
+}
+
+/** Sommaire des Réglages : objectif en vigueur, liens vers les sous-pages, compte. */
 export function SettingsPage() {
   const accountId = useId();
+  const today = useToday();
+  const goals = useGoals();
+  const current = goals.data ? goalForDate(goals.data, today) : null;
+  const goalDetail = current
+    ? `${formatNumber(current.values.kcal)} kcal · P ${formatNutrient('protein', current.values.protein)} g · L ${formatNutrient('fat', current.values.fat)} g · G ${formatNutrient('carbs', current.values.carbs)} g`
+    : undefined;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,9 +71,21 @@ export function SettingsPage() {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),1.5rem)]">
       <h1 className="font-head text-3xl font-extrabold tracking-tight">Réglages</h1>
-      <p className="text-sm text-mut">
-        Objectifs, tolérances, aliments et favoris seront réglables dans une prochaine version.
-      </p>
+      <nav aria-label="Réglages" className="flex flex-col gap-2">
+        <SettingsLink
+          to="/reglages/objectifs"
+          icon={Target}
+          label="Objectifs"
+          detail={goalDetail}
+        />
+        <SettingsLink
+          to="/reglages/suivi"
+          icon={SlidersHorizontal}
+          label="Suivi"
+          detail="Tolérances et nutriments suivis"
+        />
+        <SettingsLink to="/confidentialite" icon={ShieldCheck} label="Confidentialité" />
+      </nav>
 
       <section
         aria-labelledby={accountId}
@@ -45,15 +100,6 @@ export function SettingsPage() {
           Se déconnecter
         </Button>
       </section>
-
-      <Link
-        to="/confidentialite"
-        className="flex min-h-14 items-center gap-3 rounded-card bg-card px-4 font-semibold shadow-card transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to"
-      >
-        <ShieldCheck aria-hidden className="size-5 text-brand-to" />
-        <span className="flex-1">Confidentialité</span>
-        <ChevronRight aria-hidden className="size-5 text-mut" />
-      </Link>
     </main>
   );
 }

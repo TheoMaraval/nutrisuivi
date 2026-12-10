@@ -22,7 +22,12 @@ const LEFT_TABS: Tab[] = [
 ];
 const RIGHT_TABS: Tab[] = [
   { to: '/bilan', label: 'Bilan', icon: ChartColumn, isActive: (p) => p === '/bilan' },
-  { to: '/reglages', label: 'Réglages', icon: Settings, isActive: (p) => p === '/reglages' },
+  {
+    to: '/reglages',
+    label: 'Réglages',
+    icon: Settings,
+    isActive: (p) => p === '/reglages' || p.startsWith('/reglages/'),
+  },
 ];
 
 /** Jour affiché par l'écran courant (un jour passé de `/jour/:date`), sinon aujourd'hui. */

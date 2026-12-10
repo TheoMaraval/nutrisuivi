@@ -2,10 +2,17 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Goal } from '../../domain/goals';
+import { formatNumber } from '../../ui/format';
+import { GOAL } from '../../test/fixtures';
 import { SettingsPage } from './SettingsPage';
 
-const mocks = vi.hoisted(() => ({ signOut: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  signOut: vi.fn(),
+  goals: { data: [] as Goal[] } as { data?: Goal[] },
+}));
 vi.mock('../../data/repos', () => ({ getRepos: () => ({ auth: { signOut: mocks.signOut } }) }));
+vi.mock('../../data/queries', () => ({ useGoals: () => mocks.goals }));
 
 function renderPage() {
   render(
@@ -19,6 +26,7 @@ const consoleError = vi.fn();
 
 beforeEach(() => {
   mocks.signOut.mockReset().mockResolvedValue(undefined);
+  mocks.goals = { data: [] };
   consoleError.mockClear();
   vi.spyOn(console, 'error').mockImplementation(consoleError);
 });
@@ -50,5 +58,23 @@ describe('SettingsPage', () => {
       'href',
       '/confidentialite',
     );
+  });
+  it('résume l’objectif en vigueur et mène aux objectifs', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 9, 12, 0));
+    mocks.goals = { data: [GOAL] };
+    renderPage();
+    const link = screen.getByRole('link', { name: /Objectifs/ });
+    expect(link).toHaveAttribute('href', '/reglages/objectifs');
+    expect(link).toHaveTextContent(`${formatNumber(1650).replace(/\s/g, ' ')} kcal`);
+    vi.useRealTimers();
+  });
+  it('mène au suivi (tolérances et nutriments)', () => {
+    renderPage();
+    expect(screen.getByRole('link', { name: /Suivi/ })).toHaveAttribute('href', '/reglages/suivi');
+  });
+  it('n’annonce plus de « prochaine version »', () => {
+    renderPage();
+    expect(screen.queryByText(/prochaine version/)).not.toBeInTheDocument();
   });
 });
