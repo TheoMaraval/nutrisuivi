@@ -20,8 +20,8 @@ describe('StatTile', () => {
       </dl>,
     );
     const [rate, streak] = screen.getAllByRole('definition');
-    expect(rate.textContent).toBe('71 %');
-    expect(streak.textContent).toBe('4 j');
+    expect(rate.textContent).toBe('71\u202f%');
+    expect(streak.textContent).toBe('4\u00a0j');
   });
   it('fonctionne sans unité', () => {
     render(

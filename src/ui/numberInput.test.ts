@@ -32,7 +32,7 @@ describe('parseAmount', () => {
       error: 'Doit être supérieur à 0.',
     });
     expect(parseAmount('0', GRAMS)).toEqual({ ok: true, value: 0 });
-    expect(parseAmount('10000', GRAMS)).toEqual({ ok: false, error: '9 999 maximum.' });
+    expect(parseAmount('10000', GRAMS)).toEqual({ ok: false, error: '9\u202f999 maximum.' });
   });
 });
 
