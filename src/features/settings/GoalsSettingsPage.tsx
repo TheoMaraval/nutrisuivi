@@ -4,36 +4,20 @@ import { flushSync } from 'react-dom';
 import { userMessage } from '../../data/errors';
 import { useDeleteGoal, useGoals, useProfile, useSaveGoal } from '../../data/queries';
 import { goalForDate, type Goal } from '../../domain/goals';
-import { NUTRIENT_LABELS, type ExtraNutrient, type Nutrients } from '../../domain/nutrients';
 import { isIsoDate } from '../../domain/period';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { FormAlert } from '../../ui/FormAlert';
-import { formatNumber, formatNutrient } from '../../ui/format';
 import { LoadError } from '../../ui/LoadError';
 import { TextField } from '../../ui/TextField';
 import { GoalForm } from '../goals/GoalForm';
 import { goalToInput, type GoalFormOutput } from '../goals/goalSchema';
 import { longDate } from '../shared/dayLabels';
 import { useToday } from '../shared/useToday';
+import { GoalSummary } from './goalSummary';
 import { SettingsCard, SettingsSubpage } from './SettingsSubpage';
 
 function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
-}
-
-/** « 1 650 kcal · P 100 g · L 55 g · G 180 g », puis les suppléments suivis qui ont un objectif. */
-function goalSummary(values: Nutrients, extras: readonly ExtraNutrient[]): string {
-  const parts = [
-    `${formatNumber(values.kcal)} kcal`,
-    `P ${formatNutrient('protein', values.protein)} g`,
-    `L ${formatNutrient('fat', values.fat)} g`,
-    `G ${formatNutrient('carbs', values.carbs)} g`,
-  ];
-  for (const key of extras) {
-    const value = values[key];
-    if (value != null) parts.push(`${NUTRIENT_LABELS[key]} ${formatNutrient(key, value)} g`);
-  }
-  return parts.join(' · ');
 }
 
 export function GoalsSettingsPage() {
@@ -131,7 +115,9 @@ export function GoalsSettingsPage() {
           <p className="text-sm text-mut">
             Depuis le {lowerFirst(longDate(current.effectiveFrom, today))}
           </p>
-          <p className="font-semibold tabular-nums">{goalSummary(current.values, extras)}</p>
+          <p className="font-semibold tabular-nums">
+            <GoalSummary values={current.values} extras={extras} />
+          </p>
         </SettingsCard>
       )}
 
@@ -179,7 +165,7 @@ export function GoalsSettingsPage() {
                     )}
                   </p>
                   <p className="text-sm tabular-nums text-mut">
-                    {goalSummary(goal.values, extras)}
+                    <GoalSummary values={goal.values} extras={extras} />
                   </p>
                 </div>
                 {list.length > 1 && (

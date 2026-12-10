@@ -8,12 +8,13 @@ import {
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useGoals } from '../../data/queries';
 import { goalForDate } from '../../domain/goals';
-import { formatNutrient, formatNumber } from '../../ui/format';
 import { useAuth } from '../auth/AuthProvider';
 import { useToday } from '../shared/useToday';
+import { GoalSummary } from './goalSummary';
 import { backState } from './SettingsSubpage';
 
 const ROW_CLASS =
@@ -28,7 +29,7 @@ function SettingsLink({
   to: string;
   icon: LucideIcon;
   label: string;
-  detail?: string;
+  detail?: ReactNode;
 }) {
   return (
     <Link to={to} state={backState('/reglages')} className={ROW_CLASS}>
@@ -48,9 +49,7 @@ export function SettingsPage() {
   const today = useToday();
   const goals = useGoals();
   const current = goals.data ? goalForDate(goals.data, today) : null;
-  const goalDetail = current
-    ? `${formatNumber(current.values.kcal)} kcal · P ${formatNutrient('protein', current.values.protein)} g · L ${formatNutrient('fat', current.values.fat)} g · G ${formatNutrient('carbs', current.values.carbs)} g`
-    : undefined;
+  const goalDetail = current ? <GoalSummary values={current.values} /> : undefined;
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),1.5rem)]">
       <h1 className="font-head text-3xl font-extrabold tracking-tight">Réglages</h1>
