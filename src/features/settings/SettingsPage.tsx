@@ -4,6 +4,7 @@ import {
   LogOut,
   ShieldCheck,
   SlidersHorizontal,
+  Star,
   Target,
   type LucideIcon,
 } from 'lucide-react';
@@ -90,6 +91,12 @@ export function SettingsPage() {
           icon={Apple}
           label="Mes aliments"
           detail="Valeurs pour 100 g, portions"
+        />
+        <SettingsLink
+          to="/reglages/favoris"
+          icon={Star}
+          label="Mes favoris"
+          detail="Renommer, supprimer"
         />
         <SettingsLink to="/confidentialite" icon={ShieldCheck} label="Confidentialité" />
       </nav>

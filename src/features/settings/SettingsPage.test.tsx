@@ -86,6 +86,13 @@ describe('SettingsPage', () => {
       '/reglages/aliments',
     );
   });
+  it('mène à Mes favoris', () => {
+    renderPage();
+    expect(screen.getByRole('link', { name: /Mes favoris/ })).toHaveAttribute(
+      'href',
+      '/reglages/favoris',
+    );
+  });
   it('n’annonce plus de « prochaine version »', () => {
     renderPage();
     expect(screen.queryByText(/prochaine version/)).not.toBeInTheDocument();
