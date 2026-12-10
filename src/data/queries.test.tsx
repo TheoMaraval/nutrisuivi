@@ -9,6 +9,7 @@ import {
   queryKeys,
   useCreateFavorite,
   useDaySummaries,
+  useDeleteFood,
   useDeleteGoal,
   useDeleteMeal,
   useFavorites,
@@ -16,7 +17,9 @@ import {
   useGoals,
   useMealsBetween,
   useProfile,
+  useSaveFood,
   useSaveGoal,
+  useSetFoodArchived,
   useSaveMeal,
   useUpdateProfile,
 } from './queries';
@@ -24,7 +27,13 @@ import {
 const repos = vi.hoisted(() => ({
   profile: { get: vi.fn(), update: vi.fn() },
   goals: { list: vi.fn(), save: vi.fn(), remove: vi.fn() },
-  foods: { list: vi.fn() },
+  foods: {
+    list: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    setArchived: vi.fn(),
+    remove: vi.fn(),
+  },
   favorites: { list: vi.fn(), create: vi.fn() },
   meals: { listBetween: vi.fn(), save: vi.fn(), remove: vi.fn() },
   summaries: { listBetween: vi.fn() },
@@ -270,6 +279,66 @@ describe('useCreateFavorite', () => {
     const { result } = renderHook(() => useCreateFavorite({ onError }), { wrapper });
     act(() => result.current.mutate({ name: 'x', defaultSlot: null, items: [] }));
     await waitFor(() => expect(onError).toHaveBeenCalled());
+  });
+});
+
+describe('mutations d’aliments', () => {
+  const INPUT = {
+    name: 'Skyr',
+    category: 'laitiers' as const,
+    per100g: { kcal: 57, protein: 10, fat: 0.2, carbs: 3.6 },
+    defaultPortionG: null,
+  };
+
+  it('useSaveFood crée sans id puis relit les aliments', async () => {
+    repos.foods.create.mockResolvedValue({ id: 'f1' });
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.foods, []);
+    const { result } = renderHook(() => useSaveFood(), { wrapper });
+    await act(() => result.current.mutateAsync({ input: INPUT }));
+    expect(repos.foods.create).toHaveBeenCalledWith(INPUT);
+    expect(repos.foods.update).not.toHaveBeenCalled();
+    expect(client.getQueryState(queryKeys.foods)?.isInvalidated).toBe(true);
+  });
+  it('useSaveFood modifie avec un id', async () => {
+    repos.foods.update.mockResolvedValue({ id: 'f1' });
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.foods, []);
+    const { result } = renderHook(() => useSaveFood(), { wrapper });
+    await act(() => result.current.mutateAsync({ id: 'f1', input: INPUT }));
+    expect(repos.foods.update).toHaveBeenCalledWith('f1', INPUT);
+    expect(repos.foods.create).not.toHaveBeenCalled();
+    expect(client.getQueryState(queryKeys.foods)?.isInvalidated).toBe(true);
+  });
+  it('useSetFoodArchived archive puis relit les aliments', async () => {
+    repos.foods.setArchived.mockResolvedValue({ id: 'f1' });
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.foods, []);
+    const { result } = renderHook(() => useSetFoodArchived(), { wrapper });
+    await act(() => result.current.mutateAsync({ id: 'f1', archived: true }));
+    expect(repos.foods.setArchived).toHaveBeenCalledWith('f1', true);
+    expect(client.getQueryState(queryKeys.foods)?.isInvalidated).toBe(true);
+  });
+  it('useDeleteFood renvoie le résultat du repository puis relit les aliments', async () => {
+    repos.foods.remove.mockResolvedValue('archived');
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.foods, []);
+    const { result } = renderHook(() => useDeleteFood(), { wrapper });
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.mutateAsync('f1');
+    });
+    expect(outcome).toBe('archived');
+    expect(repos.foods.remove).toHaveBeenCalledWith('f1');
+    expect(client.getQueryState(queryKeys.foods)?.isInvalidated).toBe(true);
+  });
+  it('laisse les aliments intacts si l’enregistrement échoue', async () => {
+    repos.foods.create.mockRejectedValue(new Error('refus'));
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.foods, []);
+    const { result } = renderHook(() => useSaveFood(), { wrapper });
+    await act(() => result.current.mutateAsync({ input: INPUT }).catch(() => undefined));
+    expect(client.getQueryState(queryKeys.foods)?.isInvalidated).toBe(false);
   });
 });
 

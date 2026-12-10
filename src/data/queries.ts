@@ -10,6 +10,7 @@ import type { Meal, MealInput } from '../domain/meals';
 import type { Nutrients } from '../domain/nutrients';
 import type { IsoDate } from '../domain/period';
 import type { FavoriteInput } from './favoritesRepo';
+import type { DeleteFoodResult, FoodInput } from './foodsRepo';
 import type { Profile, ProfileUpdate } from './profileRepo';
 import { getRepos } from './repos';
 
@@ -76,6 +77,39 @@ export function useDaySummaries(from: IsoDate, to: IsoDate) {
     queryKey: queryKeys.summariesBetween(from, to),
     queryFn: () => getRepos().summaries.listBetween(from, to),
   });
+}
+
+export interface SaveFoodInput {
+  /** Absent : création. */
+  id?: string;
+  input: FoodInput;
+}
+
+/** Mutation d'aliment : relit la liste ensuite (repas et favoris gardent leurs valeurs figées). */
+function useFoodsMutation<TVariables, TResult>(
+  mutationFn: (variables: TVariables) => Promise<TResult>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.foods }),
+  });
+}
+
+export function useSaveFood() {
+  return useFoodsMutation(({ id, input }: SaveFoodInput) =>
+    id ? getRepos().foods.update(id, input) : getRepos().foods.create(input),
+  );
+}
+
+export function useSetFoodArchived() {
+  return useFoodsMutation(({ id, archived }: { id: string; archived: boolean }) =>
+    getRepos().foods.setArchived(id, archived),
+  );
+}
+
+export function useDeleteFood() {
+  return useFoodsMutation((id: string): Promise<DeleteFoodResult> => getRepos().foods.remove(id));
 }
 
 export interface SaveGoalInput {
