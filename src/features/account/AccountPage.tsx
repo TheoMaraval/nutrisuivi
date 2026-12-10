@@ -119,6 +119,7 @@ export function AccountPage() {
         <p className="text-mut">{email ? `Connecté avec ${email}` : 'Connecté'}</p>
         <Link
           to="/reglages/mot-de-passe"
+          state={{ from: '/reglages/compte' }}
           className="flex min-h-12 items-center gap-3 rounded-control border border-line px-4 font-semibold transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to"
         >
           <KeyRound aria-hidden className="size-5 shrink-0 text-brand-to" />

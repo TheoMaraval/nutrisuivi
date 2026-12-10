@@ -30,7 +30,7 @@ function SettingsLink({
   detail?: string;
 }) {
   return (
-    <Link to={to} className={ROW_CLASS}>
+    <Link to={to} state={{ from: '/reglages' }} className={ROW_CLASS}>
       <Icon aria-hidden className="size-5 shrink-0 text-brand-to" />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{label}</span>

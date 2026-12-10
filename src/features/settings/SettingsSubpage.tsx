@@ -1,6 +1,6 @@
 import { ChevronLeft } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 
 /** Mise en page d'une sous-page des Réglages : retour, titre, contenu en cartes. */
 export function SettingsSubpage({
@@ -13,10 +13,20 @@ export function SettingsSubpage({
   back?: { to: string; label: string };
   children: ReactNode;
 }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Venu de la page de retour (état posé par son lien) : on recule au lieu d'empiler une étape.
+  const cameFromBack = (location.state as { from?: unknown } | null)?.from === back.to;
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),1.5rem)]">
       <Link
         to={back.to}
+        replace
+        onClick={(event) => {
+          if (!cameFromBack) return;
+          event.preventDefault();
+          void navigate(-1);
+        }}
         className="-ml-2 inline-flex min-h-11 items-center gap-1 self-start rounded-control px-2 text-sm font-semibold text-mut transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to"
       >
         <ChevronLeft aria-hidden className="size-5" />
