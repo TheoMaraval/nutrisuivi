@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   downloadBlob: vi.fn(),
   shouldShareExport: vi.fn(),
   shareFile: vi.fn(),
+  canShareFile: vi.fn(),
 }));
 vi.mock('../../data/repos', () => ({
   getRepos: () => ({
@@ -26,6 +27,7 @@ vi.mock('../../ui/download', () => ({
   downloadBlob: mocks.downloadBlob,
   shouldShareExport: mocks.shouldShareExport,
   shareFile: mocks.shareFile,
+  canShareFile: mocks.canShareFile,
 }));
 vi.mock('./DeleteAccountSheet', () => ({
   DeleteAccountSheet: ({ open }: { open: boolean }) =>
@@ -59,6 +61,7 @@ beforeEach(() => {
   mocks.downloadBlob.mockReset();
   mocks.shouldShareExport.mockReset().mockReturnValue(false);
   mocks.shareFile.mockReset().mockResolvedValue('shared');
+  mocks.canShareFile.mockReset().mockReturnValue(true);
   consoleError.mockClear();
   vi.spyOn(console, 'error').mockImplementation(consoleError);
 });
@@ -137,6 +140,23 @@ describe('AccountPage', () => {
       expect(file.type).toBe('application/json');
       expect(mocks.downloadBlob).not.toHaveBeenCalled();
     });
+    it.each([
+      ['JSON', 'Préparer l’export JSON', 'nutrisuivi-export-2026-12-09.json'],
+      ['zip', 'Préparer l’export CSV (zip)', 'nutrisuivi-export-2026-12-09.zip'],
+    ])(
+      'télécharge directement si le navigateur refuse de partager le fichier %s',
+      async (_kind, buttonName, fileName) => {
+        mocks.canShareFile.mockReturnValue(false);
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: buttonName }));
+        expect(await screen.findByRole('status')).toHaveTextContent(`Export prêt : ${fileName}`);
+        expect(mocks.canShareFile).toHaveBeenCalledWith(expect.any(File));
+        expect(mocks.downloadBlob).toHaveBeenCalledWith(expect.any(Blob), fileName);
+        expect(
+          screen.queryByRole('button', { name: 'Enregistrer le fichier' }),
+        ).not.toBeInTheDocument();
+      },
+    );
     it('prépare le zip CSV', async () => {
       renderPage();
       await userEvent.click(screen.getByRole('button', { name: 'Préparer l’export CSV (zip)' }));

@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { canShareFiles, downloadBlob, shareFile, shouldShareExport } from './download';
+import {
+  canShareFile,
+  canShareFiles,
+  downloadBlob,
+  shareFile,
+  shouldShareExport,
+} from './download';
 
 describe('downloadBlob', () => {
   const createObjectURL = vi.fn(() => 'blob:fake');
@@ -73,6 +79,34 @@ describe('partage de fichier', () => {
     const share = vi.fn().mockRejectedValue(new DOMException('refusé', 'NotAllowedError'));
     Object.defineProperty(navigator, 'share', { value: share, configurable: true });
     await expect(shareFile(FILE)).rejects.toThrow('refusé');
+  });
+});
+
+describe('canShareFile', () => {
+  const FILE = new File(['x'], 'export.json', { type: 'application/json' });
+  afterEach(() => Reflect.deleteProperty(navigator, 'canShare'));
+
+  it('faux sans canShare', () => {
+    expect(canShareFile(FILE)).toBe(false);
+  });
+  it('interroge le navigateur avec le vrai fichier', () => {
+    const canShare = vi.fn(() => true);
+    Object.defineProperty(navigator, 'canShare', { value: canShare, configurable: true });
+    expect(canShareFile(FILE)).toBe(true);
+    expect(canShare).toHaveBeenCalledWith({ files: [FILE] });
+  });
+  it('faux si le navigateur refuse ce type de fichier', () => {
+    Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true });
+    expect(canShareFile(FILE)).toBe(false);
+  });
+  it('faux si canShare lève une exception', () => {
+    Object.defineProperty(navigator, 'canShare', {
+      value: () => {
+        throw new TypeError('refusé');
+      },
+      configurable: true,
+    });
+    expect(canShareFile(FILE)).toBe(false);
   });
 });
 

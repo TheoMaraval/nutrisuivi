@@ -13,7 +13,7 @@ import { userMessage } from '../../data/errors';
 import { getRepos } from '../../data/repos';
 import { toIsoDate } from '../../domain/period';
 import { Button } from '../../ui/Button';
-import { downloadBlob, shareFile, shouldShareExport } from '../../ui/download';
+import { canShareFile, downloadBlob, shareFile, shouldShareExport } from '../../ui/download';
 import { FormAlert } from '../../ui/FormAlert';
 import { logError } from '../../ui/logError';
 import { useAuth } from '../auth/AuthProvider';
@@ -84,7 +84,10 @@ export function AccountPage() {
         kind === 'json'
           ? buildJsonExport(data, { email, exportedAt: now.toISOString() })
           : await buildCsvZip(data);
-      if (shareMode) setPrepared(new File([blob], fileName, { type: blob.type }));
+      // Le mode partage se décide sur le vrai fichier : si le navigateur le refuse (Chrome Android
+      // pour le JSON et le zip), le téléchargement direct reste la seule voie.
+      const file = shareMode ? new File([blob], fileName, { type: blob.type }) : null;
+      if (file && canShareFile(file)) setPrepared(file);
       else downloadBlob(blob, fileName);
       setExported(fileName);
     } catch (cause) {

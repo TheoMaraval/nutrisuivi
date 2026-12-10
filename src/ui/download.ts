@@ -27,6 +27,19 @@ export function canShareFiles(): boolean {
 }
 
 /**
+ * Vrai si le navigateur accepte de partager CE fichier. Le test sur un `.txt` ne suffit pas : Chrome
+ * Android refuse `application/json` et `application/zip`.
+ */
+export function canShareFile(file: File): boolean {
+  if (typeof navigator.canShare !== 'function') return false;
+  try {
+    return navigator.canShare({ files: [file] });
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Ouvre la feuille de partage pour un fichier. À appeler directement dans le geste de l'utilisateur
  * (clic) : après un `await` long, le navigateur refuse le partage. Une annulation n'est pas une erreur.
  */
