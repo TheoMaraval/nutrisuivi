@@ -1,6 +1,8 @@
 import {
   isIsoDate,
+  monthOf,
   periodOf,
+  weekOf,
   type IsoDate,
   type Period,
   type PeriodKind,
@@ -33,4 +35,16 @@ export function periodSearch(period: Period, today: IsoDate, withKind = true): s
   if (period.start !== periodOf(period.kind, today).start) params.set('du', period.start);
   const query = params.toString();
   return query ? `?${query}` : '';
+}
+
+/**
+ * Période de l'autre vue du Bilan. Mois → semaine : la semaine du dernier jour du mois (ou
+ * d'aujourd'hui pour le mois en cours). Semaine → mois : le mois où commence la semaine, ce qui
+ * ramène au mois d'origine après un aller-retour ; la semaine en cours donne le mois d'aujourd'hui.
+ */
+export function switchPeriodKind(period: Period, kind: PeriodKind, today: IsoDate): Period {
+  if (kind === period.kind) return period;
+  if (kind === 'week') return weekOf(period.end < today ? period.end : today);
+  const containsToday = period.start <= today && today <= period.end;
+  return monthOf(containsToday ? today : period.start);
 }

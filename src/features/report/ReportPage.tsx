@@ -8,7 +8,7 @@ import { LoadError } from '../../ui/LoadError';
 import { PeriodNav } from '../../ui/PeriodNav';
 import { panelId, Segmented, tabId } from '../../ui/Segmented';
 import { periodLabel } from '../shared/dayLabels';
-import { periodSearch, readPeriod } from '../shared/periodParams';
+import { periodSearch, readPeriod, switchPeriodKind } from '../shared/periodParams';
 import { useDayEvaluations } from '../shared/useDayEvaluations';
 import { useToday } from '../shared/useToday';
 import { EnergySplitCard } from './EnergySplitCard';
@@ -48,9 +48,7 @@ export function ReportPage() {
 
   // Période ou vue changée : l'entrée d'historique est remplacée (décision 1 du plan 7).
   const show = (next: Period) => setParams(periodSearch(next, today), { replace: true });
-  // Changer de vue garde le jour le plus récent de la période affichée.
-  const switchKind = (kind: PeriodKind) =>
-    show(periodOf(kind, period.end < today ? period.end : today));
+  const switchKind = (kind: PeriodKind) => show(switchPeriodKind(period, kind, today));
 
   const evaluations = periodData.evaluations;
   const stats = evaluations ? summarizePeriod(evaluations) : null;

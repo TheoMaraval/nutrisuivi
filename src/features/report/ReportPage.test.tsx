@@ -119,6 +119,9 @@ describe('ReportPage', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Semaine' }));
     expect(where()).toBe('/bilan?vue=semaine&du=2026-10-26');
     expect(periodTitle('26 oct. – 1 nov.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Mois' }));
+    expect(where()).toBe('/bilan?vue=mois&du=2026-10-01');
+    expect(periodTitle('Octobre 2026')).toBeInTheDocument();
   });
   it('affiche l’erreur et relance la lecture', async () => {
     const refetch = vi.fn();
