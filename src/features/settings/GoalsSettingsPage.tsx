@@ -38,6 +38,8 @@ export function GoalsSettingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const historyTitle = useRef<HTMLHeadingElement>(null);
+  const savedMessage = useRef<HTMLParagraphElement>(null);
+  const dateInput = useRef<HTMLInputElement>(null);
 
   // Le formulaire n'est créé qu'une fois objectifs et profil chargés : react-hook-form ne relit pas
   // ses valeurs par défaut, des suppléments arrivés après coup seraient donc vidés à l'envoi.
@@ -86,19 +88,25 @@ export function GoalsSettingsPage() {
       return true;
     }
     setDateError('Choisis une date.');
+    // Placée avant les valeurs : c'est la première erreur rencontrée.
+    dateInput.current?.focus();
     return false;
   }
 
-  async function handleSubmit(values: GoalFormOutput): Promise<void> {
-    if (!isIsoDate(date)) return; // déjà signalé par validateDate
+  async function handleSubmit(values: GoalFormOutput): Promise<boolean> {
+    if (!isIsoDate(date)) return false; // déjà signalé par validateDate
     setSaved(false);
     setFormError(null);
     try {
       await saveGoal.mutateAsync({ effectiveFrom: date, values });
-      setSaved(true);
+      // Le message remplace le bouton cliqué (en chargement) comme repère : il reçoit le focus.
+      flushSync(() => setSaved(true));
+      savedMessage.current?.focus();
+      return true;
     } catch (error) {
       if (!(error instanceof DataError)) logError(error, 'Enregistrement des objectifs');
       setFormError(userMessage(error));
+      return false;
     }
   }
 
@@ -137,9 +145,14 @@ export function GoalsSettingsPage() {
 
       {current && atDate && (
         <SettingsCard title="Modifier" titleId={ids.edit}>
-          {saved && <FormAlert tone="success">Objectifs enregistrés.</FormAlert>}
+          {saved && (
+            <FormAlert ref={savedMessage} tabIndex={-1} tone="success">
+              Objectifs enregistrés.
+            </FormAlert>
+          )}
           {formError && <FormAlert tone="error">{formError}</FormAlert>}
           <TextField
+            ref={dateInput}
             label="À partir du"
             type="date"
             value={date}
@@ -152,8 +165,9 @@ export function GoalsSettingsPage() {
             error={dateError ?? undefined}
           />
           <GoalForm
-            // Remonté quand l'objectif de la date choisie change : ses valeurs sont proposées.
-            key={`${atDate.effectiveFrom}|${extras.join(',')}`}
+            // Remonté si les suppléments suivis changent ; l'objectif de la date choisie, lui, est
+            // repris sans remonter, pour ne pas effacer la saisie.
+            key={extras.join(',')}
             defaultValues={goalToInput(atDate.values)}
             extras={extras}
             submitLabel="Enregistrer"

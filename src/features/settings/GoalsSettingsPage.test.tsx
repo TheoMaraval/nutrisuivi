@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DataError } from '../../data/errors';
 import type { Goal } from '../../domain/goals';
 import { GOAL, GOAL_VALUES } from '../../test/fixtures';
 import { GoalsSettingsPage } from './GoalsSettingsPage';
@@ -276,5 +277,52 @@ describe('GoalsSettingsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await screen.findByRole('alert');
     expect(mocks.logError).toHaveBeenCalledWith(boom, 'Enregistrement des objectifs');
+  });
+  it('garde la saisie quand la date change', async () => {
+    renderPage();
+    const kcal = screen.getByLabelText('Énergie (kcal)');
+    await userEvent.clear(kcal);
+    await userEvent.type(kcal, '1800');
+    fireEvent.change(screen.getByLabelText('À partir du'), { target: { value: '2026-12-25' } });
+    expect(screen.getByLabelText('Énergie (kcal)')).toHaveValue('1800');
+  });
+  it('place le focus sur « Objectifs enregistrés. » après l’enregistrement', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    const message = await screen.findByText('Objectifs enregistrés.');
+    expect(document.activeElement).toBe(message);
+  });
+  it('place le focus sur la date vide', async () => {
+    renderPage();
+    await userEvent.clear(screen.getByLabelText('À partir du'));
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(screen.getByText('Choisis une date.')).toBeInTheDocument();
+    expect(screen.getByLabelText('À partir du')).toHaveFocus();
+  });
+  it('place le focus sur la date, première erreur affichée', async () => {
+    renderPage();
+    await userEvent.clear(screen.getByLabelText('À partir du'));
+    await userEvent.clear(screen.getByLabelText('Énergie (kcal)'));
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText(/^Saisis /)).toBeInTheDocument();
+    expect(screen.getByLabelText('À partir du')).toHaveFocus();
+  });
+  it('ne journalise pas une erreur de données attendue', async () => {
+    mocks.save.mockRejectedValueOnce(new DataError('Pas de connexion.'));
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pas de connexion.');
+    expect(mocks.logError).not.toHaveBeenCalled();
+  });
+  it('journalise une erreur inattendue de suppression', async () => {
+    const boom = new Error('boom');
+    mocks.remove.mockRejectedValueOnce(boom);
+    renderPage();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Supprimer l’objectif du dimanche 20 décembre' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    await screen.findByRole('alert');
+    expect(mocks.logError).toHaveBeenCalledWith(boom, 'Suppression d’un objectif');
   });
 });

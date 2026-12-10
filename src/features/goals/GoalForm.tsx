@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { ReactNode } from 'react';
-import { useForm } from 'react-hook-form';
+import { useEffect, useRef } from 'react';
+import { useForm, type FieldErrors } from 'react-hook-form';
 import { NUTRIENT_LABELS, type ExtraNutrient } from '../../domain/nutrients';
 import { Button } from '../../ui/Button';
 import { TextField } from '../../ui/TextField';
@@ -9,14 +9,17 @@ import { goalSchema, type GoalFormInput, type GoalFormOutput } from './goalSchem
 interface GoalFormProps {
   defaultValues: GoalFormInput;
   submitLabel: string;
-  onSubmit: (values: GoalFormOutput) => Promise<void>;
+  /**
+   * Enregistre les valeurs ; renvoyer `false` signale un échec : la saisie reste alors marquée
+   * modifiée et n'est pas remplacée par de nouvelles valeurs proposées.
+   */
+  onSubmit: (values: GoalFormOutput) => Promise<boolean | void>;
   /** Nutriments supplémentaires suivis : leurs objectifs sont facultatifs. */
   extras?: readonly ExtraNutrient[];
-  /** Champs propres à l'écran (date d'effet), affichés avant le bouton. */
-  children?: ReactNode;
   /**
    * Vérifie les champs hors du formulaire (date d'effet) en même temps que les siens, pour que
-   * toutes les erreurs s'affichent ensemble ; `false` bloque l'envoi.
+   * toutes les erreurs s'affichent ensemble ; `false` bloque l'envoi. Ces champs étant placés
+   * avant le formulaire, c'est à elle de focaliser le sien quand il est invalide.
    */
   validateExtra?: () => boolean;
   /** Appelé à chaque modification d'un champ (efface un message « enregistré »). */
@@ -35,18 +38,40 @@ export function GoalForm({
   submitLabel,
   onSubmit,
   extras = [],
-  children,
   validateExtra,
   onEdit,
 }: GoalFormProps) {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    reset,
+    getValues,
+    setFocus,
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<GoalFormInput, unknown, GoalFormOutput>({
     resolver: zodResolver(goalSchema),
     defaultValues,
+    // Focus géré ci-dessous : un champ extérieur invalide, placé avant, doit le garder.
+    shouldFocusError: false,
   });
+
+  // Nouvelles valeurs proposées (autre date d'effet, objectif enregistré) : reprises seulement si
+  // l'utilisateur n'a rien saisi, sa saisie n'est jamais effacée. Comparées par contenu, l'appelant
+  // recréant l'objet à chaque rendu.
+  const defaultsKey = JSON.stringify(defaultValues);
+  const appliedDefaults = useRef(defaultsKey);
+  useEffect(() => {
+    if (defaultsKey === appliedDefaults.current) return;
+    appliedDefaults.current = defaultsKey;
+    if (!isDirty) reset(JSON.parse(defaultsKey) as GoalFormInput);
+  }, [defaultsKey, isDirty, reset]);
+
+  function focusFirstError(fieldErrors: FieldErrors<GoalFormInput>) {
+    const first = [...FIELDS.map((field) => field.name), ...extras].find(
+      (name) => fieldErrors[name],
+    );
+    if (first) setFocus(first);
+  }
 
   return (
     <form
@@ -54,9 +79,16 @@ export function GoalForm({
       onChange={onEdit}
       onSubmit={(event) => {
         const extraValid = validateExtra?.() ?? true;
-        void handleSubmit(async (values) => {
-          if (extraValid) await onSubmit(values);
-        })(event);
+        void handleSubmit(
+          async (values) => {
+            if (!extraValid) return;
+            // Enregistré : la saisie devient la référence, le formulaire n'est plus « modifié ».
+            if ((await onSubmit(values)) !== false) reset(getValues());
+          },
+          (fieldErrors) => {
+            if (extraValid) focusFirstError(fieldErrors);
+          },
+        )(event);
       }}
       className="flex flex-col gap-4"
     >
@@ -87,7 +119,6 @@ export function GoalForm({
           ))}
         </div>
       )}
-      {children}
       <Button type="submit" loading={isSubmitting}>
         {submitLabel}
       </Button>
