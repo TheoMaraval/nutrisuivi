@@ -543,9 +543,17 @@ async function main(): Promise<void> {
     spareDelete.data === 'deleted' && spareGone.data?.length === 0,
     'delete_food : un aliment jamais cité est supprimé',
   );
-  check(
-    Boolean((await anon.rpc('delete_food', { p_id: spare.id })).error),
+  checkCode(
+    (await anon.rpc('delete_food', { p_id: spare.id })).error,
+    '42501',
     'delete_food : refusé sans connexion',
+  );
+  // L'aliment de A est cité par une ligne de repas (item) : il est archivé, pas supprimé.
+  const mealCitedDelete = await a.client.rpc('delete_food', { p_id: food.id });
+  const mealCitedRow = await a.client.from('foods').select('archived').eq('id', food.id).single();
+  check(
+    mealCitedDelete.data === 'archived' && mealCitedRow.data?.archived === true,
+    'delete_food : un aliment cité par un repas est archivé',
   );
 
   // food_catalog : lecture seule (aucun GRANT INSERT) : 42501.
