@@ -40,6 +40,12 @@ export function TrackingSettingsPage() {
   );
 }
 
+/** Valeur saisie pour la phrase d'explication : « … » tant qu'elle n'est pas un entier. */
+function shown(value: string | undefined): string {
+  const trimmed = value?.trim() ?? '';
+  return /^\d+$/.test(trimmed) ? trimmed : '…';
+}
+
 function TrackingForm({ profile }: { profile: Profile }) {
   const updateProfile = useUpdateProfile();
   const ids = { tolerances: useId(), extras: useId() };
@@ -58,7 +64,9 @@ function TrackingForm({ profile }: { profile: Profile }) {
       extraNutrients: [...profile.extraNutrients],
     },
   });
-  const [kcalPct, macroPct] = useWatch({ control, name: ['kcalPct', 'macroPct'] });
+  const [kcalWatch, macroWatch] = useWatch({ control, name: ['kcalPct', 'macroPct'] });
+  const kcalPct = shown(kcalWatch);
+  const macroPct = shown(macroWatch);
 
   const onSubmit = handleSubmit(async (values) => {
     setSaved(false);
@@ -94,8 +102,8 @@ function TrackingForm({ profile }: { profile: Profile }) {
           />
         </div>
         <p className="text-sm text-mut">
-          Vert : écart d’au plus {kcalPct?.trim() || '…'} % sur les kcal et{' '}
-          {macroPct?.trim() || '…'} % sur chaque macro. Orange : jusqu’au double. Rouge : au-delà.
+          Vert : écart d’au plus {kcalPct} % sur les kcal et {macroPct} % sur chaque macro. Orange :
+          jusqu’au double. Rouge : au-delà.
         </p>
       </SettingsCard>
 
@@ -103,7 +111,7 @@ function TrackingForm({ profile }: { profile: Profile }) {
         <p className="text-sm text-mut">
           Affichés dans le Jour, la saisie et le bilan. Ils n’entrent pas dans le statut du jour.
         </p>
-        <div className="flex flex-col">
+        <div role="group" aria-labelledby={ids.extras} className="flex flex-col">
           {EXTRA_NUTRIENTS.map((key) => (
             <label key={key} className="flex min-h-11 cursor-pointer items-center gap-3">
               <input

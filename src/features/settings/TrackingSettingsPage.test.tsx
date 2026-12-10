@@ -49,6 +49,17 @@ describe('TrackingSettingsPage', () => {
     await userEvent.type(kcal, '8');
     expect(screen.getByText(/écart d’au plus 8 % sur les kcal/)).toBeInTheDocument();
   });
+  it('affiche « … » tant que la tolérance saisie n’est pas un entier', async () => {
+    renderPage();
+    const kcal = screen.getByLabelText('Tolérance sur les kcal (%)');
+    await userEvent.clear(kcal);
+    await userEvent.type(kcal, 'abc');
+    expect(screen.getByText(/écart d’au plus … % sur les kcal/)).toBeInTheDocument();
+  });
+  it('regroupe les cases sous « Nutriments suivis »', () => {
+    renderPage();
+    expect(screen.getByRole('group', { name: 'Nutriments suivis' })).toBeInTheDocument();
+  });
   it('enregistre les réglages de cet utilisateur', async () => {
     renderPage();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Sel' }));

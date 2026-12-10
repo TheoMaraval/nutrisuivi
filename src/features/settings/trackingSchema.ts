@@ -22,7 +22,7 @@ const tolerance = z
 /** React Hook Form donne `false` quand aucune case d'un groupe n'est cochée. */
 const extras = z
   .union([z.array(z.enum(EXTRA_NUTRIENTS)), z.literal(false)])
-  .transform((value): ExtraNutrient[] => (value === false ? [] : [...value]));
+  .transform((value): ExtraNutrient[] => (value === false ? [] : value));
 
 export const trackingSchema = z
   .object({ kcalPct: tolerance, macroPct: tolerance, extraNutrients: extras })
