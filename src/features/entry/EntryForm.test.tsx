@@ -266,6 +266,17 @@ describe('EntryForm', () => {
       expect(onSubmit).toHaveBeenCalledTimes(1);
       expect(onSubmit.mock.calls[0][0].meal.items).toHaveLength(2);
     });
+    it('enregistre le supplément saisi en saisie rapide', async () => {
+      const { onSubmit } = setup(ADD, ['fiber']);
+      await userEvent.click(screen.getByRole('tab', { name: 'Saisie rapide' }));
+      await userEvent.type(textbox('Nom'), 'Restaurant');
+      await userEvent.type(textbox('Énergie (kcal)'), '850');
+      await userEvent.type(textbox('Fibres (g)'), '6');
+      await userEvent.click(screen.getByRole('button', { name: 'Ajouter au repas' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Ajouter au petit-déjeuner' }));
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(onSubmit.mock.calls[0][0].meal.items[0].values.fiber).toBe(6);
+    });
     it('annonce le changement de moment dû à un favori', async () => {
       mocks.favorites = {
         data: [{ id: 'fav1', name: 'Bol', defaultSlot: 'dinner', items: [OATS_60G] }],
