@@ -10,7 +10,7 @@ describe('DaySummaryCard', () => {
     render(<DaySummaryCard totals={TOTALS} goal={GOAL_VALUES} status="off_target" inProgress />);
     expect(
       screen.getByRole('img', {
-        name: /^Énergie : 838 sur 1\s650 kcal, Protéines : 60,1 sur 100 g/,
+        name: /^Énergie : 838 sur 1\s650\u00a0kcal, Protéines : 60,1 sur 100\u00a0g/,
       }),
     ).toBeInTheDocument();
     expect(screen.getByText('Restant')).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe('DaySummaryCard', () => {
   it('sans objectif ce jour-là, affiche seulement le consommé', () => {
     render(<DaySummaryCard totals={TOTALS} goal={null} status="empty" inProgress={false} />);
     expect(screen.queryByRole('img')).toBeNull();
-    expect(screen.getByText('Consommé')).toBeInTheDocument();
+    expect(screen.getByText('Consommé').nextElementSibling?.textContent).toBe('838\u00a0kcal');
     expect(screen.getByText('Aucun objectif ce jour-là.')).toBeInTheDocument();
   });
 });

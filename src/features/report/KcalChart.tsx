@@ -6,6 +6,7 @@ import { formatNumber } from '../../ui/format';
 import { STATUS_STYLE } from '../../ui/status';
 import { StatusLegend } from '../../ui/StatusLegend';
 import { StatusMarker } from '../../ui/StatusMarker';
+import { NBSP } from '../../ui/typography';
 import { dayOfMonth, longDate, weekdayInitial } from '../shared/dayLabels';
 
 const MONTH_TICKS = new Set(['1', '8', '15', '22', '29']);
@@ -26,8 +27,8 @@ function axisLabel(day: IsoDate, kind: PeriodKind): string {
 
 function goalText({ min, max }: { min: number; max: number }): string {
   return min === max
-    ? `${formatNumber(min)} kcal`
-    : `de ${formatNumber(min)} à ${formatNumber(max)} kcal`;
+    ? `${formatNumber(min)} kcal`
+    : `de ${formatNumber(min)} à ${formatNumber(max)} kcal`;
 }
 
 interface KcalChartProps {
@@ -59,8 +60,8 @@ export function KcalChart({ bars, kind, today, average }: KcalChartProps) {
           moy.{' '}
           <span className="font-head font-bold text-ink tabular-nums">
             {average === null ? '–' : formatNumber(average)}
-          </span>{' '}
-          kcal
+          </span>
+          {NBSP}kcal
         </p>
       </div>
       <div aria-hidden className="mt-3 flex h-36 items-end gap-0.5">
@@ -98,7 +99,10 @@ export function KcalChart({ bars, kind, today, average }: KcalChartProps) {
         ))}
       </div>
       {range && (
-        <p className="mt-3 text-xs font-semibold text-mut">{`Pointillés : objectif ${goalText(range)}`}</p>
+        <p
+          aria-hidden
+          className="mt-3 text-xs font-semibold text-mut"
+        >{`Pointillés : objectif ${goalText(range)}`}</p>
       )}
       <StatusLegend statuses={['on_target', 'close', 'off_target']} className="mt-2" />
       <table className="sr-only">
@@ -117,8 +121,8 @@ export function KcalChart({ bars, kind, today, average }: KcalChartProps) {
             .map((bar) => (
               <tr key={bar.day}>
                 <th scope="row">{longDate(bar.day, today)}</th>
-                <td>{bar.kcal === null ? '–' : `${formatNumber(bar.kcal)} kcal`}</td>
-                <td>{bar.goal === null ? '–' : `${formatNumber(bar.goal)} kcal`}</td>
+                <td>{bar.kcal === null ? '–' : `${formatNumber(bar.kcal)} kcal`}</td>
+                <td>{bar.goal === null ? '–' : `${formatNumber(bar.goal)} kcal`}</td>
                 <td>{`${STATUS_STYLE[bar.status].label}${bar.inProgress ? ', en cours' : ''}`}</td>
               </tr>
             ))}

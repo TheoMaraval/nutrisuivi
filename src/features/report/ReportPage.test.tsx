@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DayTotals } from '../../domain/stats';
 import { GOAL, GOAL_VALUES } from '../../test/fixtures';
@@ -35,6 +35,15 @@ const totals = (day: string, kcal: number): DayTotals => ({
 function Where() {
   const { pathname, search } = useLocation();
   return <p data-testid="where">{pathname + search}</p>;
+}
+
+function Back() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => void navigate(-1)}>
+      Retour
+    </button>
+  );
 }
 
 function renderAt(path = '/bilan') {
@@ -110,18 +119,90 @@ describe('ReportPage', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Semaine' }));
     expect(where()).toBe('/bilan?vue=semaine&du=2026-10-26');
     expect(periodTitle('26 oct. – 1 nov.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Mois' }));
+    expect(where()).toBe('/bilan?vue=mois&du=2026-10-01');
+    expect(periodTitle('Octobre 2026')).toBeInTheDocument();
   });
   it('affiche l’erreur et relance la lecture', async () => {
     const refetch = vi.fn();
     mocks.period = { data: undefined, isError: true, error: new Error('x'), refetch };
     renderAt();
     expect(screen.getByRole('alert')).toHaveTextContent('Impossible de charger ton bilan.');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+  it('affiche le bilan sans la série quand seule la série échoue', async () => {
+    const refetch = vi.fn();
+    mocks.streak = { data: undefined, isError: true, error: new Error('x'), refetch };
+    renderAt();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    const score = screen.getByRole('region', { name: 'Jours dans l’objectif' });
+    expect(score).toHaveTextContent('2 sur 2 jours saisis');
+    expect(score).toHaveTextContent('Série en cours : indisponible');
+    expect(screen.getByRole('region', { name: 'Calories' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer la série' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+  it('relance la période et la série quand les deux échouent', async () => {
+    const refetchPeriod = vi.fn();
+    const refetchStreak = vi.fn();
+    mocks.period = {
+      data: undefined,
+      isError: true,
+      error: new Error('x'),
+      refetch: refetchPeriod,
+    };
+    mocks.streak = {
+      data: undefined,
+      isError: true,
+      error: new Error('y'),
+      refetch: refetchStreak,
+    };
+    renderAt();
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(refetchPeriod).toHaveBeenCalledTimes(1);
+    expect(refetchStreak).toHaveBeenCalledTimes(1);
+  });
+  it('affiche la carte avec « chargement… » quand seule la série se charge', () => {
+    mocks.streak = { data: undefined, isError: false };
+    renderAt();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('Chargement du bilan…')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Jours dans l’objectif' })).toHaveTextContent(
+      'Série en cours : chargement…',
+    );
+  });
+  it('garde une zone de statut montée et vide une fois chargé', () => {
+    renderAt();
+    // La pastille de série de la carte a sa propre zone : on l'écarte.
+    const card = screen.getByRole('region', { name: 'Jours dans l’objectif' });
+    const pageStatus = screen.getAllByRole('status').filter((el) => !card.contains(el));
+    expect(pageStatus).toHaveLength(1);
+    expect(pageStatus[0]).toBeEmptyDOMElement();
+    expect(screen.queryByText('Chargement du bilan…')).not.toBeInTheDocument();
   });
   it('annonce le chargement', () => {
     mocks.period = { data: undefined, isError: false };
     renderAt();
     expect(screen.getByRole('status')).toHaveTextContent('Chargement du bilan…');
+  });
+
+  it('changer de période ou de vue n’ajoute pas d’étape au retour arrière', async () => {
+    render(
+      <MemoryRouter initialEntries={['/', '/bilan']} initialIndex={1}>
+        <Routes>
+          <Route path="/" element={<p>Accueil</p>} />
+          <Route path="/bilan" element={<ReportPage />} />
+        </Routes>
+        <Back />
+        <Where />
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Semaine précédente' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Mois' }));
+    expect(where()).toMatch(/^\/bilan\?vue=mois/);
+    await userEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    expect(where()).toBe('/');
   });
 });

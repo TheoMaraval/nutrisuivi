@@ -56,7 +56,7 @@ function invalid(cause: unknown): DataError {
 
 function toSlot(value: string | null): MealSlot | null {
   if (value === null || isMealSlot(value)) return value;
-  throw invalid(new RangeError(`default_slot invalide : « ${value} »`));
+  throw invalid(new RangeError(`default_slot invalide : « ${value} »`));
 }
 
 export function toFavorite(row: FavoriteRow): Favorite {

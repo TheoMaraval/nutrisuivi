@@ -1,13 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useForm, useWatch } from 'react-hook-form';
-import { userMessage } from '../../data/errors';
+import { DataError, userMessage } from '../../data/errors';
 import type { Profile } from '../../data/profileRepo';
 import { useProfile, useUpdateProfile } from '../../data/queries';
 import { EXTRA_NUTRIENTS, NUTRIENT_LABELS } from '../../domain/nutrients';
 import { Button } from '../../ui/Button';
 import { FormAlert } from '../../ui/FormAlert';
 import { LoadError } from '../../ui/LoadError';
+import { logError } from '../../ui/logError';
 import { TextField } from '../../ui/TextField';
 import { SettingsCard, SettingsSubpage } from './SettingsSubpage';
 import { trackingSchema, type TrackingInput, type TrackingOutput } from './trackingSchema';
@@ -49,6 +51,8 @@ function shown(value: string | undefined): string {
 function TrackingForm({ profile }: { profile: Profile }) {
   const updateProfile = useUpdateProfile();
   const ids = { tolerances: useId(), extras: useId() };
+  const edits = useRef(0);
+  const savedMessage = useRef<HTMLParagraphElement>(null);
   const [saved, setSaved] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -71,17 +75,35 @@ function TrackingForm({ profile }: { profile: Profile }) {
   const onSubmit = handleSubmit(async (values) => {
     setSaved(false);
     setFormError(null);
+    const editsBefore = edits.current;
     try {
       await updateProfile.mutateAsync({ userId: profile.userId, patch: values });
-      setSaved(true);
+      // Une modification faite pendant l'envoi : le message serait trompeur et le focus volé à la saisie.
+      if (edits.current !== editsBefore) return;
+      // Le message remplace le bouton cliqué (en chargement) comme repère : il reçoit le focus.
+      flushSync(() => setSaved(true));
+      savedMessage.current?.focus();
     } catch (error) {
+      if (!(error instanceof DataError)) logError(error, 'Enregistrement du suivi');
       setFormError(userMessage(error));
     }
   });
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-      {saved && <FormAlert tone="success">Réglages enregistrés.</FormAlert>}
+    <form
+      noValidate
+      onChange={() => {
+        edits.current += 1;
+        setSaved(false);
+      }}
+      onSubmit={onSubmit}
+      className="flex flex-col gap-4"
+    >
+      {saved && (
+        <FormAlert ref={savedMessage} tabIndex={-1} tone="success">
+          Réglages enregistrés.
+        </FormAlert>
+      )}
       {formError && <FormAlert tone="error">{formError}</FormAlert>}
 
       <SettingsCard title="Tolérances" titleId={ids.tolerances}>
@@ -102,7 +124,7 @@ function TrackingForm({ profile }: { profile: Profile }) {
           />
         </div>
         <p className="text-sm text-mut">
-          Vert : écart d’au plus {kcalPct} % sur les kcal et {macroPct} % sur chaque macro. Orange :
+          Vert : écart d’au plus {kcalPct} % sur les kcal et {macroPct} % sur chaque macro. Orange :
           jusqu’au double. Rouge : au-delà.
         </p>
       </SettingsCard>

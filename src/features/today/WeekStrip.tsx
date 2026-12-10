@@ -33,7 +33,8 @@ const CELL =
 export function WeekStrip({ days, selected, today, noGoalDays, loading }: WeekStripProps) {
   return (
     <nav aria-label="Jours de la semaine" className="min-w-0 flex-1">
-      <ol className="grid grid-cols-7 gap-1">
+      {/* role="list" : Tailwind retire les puces, et Safari / VoiceOver ne lit alors plus une liste. */}
+      <ol role="list" className="grid grid-cols-7 gap-1">
         {days.map(({ day, status, future, inProgress }) => {
           const noGoal = !future && !loading && noGoalDays?.has(day) === true;
           const description = future
@@ -68,9 +69,7 @@ export function WeekStrip({ days, selected, today, noGoalDays, loading }: WeekSt
           return (
             <li key={day}>
               {future ? (
-                <span aria-disabled="true" className={`${CELL} text-mut opacity-50`}>
-                  {content}
-                </span>
+                <span className={`${CELL} text-mut opacity-50`}>{content}</span>
               ) : (
                 <Link
                   to={dayPath(day, today)}

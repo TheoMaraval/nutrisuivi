@@ -22,15 +22,16 @@
   --halo-a: #d9f7ea;
   --halo-b: #ffe7dd;
   --card-shadow: 0 1px 2px rgb(11 27 23 / 0.05), 0 8px 24px -12px rgb(11 27 23 / 0.12);
-  /* Anneaux et barres par nutriment (spec §7) ; les suppléments partagent une teinte neutre. */
+  /* Anneaux et barres par nutriment (spec §7) ; la fin de chaque dégradé fait ≥ 3:1 sur la carte
+     et sur la piste des barres (tokens.test.ts). Les suppléments partagent une teinte neutre. */
   --ring-kcal-from: #ff8a5b;
   --ring-kcal-to: #ff3d6e;
   --ring-protein-from: #b79bff;
   --ring-protein-to: #7c3aed;
-  --ring-fat-from: #ffd166;
-  --ring-fat-to: #f59e0b;
-  --ring-carbs-from: #5edbff;
-  --ring-carbs-to: #0ea5e9;
+  --ring-fat-from: #fbbf24;
+  --ring-fat-to: #c2610a;
+  --ring-carbs-from: #38bdf8;
+  --ring-carbs-to: #0284c7;
   --ring-extra-from: #9fb3ad;
   --ring-extra-to: #5b6b66;
   --ring-track-opacity: 0.14;

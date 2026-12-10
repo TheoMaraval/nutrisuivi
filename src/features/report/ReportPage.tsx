@@ -8,13 +8,13 @@ import { LoadError } from '../../ui/LoadError';
 import { PeriodNav } from '../../ui/PeriodNav';
 import { panelId, Segmented, tabId } from '../../ui/Segmented';
 import { periodLabel } from '../shared/dayLabels';
-import { periodSearch, readPeriod } from '../shared/periodParams';
+import { periodSearch, readPeriod, switchPeriodKind } from '../shared/periodParams';
 import { useDayEvaluations } from '../shared/useDayEvaluations';
 import { useToday } from '../shared/useToday';
 import { EnergySplitCard } from './EnergySplitCard';
 import { KcalChart } from './KcalChart';
 import { MacroAverages } from './MacroAverages';
-import { ScoreCard } from './ScoreCard';
+import { ScoreCard, type StreakState } from './ScoreCard';
 
 const KINDS: readonly { value: PeriodKind; label: string }[] = [
   { value: 'week', label: 'Semaine' },
@@ -28,8 +28,7 @@ const NAV_LABELS: Record<PeriodKind, { previous: string; next: string }> = {
 
 function ReportSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-4">
-      <span className="sr-only">Chargement du bilan…</span>
+    <div aria-hidden className="flex flex-col gap-4">
       <div className="h-40 animate-pulse rounded-card bg-card motion-reduce:animate-none" />
       <div className="h-56 animate-pulse rounded-card bg-card motion-reduce:animate-none" />
       <div className="h-44 animate-pulse rounded-card bg-card motion-reduce:animate-none" />
@@ -46,16 +45,20 @@ export function ReportPage() {
   const streakData = useDayEvaluations(streakWindow(today), today);
   const extras = useProfile().data?.extraNutrients ?? [];
 
-  const show = (next: Period) => setParams(periodSearch(next, today));
-  // Changer de vue garde le jour le plus récent de la période affichée.
-  const switchKind = (kind: PeriodKind) =>
-    show(periodOf(kind, period.end < today ? period.end : today));
+  // Changer de période ou de vue remplace l'entrée : le retour arrière ramène à l'écran précédent, pas à la période précédente.
+  const show = (next: Period) => setParams(periodSearch(next, today), { replace: true });
+  const switchKind = (kind: PeriodKind) => show(switchPeriodKind(period, kind, today));
 
   const evaluations = periodData.evaluations;
   const stats = evaluations ? summarizePeriod(evaluations) : null;
   const bars = evaluations ? kcalBars(evaluations, periodData.goals) : null;
-  const streak = streakData.evaluations ? currentStreak(streakData.evaluations, today) : null;
-  const error = periodData.error ?? streakData.error;
+  // La série (90 jours) peut échouer seule : le reste du bilan s'affiche quand même.
+  const streak: StreakState = streakData.evaluations
+    ? { status: 'ready', days: currentStreak(streakData.evaluations, today) }
+    : streakData.error != null
+      ? { status: 'error', onRetry: streakData.retry }
+      : { status: 'loading' };
+  const error = periodData.error;
   const nav = NAV_LABELS[period.kind];
 
   return (
@@ -82,16 +85,20 @@ export function ReportPage() {
           onNext={() => show(shiftPeriod(period, 1))}
           nextDisabled={period.start >= periodOf(period.kind, today).start}
         />
+        <p role="status" className="sr-only">
+          {error == null && !(stats && bars) ? 'Chargement du bilan…' : ''}
+        </p>
         {error != null ? (
           <LoadError
             title="Impossible de charger ton bilan."
             message={userMessage(error)}
             onRetry={() => {
               periodData.retry();
-              streakData.retry();
+              // Si la série a aussi échoué, un seul clic relance les deux lectures.
+              if (streakData.error != null) streakData.retry();
             }}
           />
-        ) : stats && bars && streak !== null ? (
+        ) : stats && bars ? (
           <>
             <ScoreCard stats={stats} streak={streak} />
             <KcalChart

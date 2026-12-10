@@ -42,7 +42,7 @@ describe('Rings', () => {
     render(<Rings data={DATA} />);
     expect(
       screen.getByRole('img', {
-        name: `Énergie : ${formatNumber(1190)} sur ${formatNumber(1650)} kcal, Protéines : 120,5 sur 100 g, Lipides : 0 sur 55,5 g`,
+        name: `Énergie : ${formatNumber(1190)} sur ${formatNumber(1650)}\u00a0kcal, Protéines : 120,5 sur 100\u00a0g, Lipides : 0 sur 55,5\u00a0g`,
       }),
     ).toBeInTheDocument();
   });

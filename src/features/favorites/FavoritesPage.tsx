@@ -18,6 +18,7 @@ import { LoadError } from '../../ui/LoadError';
 import { Sheet } from '../../ui/Sheet';
 import { TextField } from '../../ui/TextField';
 import { useToast } from '../../ui/Toast';
+import { useLogUnreadableFavorites } from '../shared/useLogUnreadableFavorites';
 import { SettingsCard, SettingsSubpage } from '../settings/SettingsSubpage';
 
 const nameSchema = z.object({
@@ -36,7 +37,7 @@ const ICON_BUTTON_CLASS =
 function favoriteDetail(favorite: Favorite): string {
   const count = favorite.items.length;
   const slot = favorite.defaultSlot ? SLOT_LABELS[favorite.defaultSlot] : 'Tout moment';
-  return `${slot} · ${count} ligne${count > 1 ? 's' : ''} · ${formatNumber(itemsTotals(favorite.items).kcal)} kcal`;
+  return `${slot} · ${count} ligne${count > 1 ? 's' : ''} · ${formatNumber(itemsTotals(favorite.items).kcal)} kcal`;
 }
 
 /** Panneau de renommage ; monté avec `key={favorite.id}` pour repartir du nom courant. */
@@ -73,7 +74,8 @@ function RenameFavoriteSheet({ favorite, onClose }: { favorite: Favorite; onClos
     <Sheet
       open
       title="Renommer le favori"
-      onClose={isSubmitting ? () => {} : onClose}
+      busy={isSubmitting}
+      onClose={onClose}
       footer={
         <div className="flex flex-col gap-2">
           {formError && <FormAlert tone="error">{formError}</FormAlert>}
@@ -104,6 +106,7 @@ interface FavoriteToDelete {
 /** Mes favoris : renommer ou supprimer les repas enregistrés comme favoris. */
 export function FavoritesPage() {
   const favorites = useFavorites();
+  useLogUnreadableFavorites(favorites.data?.unreadable);
   const deleteFavorite = useDeleteFavorite();
   const toast = useToast();
   const idPrefix = useId();
@@ -153,7 +156,7 @@ export function FavoritesPage() {
     setDeleteError(null);
     try {
       await deleteFavorite.mutateAsync(toDelete.id);
-      toast({ message: `« ${toDelete.name} » supprimé.` });
+      toast({ message: `« ${toDelete.name} » supprimé.` });
       // Le panneau se ferme d'abord (il rend le focus au bouton supprimé, qui n'existe plus), puis
       // le focus va sur le compteur, cible stable de la page.
       flushSync(() => setToDelete(null));
@@ -168,14 +171,14 @@ export function FavoritesPage() {
   return (
     <SettingsSubpage title="Mes favoris">
       <p className="text-sm text-mut">
-        Pour créer un favori, coche « Enregistrer comme favori » en ajoutant un repas.
+        Pour créer un favori, coche « Enregistrer comme favori » en ajoutant un repas.
       </p>
       <p ref={status} role="status" tabIndex={-1} className="text-sm font-semibold outline-none">
         {statusText}
       </p>
 
       {readable.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul role="list" className="flex flex-col gap-2">
           {readable.map((favorite) => (
             <li
               key={favorite.id}
@@ -216,7 +219,7 @@ export function FavoritesPage() {
           <p className="text-sm text-mut">
             Ces favoris sont abîmés et ne peuvent plus être utilisés. Supprime-les.
           </p>
-          <ul className="flex flex-col divide-y divide-line">
+          <ul role="list" className="flex flex-col divide-y divide-line">
             {unreadable.map((favorite) => (
               <li key={favorite.id} className="flex items-center gap-2 py-1.5">
                 <p className="min-w-0 flex-1 break-words font-semibold">{favorite.name}</p>
@@ -252,7 +255,7 @@ export function FavoritesPage() {
         onConfirm={() => void confirmDelete()}
         onClose={() => setToDelete(null)}
       >
-        {toDelete ? `« ${toDelete.name} » sera supprimé. ` : ''}Tes repas déjà saisis ne changent
+        {toDelete ? `« ${toDelete.name} » sera supprimé. ` : ''}Tes repas déjà saisis ne changent
         pas.
       </ConfirmDialog>
     </SettingsSubpage>

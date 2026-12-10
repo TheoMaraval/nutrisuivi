@@ -36,7 +36,7 @@ describe('FavoritePicker', () => {
     const onPick = vi.fn();
     render(<FavoritePicker onPick={onPick} />);
     await userEvent.click(
-      screen.getByRole('button', { name: 'Ajouter Petit-déj habituel, 2 lignes, 400 kcal' }),
+      screen.getByRole('button', { name: 'Ajouter Petit-déj habituel, 2 lignes, 400\u00a0kcal' }),
     );
     expect(onPick).toHaveBeenCalledWith(USUAL);
   });

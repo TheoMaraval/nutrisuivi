@@ -9,6 +9,8 @@ interface SheetProps {
   children?: ReactNode;
   /** Zone fixe sous le contenu défilant (total, bouton principal). */
   footer?: ReactNode;
+  /** Envoi en cours : le panneau ne se ferme pas (bouton désactivé, Échap et fond sans effet). */
+  busy?: boolean;
 }
 
 const FOCUSABLE =
@@ -20,14 +22,16 @@ let savedOverflow = '';
 
 /**
  * Panneau modal qui monte du bas de l'écran : focus pris à l'ouverture et rendu à la fermeture,
- * Tab piégé dans le panneau, Échap et le fond ferment, défilement de la page bloqué.
+ * Tab piégé dans le panneau, Échap et le fond ferment (sauf pendant `busy`), défilement de la page bloqué.
  */
-export function Sheet({ open, title, onClose, children, footer }: SheetProps) {
+export function Sheet({ open, title, onClose, children, footer, busy = false }: SheetProps) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
+  const busyRef = useRef(busy);
   useEffect(() => {
     onCloseRef.current = onClose;
+    busyRef.current = busy;
   });
 
   useEffect(() => {
@@ -47,7 +51,7 @@ export function Sheet({ open, title, onClose, children, footer }: SheetProps) {
       if (!element || openSheets[openSheets.length - 1] !== token) return;
       if (event.key === 'Escape') {
         event.preventDefault();
-        onCloseRef.current();
+        if (!busyRef.current) onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -84,7 +88,7 @@ export function Sheet({ open, title, onClose, children, footer }: SheetProps) {
         aria-hidden
         data-sheet-backdrop
         className="absolute inset-0 bg-[#0b1b17]/45 backdrop-blur-[2px] motion-safe:animate-fade-in"
-        onClick={onClose}
+        onClick={busy ? undefined : onClose}
       />
       <div
         ref={panel}
@@ -102,11 +106,13 @@ export function Sheet({ open, title, onClose, children, footer }: SheetProps) {
           <h2 id={titleId} className="font-head text-2xl font-extrabold tracking-tight">
             {title}
           </h2>
+          {/* `disabled` natif (et non `aria-disabled` comme Button) : le focus ne peut pas être ici quand un envoi démarre. */}
           <button
             type="button"
             aria-label="Fermer"
+            disabled={busy}
             onClick={onClose}
-            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-track text-ink transition-opacity duration-200 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to"
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-track text-ink transition-opacity duration-200 hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to"
           >
             <X aria-hidden className="size-5" />
           </button>

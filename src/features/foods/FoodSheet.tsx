@@ -26,6 +26,8 @@ import {
   type FoodFormOutput,
 } from './foodSchema';
 
+const FIND_ARCHIVED = 'Coche « Afficher les aliments archivés » pour le retrouver.';
+
 const CATEGORY_OPTIONS = FOOD_CATEGORIES.map((value) => ({ value, label: CATEGORY_LABELS[value] }));
 
 function unitLabel(key: NutrientKey): string {
@@ -79,7 +81,9 @@ export function FoodSheet({ open, food, defaultCategory, onClose }: FoodSheetPro
     try {
       await setArchived.mutateAsync({ id: food.id, archived: !food.archived });
       toast({
-        message: food.archived ? `« ${food.name} » désarchivé.` : `« ${food.name} » archivé.`,
+        message: food.archived
+          ? `« ${food.name} » désarchivé.`
+          : `« ${food.name} » archivé. ${FIND_ARCHIVED}`,
       });
       onClose();
     } catch (error) {
@@ -97,10 +101,10 @@ export function FoodSheet({ open, food, defaultCategory, onClose }: FoodSheetPro
       toast({
         message:
           result === 'deleted'
-            ? `« ${food.name} » supprimé.`
+            ? `« ${food.name} » supprimé.`
             : food.archived
-              ? `« ${food.name} » reste archivé : il est encore utilisé dans tes repas ou tes favoris.`
-              : `« ${food.name} » est utilisé dans tes repas ou tes favoris : il a été archivé.`,
+              ? `« ${food.name} » reste archivé : il est encore utilisé dans tes repas ou tes favoris.`
+              : `« ${food.name} » est utilisé dans tes repas ou tes favoris : il a été archivé. ${FIND_ARCHIVED}`,
       });
       setConfirming(false);
       onClose();
@@ -115,7 +119,8 @@ export function FoodSheet({ open, food, defaultCategory, onClose }: FoodSheetPro
       <Sheet
         open={open}
         title={food ? 'Modifier l’aliment' : 'Nouvel aliment'}
-        onClose={isSubmitting || archiving ? () => {} : onClose}
+        busy={isSubmitting || archiving}
+        onClose={onClose}
         footer={
           <div className="flex flex-col gap-2">
             {formError && <FormAlert tone="error">{formError}</FormAlert>}
@@ -162,7 +167,7 @@ export function FoodSheet({ open, food, defaultCategory, onClose }: FoodSheetPro
             {...register('category')}
           />
           <fieldset className="flex flex-col gap-3">
-            <legend className="mb-2 text-sm font-semibold">Valeurs pour 100 g</legend>
+            <legend className="mb-2 text-sm font-semibold">Valeurs pour 100 g</legend>
             <div className="grid grid-cols-2 gap-3">
               {BASE_NUTRIENTS.map((key) => (
                 <TextField
@@ -191,7 +196,7 @@ export function FoodSheet({ open, food, defaultCategory, onClose }: FoodSheetPro
             label="Portion habituelle (g)"
             inputMode="decimal"
             autoComplete="off"
-            hint="Facultatif. Les liquides en grammes : 1 ml ≈ 1 g."
+            hint="Facultatif. Les liquides en grammes : 1 ml ≈ 1 g."
             error={errors.defaultPortionG?.message}
             {...register('defaultPortionG')}
           />

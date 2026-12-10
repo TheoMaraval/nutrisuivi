@@ -130,7 +130,7 @@ export function LineEditor({
       )}
       {isFood && !recalculable && (
         <p className="mt-1 text-sm text-mut">
-          {line.quantityG !== null ? `${formatNumber(line.quantityG, 1)} g · ` : ''}
+          {line.quantityG !== null ? `${formatNumber(line.quantityG, 1)} g · ` : ''}
           Aliment introuvable : valeurs figées.
         </p>
       )}
@@ -194,7 +194,7 @@ interface LineSummaryProps {
 /** Ligne refermée : nom, quantité (ou « Saisie rapide »), kcal. */
 export function LineSummary({ line, onEdit, onRemove, editRef }: LineSummaryProps) {
   const name = lineName(line);
-  const detail = line.quantityG !== null ? `${formatNumber(line.quantityG, 1)} g` : 'Saisie rapide';
+  const detail = line.quantityG !== null ? `${formatNumber(line.quantityG, 1)} g` : 'Saisie rapide';
   const kcal = formatNumber(line.values.kcal);
   return (
     <div className="flex items-center rounded-tile bg-card shadow-card">
@@ -202,7 +202,7 @@ export function LineSummary({ line, onEdit, onRemove, editRef }: LineSummaryProp
         type="button"
         ref={editRef}
         onClick={onEdit}
-        aria-label={`Modifier ${name}, ${detail}, ${kcal} kcal`}
+        aria-label={`Modifier ${name}, ${detail}, ${kcal} kcal`}
         className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-tile px-4 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-to"
       >
         <span className="min-w-0 flex-1">
@@ -212,7 +212,7 @@ export function LineSummary({ line, onEdit, onRemove, editRef }: LineSummaryProp
             {line.overridden.length > 0 ? ' · corrigé' : ''}
           </span>
         </span>
-        <span className="shrink-0 text-sm font-bold tabular-nums">{kcal} kcal</span>
+        <span className="shrink-0 text-sm font-bold tabular-nums">{kcal} kcal</span>
       </button>
       <button
         type="button"

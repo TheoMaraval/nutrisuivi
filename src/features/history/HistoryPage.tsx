@@ -24,7 +24,9 @@ export function HistoryPage() {
   const averageKcal = stats?.averages?.kcal ?? null;
   const logged = stats !== null && stats.loggedDays > 0;
   const isCurrentMonth = month.start === monthOf(today).start;
-  const show = (delta: number) => setParams(periodSearch(shiftPeriod(month, delta), today, false));
+  // Changer de mois remplace l'entrée : le retour arrière ramène à l'écran précédent.
+  const show = (delta: number) =>
+    setParams(periodSearch(shiftPeriod(month, delta), today, false), { replace: true });
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),1.5rem)]">
@@ -37,6 +39,9 @@ export function HistoryPage() {
         onNext={() => show(1)}
         nextDisabled={month.start >= monthOf(today).start}
       />
+      <p role="status" className="sr-only">
+        {!error && !evaluations ? 'Chargement de l’historique…' : ''}
+      </p>
       {error ? (
         <LoadError
           title="Impossible de charger ton historique."
@@ -45,16 +50,11 @@ export function HistoryPage() {
         />
       ) : (
         <>
-          {!evaluations && (
-            <p role="status" className="sr-only">
-              Chargement de l’historique…
-            </p>
-          )}
           <section aria-label="Calendrier" className="rounded-card bg-card px-1.5 py-4 shadow-card">
             <MonthCalendar month={month} evaluations={evaluations} today={today} />
             <StatusLegend className="mt-3 px-2" />
           </section>
-          <div className="grid grid-cols-3 gap-2.5">
+          <dl className="grid grid-cols-3 gap-2.5">
             <StatTile
               label="Taux"
               value={rate === null ? '–' : formatNumber(rate * 100)}
@@ -69,7 +69,7 @@ export function HistoryPage() {
               value={logged ? String(stats.bestStreak) : '–'}
               unit={logged ? 'j' : undefined}
             />
-          </div>
+          </dl>
           {stats?.loggedDays === 0 && (
             <p className="rounded-card bg-card p-4 text-sm text-mut shadow-card">
               {isCurrentMonth

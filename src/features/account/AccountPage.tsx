@@ -17,7 +17,7 @@ import { canShareFile, downloadBlob, shareFile, shouldShareExport } from '../../
 import { FormAlert } from '../../ui/FormAlert';
 import { logError } from '../../ui/logError';
 import { useAuth } from '../auth/AuthProvider';
-import { SettingsCard, SettingsSubpage } from '../settings/SettingsSubpage';
+import { SettingsCard, SettingsSubpage, backState } from '../settings/SettingsSubpage';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
 import { buildCsvZip, buildJsonExport, exportFileName } from './exportFiles';
 
@@ -80,10 +80,8 @@ export function AccountPage() {
       const data = await getRepos().account.exportData();
       const now = new Date();
       const fileName = exportFileName(toIsoDate(now), kind);
-      const blob =
-        kind === 'json'
-          ? buildJsonExport(data, { email, exportedAt: now.toISOString() })
-          : await buildCsvZip(data);
+      const meta = { email, exportedAt: now.toISOString() };
+      const blob = kind === 'json' ? buildJsonExport(data, meta) : await buildCsvZip(data, meta);
       // Le mode partage se décide sur le vrai fichier : si le navigateur le refuse (Chrome Android
       // pour le JSON et le zip), le téléchargement direct reste la seule voie.
       const file = shareMode ? new File([blob], fileName, { type: blob.type }) : null;
@@ -119,6 +117,7 @@ export function AccountPage() {
         <p className="text-mut">{email ? `Connecté avec ${email}` : 'Connecté'}</p>
         <Link
           to="/reglages/mot-de-passe"
+          state={backState('/reglages/compte')}
           className="flex min-h-12 items-center gap-3 rounded-control border border-line px-4 font-semibold transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to"
         >
           <KeyRound aria-hidden className="size-5 shrink-0 text-brand-to" />
@@ -135,6 +134,10 @@ export function AccountPage() {
         <p className="leading-relaxed text-mut">
           Télécharge une copie de toutes tes données : profil, objectifs, aliments, repas et
           favoris.
+        </p>
+        <p className="text-sm text-mut">
+          Dans Excel, ouvre les CSV par Données › À partir d’un fichier texte/CSV : ils utilisent la
+          virgule comme séparateur et le point comme décimale.
         </p>
         {exportError && <FormAlert tone="error">{exportError}</FormAlert>}
         {exported && <FormAlert tone="success">Export prêt : {exported}</FormAlert>}

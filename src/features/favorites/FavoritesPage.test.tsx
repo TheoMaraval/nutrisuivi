@@ -96,7 +96,7 @@ describe('FavoritesPage', () => {
     renderPage();
     for (const verb of ['Renommer', 'Supprimer']) {
       expect(screen.getByRole('button', { name: `${verb} Pomme` })).toHaveAccessibleDescription(
-        'Tout moment · 1 ligne · 80 kcal',
+        'Tout moment · 1 ligne · 80\u00a0kcal',
       );
     }
   });

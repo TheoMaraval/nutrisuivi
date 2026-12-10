@@ -5,10 +5,12 @@ import { useFavorites } from '../../data/queries';
 import { itemsTotals } from '../../domain/meals';
 import { Button } from '../../ui/Button';
 import { formatNumber } from '../../ui/format';
+import { useLogUnreadableFavorites } from '../shared/useLogUnreadableFavorites';
 
 /** Repas enregistrés comme favoris ; un toucher ajoute toutes leurs lignes au repas en cours. */
 export function FavoritePicker({ onPick }: { onPick: (favorite: Favorite) => void }) {
   const favorites = useFavorites();
+  useLogUnreadableFavorites(favorites.data?.unreadable);
 
   if (!favorites.data) {
     if (favorites.isError) {
@@ -39,16 +41,16 @@ export function FavoritePicker({ onPick }: { onPick: (favorite: Favorite) => voi
     }
     return (
       <p className="py-6 text-center text-sm text-mut">
-        Aucun favori pour l’instant. Coche « Enregistrer comme favori » en ajoutant un repas.
+        Aucun favori pour l’instant. Coche « Enregistrer comme favori » en ajoutant un repas.
       </p>
     );
   }
 
   return (
-    <ul className="flex flex-col">
+    <ul role="list" className="flex flex-col">
       {favorites.data.favorites.map((favorite) => {
         const count = favorite.items.length;
-        const detail = `${count} ligne${count > 1 ? 's' : ''}, ${formatNumber(itemsTotals(favorite.items).kcal)} kcal`;
+        const detail = `${count} ligne${count > 1 ? 's' : ''}, ${formatNumber(itemsTotals(favorite.items).kcal)} kcal`;
         return (
           <li key={favorite.id}>
             <button

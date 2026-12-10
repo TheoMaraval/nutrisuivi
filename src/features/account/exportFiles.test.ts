@@ -30,6 +30,8 @@ const DATA: AccountExport = {
   favorite_meals: [],
 };
 
+const META = { email: 'exemple@exemple.fr', exportedAt: '2026-12-10T08:00:00.000Z' };
+
 describe('exportFileName', () => {
   it('date le fichier', () => {
     expect(exportFileName('2026-12-09', 'zip')).toBe('nutrisuivi-export-2026-12-09.zip');
@@ -58,8 +60,9 @@ describe('buildJsonExport', () => {
 
 describe('buildCsvFiles', () => {
   it('un fichier par table, avec BOM et en-tête même vide', () => {
-    const files = buildCsvFiles(DATA);
+    const files = buildCsvFiles(DATA, META);
     expect(Object.keys(files)).toEqual([
+      'a_propos.csv',
       'profil.csv',
       'objectifs.csv',
       'aliments.csv',
@@ -71,8 +74,13 @@ describe('buildCsvFiles', () => {
     expect(files['profil.csv']).toContain('u1,Théo,10,15,"[""fiber""]"');
     expect(files['objectifs.csv']).toBe(`\uFEFF${EXPORT_TABLES[1].columns.join(',')}\r\n`);
   });
+  it('a_propos.csv donne l’app, la date d’export et l’email, comme le JSON', () => {
+    expect(buildCsvFiles(DATA, META)['a_propos.csv']).toBe(
+      '\uFEFFapp,exported_at,email\r\nNutriSuivi,2026-12-10T08:00:00.000Z,exemple@exemple.fr\r\n',
+    );
+  });
   it('profil absent : en-tête seul', () => {
-    expect(buildCsvFiles({ ...DATA, profile: null })['profil.csv']).toBe(
+    expect(buildCsvFiles({ ...DATA, profile: null }, META)['profil.csv']).toBe(
       `\uFEFF${EXPORT_TABLES[0].columns.join(',')}\r\n`,
     );
   });
@@ -164,10 +172,10 @@ describe('zipFiles', () => {
 });
 
 describe('buildCsvZip', () => {
-  it('emballe les six CSV dans un blob zip', async () => {
-    const blob = await buildCsvZip(DATA);
+  it('emballe les sept CSV dans un blob zip', async () => {
+    const blob = await buildCsvZip(DATA, META);
     expect(blob.type).toBe('application/zip');
     const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
-    expect(Object.keys(files)).toHaveLength(6);
+    expect(Object.keys(files)).toHaveLength(7);
   });
 });

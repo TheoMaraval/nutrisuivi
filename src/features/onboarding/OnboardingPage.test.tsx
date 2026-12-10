@@ -7,6 +7,8 @@ import { OnboardingPage } from './OnboardingPage';
 
 const saveGoal = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
 vi.mock('../../data/queries', () => ({ useSaveGoal: () => saveGoal }));
+const logError = vi.hoisted(() => vi.fn());
+vi.mock('../../ui/logError', () => ({ logError }));
 
 function renderPage() {
   render(
@@ -23,6 +25,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 11, 8, 9, 30));
   saveGoal.mutateAsync.mockReset().mockResolvedValue(undefined);
+  logError.mockReset();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -54,5 +57,20 @@ describe('OnboardingPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'C’est parti' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Réessaie');
     expect(screen.queryByText('accueil')).not.toBeInTheDocument();
+  });
+  it('journalise une erreur inattendue', async () => {
+    const boom = new Error('boom');
+    saveGoal.mutateAsync.mockRejectedValueOnce(boom);
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'C’est parti' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(logError).toHaveBeenCalledWith(boom, 'Premier objectif');
+  });
+  it('ne journalise pas une DataError', async () => {
+    saveGoal.mutateAsync.mockRejectedValueOnce(new DataError('Réessaie dans un instant.'));
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'C’est parti' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(logError).not.toHaveBeenCalled();
   });
 });

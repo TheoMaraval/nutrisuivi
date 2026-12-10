@@ -128,7 +128,7 @@ describe('FoodsPage', () => {
   it('décrit chaque aliment par ses valeurs', () => {
     renderPage();
     expect(screen.getByRole('button', { name: 'Œuf entier' })).toHaveAccessibleDescription(
-      /140 kcal/,
+      /140\u00a0kcal/,
     );
   });
   it('indique que tous les aliments sont archivés', () => {

@@ -39,7 +39,7 @@ export function FoodPicker({ foods, onPick, inputRef }: FoodPickerProps) {
           className="h-12 w-full rounded-control border border-field-line bg-bg pl-11 pr-3.5 text-base text-ink outline-hidden transition-colors duration-200 placeholder:text-mut focus-visible:border-brand-to focus-visible:ring-2 focus-visible:ring-brand-from/40"
         />
       </div>
-      {!searching && <p className="mt-2 text-sm text-mut">Ex. « flocons », « oeuf », « riz ».</p>}
+      {!searching && <p className="mt-2 text-sm text-mut">Ex. « flocons », « oeuf », « riz ».</p>}
       {/* Zone d'annonce toujours montée : seul son texte change ; visible quand rien ne correspond. */}
       <p
         role="status"
@@ -48,13 +48,13 @@ export function FoodPicker({ foods, onPick, inputRef }: FoodPickerProps) {
         {!searching
           ? ''
           : results.length === 0
-            ? `Aucun aliment ne correspond à « ${query.trim()} ».`
+            ? `Aucun aliment ne correspond à « ${query.trim()} ».`
             : `${results.length} aliment${results.length > 1 ? 's' : ''}`}
       </p>
       {results.length > 0 && (
-        <ul className="mt-2 flex flex-col">
+        <ul role="list" className="mt-2 flex flex-col">
           {results.map((food) => {
-            const detail = `${CATEGORY_LABELS[food.category]}, ${formatNumber(food.per100g.kcal)} kcal pour 100 g`;
+            const detail = `${CATEGORY_LABELS[food.category]}, ${formatNumber(food.per100g.kcal)} kcal pour 100 g`;
             return (
               <li key={food.id}>
                 <button

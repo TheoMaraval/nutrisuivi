@@ -36,7 +36,7 @@ export const quickEntrySchema = z
     path: ['kcal'],
   })
   .refine((form) => form.kcal !== null || (suggestKcal(form) ?? 0) <= MAX_NUTRIENT_VALUE, {
-    message: `Plus de ${formatNumber(MAX_NUTRIENT_VALUE)} kcal calculées : saisis les kcal.`,
+    message: `Plus de ${formatNumber(MAX_NUTRIENT_VALUE)} kcal calculées : saisis les kcal.`,
     path: ['kcal'],
   })
   .transform(

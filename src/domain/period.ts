@@ -37,7 +37,7 @@ export function isIsoDate(value: string): value is IsoDate {
 }
 
 export function fromIsoDate(date: IsoDate): Date {
-  if (!isIsoDate(date)) throw new RangeError(`Date ISO invalide : « ${date} »`);
+  if (!isIsoDate(date)) throw new RangeError(`Date ISO invalide : « ${date} »`);
   return parseISO(date);
 }
 

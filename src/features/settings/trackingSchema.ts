@@ -15,8 +15,8 @@ const tolerance = z
   .pipe(
     z
       .number()
-      .min(MIN_TOLERANCE, `${MIN_TOLERANCE} % minimum.`)
-      .max(MAX_TOLERANCE, `${MAX_TOLERANCE} % maximum.`),
+      .min(MIN_TOLERANCE, `${MIN_TOLERANCE} % minimum.`)
+      .max(MAX_TOLERANCE, `${MAX_TOLERANCE} % maximum.`),
   );
 
 /** React Hook Form donne `false` quand aucune case d'un groupe n'est cochée. */

@@ -102,10 +102,10 @@ export function MealList({ meals, isToday, onEdit, onDelete, onAdd }: MealListPr
                     {SLOT_LABELS[group.slot]}
                   </h3>
                   <p className="ml-auto text-sm font-bold tabular-nums">
-                    {formatNumber(group.totals.kcal)} kcal
+                    {formatNumber(group.totals.kcal)} kcal
                   </p>
                 </div>
-                <ul className="flex flex-col gap-2">
+                <ul role="list" className="flex flex-col gap-2">
                   {group.meals.map((item) => {
                     const description = item.name ?? mealDescription(item);
                     const kcal = formatNumber(itemsTotals(item.items).kcal);
@@ -115,14 +115,14 @@ export function MealList({ meals, isToday, onEdit, onDelete, onAdd }: MealListPr
                           <button
                             type="button"
                             onClick={() => onEdit(item)}
-                            aria-label={`Modifier : ${description}, ${kcal} kcal`}
+                            aria-label={`Modifier : ${description}, ${kcal} kcal`}
                             className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-to"
                           >
                             <span className="min-w-0 flex-1 truncate font-semibold">
                               {description}
                             </span>
                             <span className="shrink-0 text-sm font-bold tabular-nums text-mut">
-                              {kcal} kcal
+                              {kcal} kcal
                             </span>
                           </button>
                         </SwipeRow>

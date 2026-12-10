@@ -47,7 +47,8 @@ export function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: 
     <Sheet
       open={open}
       title="Supprimer ton compte ?"
-      onClose={pending ? () => {} : close}
+      busy={pending}
+      onClose={close}
       footer={
         <div className="flex flex-col gap-2">
           <Button
@@ -67,7 +68,7 @@ export function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: 
       <div className="flex flex-col gap-4">
         {error && <FormAlert tone="error">{error}</FormAlert>}
         <p className="leading-relaxed text-mut">Seront effacés définitivement :</p>
-        <ul className="list-disc pl-5 leading-relaxed text-mut">
+        <ul role="list" className="list-disc pl-5 leading-relaxed text-mut">
           <li>ton compte et ton email ;</li>
           <li>tes objectifs, aliments, repas et favoris.</li>
         </ul>

@@ -110,21 +110,32 @@ export function exportFileName(today: IsoDate, extension: 'json' | 'zip'): strin
   return `nutrisuivi-export-${today}.${extension}`;
 }
 
-export function buildJsonExport(
-  data: AccountExport,
-  meta: { email: string | null; exportedAt: string },
-): Blob {
+/** En-tête commun aux deux exports : app, date d'export, email du compte. */
+export interface ExportMeta {
+  email: string | null;
+  exportedAt: string;
+}
+
+export function buildJsonExport(data: AccountExport, meta: ExportMeta): Blob {
   const payload = { app: 'NutriSuivi', exportedAt: meta.exportedAt, email: meta.email, ...data };
   return new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
 }
 
-export function buildCsvFiles(data: AccountExport): Record<string, string> {
-  return Object.fromEntries(
-    EXPORT_TABLES.map(({ file, columns, rows }) => [
-      file,
-      BOM + toCsv(rows(data) as readonly Record<string, unknown>[], columns),
-    ]),
+/** `a_propos.csv` (app, date d'export, email), puis un fichier par table. */
+export function buildCsvFiles(data: AccountExport, meta: ExportMeta): Record<string, string> {
+  const about = toCsv(
+    [{ app: 'NutriSuivi', exported_at: meta.exportedAt, email: meta.email }],
+    ['app', 'exported_at', 'email'],
   );
+  return {
+    'a_propos.csv': BOM + about,
+    ...Object.fromEntries(
+      EXPORT_TABLES.map(({ file, columns, rows }) => [
+        file,
+        BOM + toCsv(rows(data) as readonly Record<string, unknown>[], columns),
+      ]),
+    ),
+  };
 }
 
 /** fflate est chargé à la demande : il ne pèse pas dans le bundle de démarrage. */
@@ -135,9 +146,9 @@ export async function zipFiles(files: Record<string, string>): Promise<Uint8Arra
   );
 }
 
-export async function buildCsvZip(data: AccountExport): Promise<Blob> {
+export async function buildCsvZip(data: AccountExport, meta: ExportMeta): Promise<Blob> {
   // Copie dans un ArrayBuffer ordinaire : le type de `zipSync` n'est pas un BlobPart pour TypeScript.
-  return new Blob([new Uint8Array(await zipFiles(buildCsvFiles(data)))], {
+  return new Blob([new Uint8Array(await zipFiles(buildCsvFiles(data, meta)))], {
     type: 'application/zip',
   });
 }

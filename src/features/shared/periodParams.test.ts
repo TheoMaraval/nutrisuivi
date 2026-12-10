@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { monthOf, weekOf } from '../../domain/period';
-import { periodSearch, readPeriod } from './periodParams';
+import { periodSearch, readPeriod, switchPeriodKind } from './periodParams';
 
 const TODAY = '2026-12-09';
 const params = (query: string) => new URLSearchParams(query);
@@ -37,5 +37,25 @@ describe('periodSearch', () => {
   it('fait l’aller-retour avec readPeriod', () => {
     const period = weekOf('2026-10-14');
     expect(readPeriod(params(periodSearch(period, TODAY)), TODAY)).toEqual(period);
+  });
+});
+
+describe('switchPeriodKind', () => {
+  it('mois → semaine : la semaine du dernier jour du mois, ou d’aujourd’hui', () => {
+    expect(switchPeriodKind(monthOf('2026-10-01'), 'week', TODAY)).toEqual(weekOf('2026-10-31'));
+    expect(switchPeriodKind(monthOf(TODAY), 'week', TODAY)).toEqual(weekOf(TODAY));
+  });
+  it('semaine → mois : le mois où commence la semaine', () => {
+    // 26 oct. – 1er nov. : retour à octobre (aller-retour depuis le mois d'octobre).
+    expect(switchPeriodKind(weekOf('2026-10-26'), 'month', TODAY)).toEqual(monthOf('2026-10-01'));
+  });
+  it('semaine en cours → mois d’aujourd’hui, même si elle commence le mois d’avant', () => {
+    expect(switchPeriodKind(weekOf('2026-12-02'), 'month', '2026-12-02')).toEqual(
+      monthOf('2026-12-02'),
+    );
+  });
+  it('même vue : période inchangée', () => {
+    const week = weekOf('2026-11-10');
+    expect(switchPeriodKind(week, 'week', TODAY)).toBe(week);
   });
 });

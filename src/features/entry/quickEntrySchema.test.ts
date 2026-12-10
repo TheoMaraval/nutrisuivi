@@ -60,7 +60,7 @@ describe('quickEntrySchema', () => {
   });
   it('refuse des kcal calculées au-delà de 9 999', () => {
     expect(messages({ label: 'A', fat: '1200' })).toEqual({
-      kcal: `Plus de ${formatNumber(9999)} kcal calculées : saisis les kcal.`,
+      kcal: `Plus de ${formatNumber(9999)}\u00a0kcal calculées : saisis les kcal.`,
     });
   });
 });

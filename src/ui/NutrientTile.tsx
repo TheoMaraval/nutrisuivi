@@ -2,6 +2,7 @@ import { NUTRIENT_LABELS, roundNutrient, type NutrientKey } from '../domain/nutr
 import { formatNutrient } from './format';
 import { nutrientColor } from './nutrientColors';
 import { ringProgress } from './Rings';
+import { NBSP } from './typography';
 
 interface NutrientTileProps {
   nutrient: NutrientKey;
@@ -33,7 +34,7 @@ export function NutrientTile({ nutrient, value, goal }: NutrientTileProps) {
       <p className="mt-1.5 font-head text-xl font-bold tabular-nums">
         {formatNutrient(nutrient, value)}
         <span className="block whitespace-nowrap font-body text-xs font-semibold text-mut">
-          {goal !== null ? `/ ${formatNutrient(nutrient, goal)} ${unit}` : unit}
+          {goal !== null ? `/ ${formatNutrient(nutrient, goal)}${NBSP}${unit}` : unit}
         </span>
       </p>
       {goal !== null && (
@@ -50,7 +51,9 @@ export function NutrientTile({ nutrient, value, goal }: NutrientTileProps) {
       )}
       {excess > 0 && (
         <p className="mt-1.5 text-xs font-bold text-status-bad-ink">
-          +{formatNutrient(nutrient, excess)} {unit} au-delà
+          +{formatNutrient(nutrient, excess)}
+          {NBSP}
+          {unit} au-delà
         </p>
       )}
     </div>
