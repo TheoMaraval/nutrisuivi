@@ -131,7 +131,7 @@ export function GoalsSettingsPage() {
           {formError && <FormAlert tone="error">{formError}</FormAlert>}
           <GoalForm
             key={`${current.effectiveFrom}|${extras.join(',')}`}
-            defaultValues={goalToInput(current.values, extras)}
+            defaultValues={goalToInput(current.values)}
             extras={extras}
             submitLabel="Enregistrer"
             onSubmit={handleSubmit}

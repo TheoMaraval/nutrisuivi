@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MAX_NUTRIENT_VALUE } from '../../domain/limits';
-import type { ExtraNutrient, Nutrients } from '../../domain/nutrients';
+import type { Nutrients } from '../../domain/nutrients';
 import { formatNumber } from '../../ui/format';
 import { amountToText } from '../../ui/numberInput';
 
@@ -83,21 +83,19 @@ export const DEFAULT_GOAL_INPUT: GoalFormInput = {
 };
 
 /**
- * Texte de formulaire d'un objectif existant (préremplissage). Quand `extras` est fourni, les
- * suppléments qui n'y figurent pas sont rendus vides : leur champ est masqué, on ne recopie pas
- * leur ancien objectif en silence.
+ * Texte de formulaire d'un objectif existant (préremplissage). Les quatre suppléments sont toujours
+ * recopiés, même non suivis : leur champ est masqué mais reste dans le formulaire, et les effacer
+ * ferait perdre l'objectif à l'enregistrement.
  */
-export function goalToInput(values: Nutrients, extras?: readonly ExtraNutrient[]): GoalFormInput {
-  const extra = (key: ExtraNutrient) =>
-    !extras || extras.includes(key) ? amountToText(values[key] ?? null) : '';
+export function goalToInput(values: Nutrients): GoalFormInput {
   return {
     kcal: String(values.kcal),
     protein: amountToText(values.protein),
     fat: amountToText(values.fat),
     carbs: amountToText(values.carbs),
-    fiber: extra('fiber'),
-    sugars: extra('sugars'),
-    salt: extra('salt'),
-    sat_fat: extra('sat_fat'),
+    fiber: amountToText(values.fiber ?? null),
+    sugars: amountToText(values.sugars ?? null),
+    salt: amountToText(values.salt ?? null),
+    sat_fat: amountToText(values.sat_fat ?? null),
   };
 }

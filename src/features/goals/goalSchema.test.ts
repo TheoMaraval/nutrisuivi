@@ -105,13 +105,10 @@ describe('goalToInput', () => {
       sat_fat: '',
     });
   });
-  it('vide les suppléments non suivis quand la liste est fournie', () => {
+  it('recopie toujours les quatre suppléments existants', () => {
     const values = { kcal: 1650, protein: 100, fat: 55, carbs: 180, fiber: 30, salt: 4 };
-    expect(goalToInput(values, ['salt'])).toEqual(
-      expect.objectContaining({ fiber: '', salt: '4', sugars: '', sat_fat: '' }),
-    );
-    expect(goalToInput(values, [])).toEqual(
-      expect.objectContaining({ fiber: '', salt: '', sugars: '', sat_fat: '' }),
+    expect(goalToInput(values)).toEqual(
+      expect.objectContaining({ fiber: '30', salt: '4', sugars: '', sat_fat: '' }),
     );
   });
 });

@@ -118,12 +118,12 @@ describe('GoalsSettingsPage', () => {
     renderPage();
     expect(screen.queryByRole('button', { name: /Supprimer l’objectif/ })).not.toBeInTheDocument();
   });
-  it('ne recopie pas l’objectif d’un supplément non suivi', async () => {
+  it('renvoie tel quel l’objectif d’un supplément non suivi', async () => {
     mocks.goals = { data: [{ ...GOAL, values: { ...GOAL_VALUES, fiber: 30 } }] };
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(mocks.save).toHaveBeenCalledWith(
-      expect.objectContaining({ values: expect.objectContaining({ fiber: null }) }),
+      expect.objectContaining({ values: expect.objectContaining({ fiber: 30 }) }),
     );
   });
   it('propose de réessayer si le chargement échoue', async () => {
