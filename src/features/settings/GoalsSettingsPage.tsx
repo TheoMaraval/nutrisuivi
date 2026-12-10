@@ -1,0 +1,197 @@
+import { Trash2 } from 'lucide-react';
+import { useId, useState } from 'react';
+import { userMessage } from '../../data/errors';
+import { useDeleteGoal, useGoals, useProfile, useSaveGoal } from '../../data/queries';
+import { goalForDate, type Goal } from '../../domain/goals';
+import { NUTRIENT_LABELS, type ExtraNutrient, type Nutrients } from '../../domain/nutrients';
+import { isIsoDate } from '../../domain/period';
+import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { FormAlert } from '../../ui/FormAlert';
+import { formatNumber, formatNutrient } from '../../ui/format';
+import { LoadError } from '../../ui/LoadError';
+import { TextField } from '../../ui/TextField';
+import { GoalForm } from '../goals/GoalForm';
+import { goalToInput, type GoalFormOutput } from '../goals/goalSchema';
+import { longDate } from '../shared/dayLabels';
+import { useToday } from '../shared/useToday';
+import { SettingsCard, SettingsSubpage } from './SettingsSubpage';
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+/** « 1 650 kcal · P 100 g · L 55 g · G 180 g », puis les suppléments suivis qui ont un objectif. */
+function goalSummary(values: Nutrients, extras: readonly ExtraNutrient[]): string {
+  const parts = [
+    `${formatNumber(values.kcal)} kcal`,
+    `P ${formatNutrient('protein', values.protein)} g`,
+    `L ${formatNutrient('fat', values.fat)} g`,
+    `G ${formatNutrient('carbs', values.carbs)} g`,
+  ];
+  for (const key of extras) {
+    const value = values[key];
+    if (value != null) parts.push(`${NUTRIENT_LABELS[key]} ${formatNutrient(key, value)} g`);
+  }
+  return parts.join(' · ');
+}
+
+export function GoalsSettingsPage() {
+  const today = useToday();
+  const goals = useGoals();
+  const extras = useProfile().data?.extraNutrients ?? [];
+  const saveGoal = useSaveGoal();
+  const deleteGoal = useDeleteGoal();
+  const ids = { current: useId(), edit: useId(), history: useId() };
+  const [date, setDate] = useState<string>(today);
+  const [dateError, setDateError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<Goal | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  if (!goals.data) {
+    return (
+      <SettingsSubpage title="Objectifs">
+        {goals.isError ? (
+          <LoadError
+            title="Impossible de charger tes objectifs."
+            message={userMessage(goals.error)}
+            onRetry={() => void goals.refetch()}
+          />
+        ) : (
+          <p role="status" className="text-sm text-mut">
+            Chargement des objectifs…
+          </p>
+        )}
+      </SettingsSubpage>
+    );
+  }
+
+  const list = goals.data;
+  const current = goalForDate(list, today);
+  const history = [...list].sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
+
+  async function handleSubmit(values: GoalFormOutput): Promise<void> {
+    setSaved(false);
+    setFormError(null);
+    if (!isIsoDate(date)) {
+      setDateError('Choisis une date.');
+      return;
+    }
+    setDateError(null);
+    try {
+      await saveGoal.mutateAsync({ effectiveFrom: date, values });
+      setSaved(true);
+    } catch (error) {
+      setFormError(userMessage(error));
+    }
+  }
+
+  async function confirmDelete() {
+    if (!toDelete) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteGoal.mutateAsync(toDelete.effectiveFrom);
+      setToDelete(null);
+    } catch (error) {
+      setDeleteError(userMessage(error));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <SettingsSubpage title="Objectifs">
+      {current && (
+        <SettingsCard title="En vigueur" titleId={ids.current}>
+          <p className="text-sm text-mut">
+            Depuis le {lowerFirst(longDate(current.effectiveFrom, today))}
+          </p>
+          <p className="font-semibold tabular-nums">{goalSummary(current.values, extras)}</p>
+        </SettingsCard>
+      )}
+
+      <SettingsCard title="Modifier" titleId={ids.edit}>
+        {saved && <FormAlert tone="success">Objectifs enregistrés.</FormAlert>}
+        {formError && <FormAlert tone="error">{formError}</FormAlert>}
+        <GoalForm
+          key={current?.effectiveFrom ?? 'aucun'}
+          defaultValues={goalToInput(
+            current?.values ?? { kcal: 1650, protein: 100, fat: 55, carbs: 180 },
+            extras,
+          )}
+          extras={extras}
+          submitLabel="Enregistrer"
+          onSubmit={handleSubmit}
+        >
+          <TextField
+            label="À partir du"
+            type="date"
+            value={date}
+            onChange={(event) => {
+              setDate(event.target.value);
+              setDateError(null);
+            }}
+            hint="Un objectif déjà enregistré à cette date sera remplacé. Les jours passés gardent leur objectif."
+            error={dateError ?? undefined}
+          />
+        </GoalForm>
+      </SettingsCard>
+
+      <SettingsCard title="Historique" titleId={ids.history}>
+        <ul className="flex flex-col divide-y divide-line">
+          {history.map((goal) => {
+            const label = longDate(goal.effectiveFrom, today);
+            const badge =
+              goal.effectiveFrom > today ? 'À venir' : goal === current ? 'En vigueur' : null;
+            return (
+              <li key={goal.effectiveFrom} className="flex items-center gap-2 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    {label}
+                    {badge && (
+                      <span className="ml-2 rounded-full bg-track px-2 py-0.5 text-xs font-bold text-mut">
+                        {badge}
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-sm tabular-nums text-mut">
+                    {goalSummary(goal.values, extras)}
+                  </p>
+                </div>
+                {list.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={`Supprimer l’objectif du ${lowerFirst(label)}`}
+                    onClick={() => {
+                      setDeleteError(null);
+                      setToDelete(goal);
+                    }}
+                    className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-mut transition-colors duration-200 hover:bg-track hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-to"
+                  >
+                    <Trash2 aria-hidden className="size-5" />
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </SettingsCard>
+
+      <ConfirmDialog
+        open={toDelete !== null}
+        title="Supprimer cet objectif ?"
+        confirmLabel="Supprimer"
+        danger
+        pending={deleting}
+        error={deleteError}
+        onConfirm={() => void confirmDelete()}
+        onClose={() => setToDelete(null)}
+      >
+        Les jours concernés reprendront l’objectif précédent.
+      </ConfirmDialog>
+    </SettingsSubpage>
+  );
+}

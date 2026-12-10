@@ -9,6 +9,7 @@ import { SignupPage } from '../features/auth/SignupPage';
 import { OnboardingPage } from '../features/onboarding/OnboardingPage';
 import { PrivacyPage } from '../features/privacy/PrivacyPage';
 import { ReportPage } from '../features/report/ReportPage';
+import { GoalsSettingsPage } from '../features/settings/GoalsSettingsPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { DayPage } from '../features/today/DayPage';
 import { AppShell } from './AppShell';
@@ -41,6 +42,7 @@ export function AppRoutes() {
                 <Route path="/historique" element={<HistoryPage />} />
                 <Route path="/bilan" element={<ReportPage />} />
                 <Route path="/reglages" element={<SettingsPage />} />
+                <Route path="/reglages/objectifs" element={<GoalsSettingsPage />} />
               </Route>
             </Route>
           </Route>
