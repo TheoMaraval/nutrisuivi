@@ -41,6 +41,21 @@ export const newPasswordSchema = z
     path: ['confirm'],
   });
 
+export const changePasswordSchema = z
+  .object({
+    current: z.string().min(1, 'Saisis ton mot de passe actuel.'),
+    password: newPassword,
+    confirm: z.string(),
+  })
+  .refine((values) => values.password === values.confirm, {
+    message: 'Les mots de passe ne correspondent pas.',
+    path: ['confirm'],
+  })
+  .refine((values) => values.password !== values.current, {
+    message: 'Choisis un mot de passe différent de l’actuel.',
+    path: ['password'],
+  });
+
 export type LoginInput = z.input<typeof loginSchema>;
 export type LoginOutput = z.output<typeof loginSchema>;
 export type SignupInput = z.input<typeof signupSchema>;
@@ -49,3 +64,5 @@ export type ForgotInput = z.input<typeof forgotSchema>;
 export type ForgotOutput = z.output<typeof forgotSchema>;
 export type NewPasswordInput = z.input<typeof newPasswordSchema>;
 export type NewPasswordOutput = z.output<typeof newPasswordSchema>;
+export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
+export type ChangePasswordOutput = z.output<typeof changePasswordSchema>;

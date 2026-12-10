@@ -261,6 +261,7 @@ export function EntryForm({
             <QuickEntryForm
               onAdd={(label, values) => addLines([quickLine(newId(), label, values)])}
               onPendingChange={setQuickPending}
+              extras={extras}
             />
           )}
           {tab === 'favorites' && <FavoritePicker onPick={pickFavorite} />}

@@ -73,6 +73,16 @@ export function authErrorMessage(error: AuthErrorLike, context?: { signUp?: bool
   return GENERIC_ERROR;
 }
 
+export const WRONG_CURRENT_PASSWORD = 'Mot de passe actuel incorrect.';
+
+/** Connexion refusée parce que l'email n'est pas encore confirmé (proposer un renvoi). */
+export function isEmailNotConfirmed(error: unknown): boolean {
+  return (
+    error instanceof DataError &&
+    (error.cause as AuthErrorLike | undefined)?.code === 'email_not_confirmed'
+  );
+}
+
 /** Message à afficher pour une erreur quelconque. */
 export function userMessage(error: unknown): string {
   return error instanceof DataError ? error.message : GENERIC_ERROR;

@@ -5,6 +5,7 @@ import { unwrap } from './errors';
 import type { AppSupabaseClient } from './supabaseClient';
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
+type ProfileRowUpdate = Database['public']['Tables']['profiles']['Update'];
 
 export interface Profile {
   userId: string;
@@ -12,6 +13,11 @@ export interface Profile {
   tolerances: Tolerances;
   extraNutrients: ExtraNutrient[];
   consentedAt: string;
+}
+
+export interface ProfileUpdate {
+  tolerances?: Tolerances;
+  extraNutrients?: readonly ExtraNutrient[];
 }
 
 function isExtraNutrient(value: string): value is ExtraNutrient {
@@ -33,6 +39,22 @@ export function createProfileRepo(client: AppSupabaseClient) {
     /** La RLS ne laisse voir que le profil de l'utilisateur connecté. */
     async get(): Promise<Profile> {
       return toProfile(unwrap(await client.from('profiles').select('*').single()));
+    },
+
+    /**
+     * Le filtre `user_id` est obligatoire : Supabase refuse un UPDATE sans WHERE (safeupdate),
+     * la RLS restreint ensuite aux lignes de l'utilisateur.
+     */
+    async update(userId: string, patch: ProfileUpdate): Promise<Profile> {
+      const row: ProfileRowUpdate = {};
+      if (patch.tolerances) {
+        row.tolerance_kcal_pct = patch.tolerances.kcalPct;
+        row.tolerance_macro_pct = patch.tolerances.macroPct;
+      }
+      if (patch.extraNutrients) row.extra_nutrients = [...patch.extraNutrients];
+      return toProfile(
+        unwrap(await client.from('profiles').update(row).eq('user_id', userId).select().single()),
+      );
     },
   };
 }

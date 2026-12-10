@@ -151,25 +151,28 @@ describe('gardes de navigation', () => {
     renderAt('/bienvenue');
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
   });
-  it.each(['/nouveau-mot-de-passe', '/connexion', '/inscription', '/mot-de-passe-oublie'])(
-    'ignore la page mémorisée %s et retombe sur l’accueil',
-    (pathname) => {
-      state.auth.session = SESSION;
-      state.goals.data = [{}];
-      render(
-        <MemoryRouter initialEntries={[{ pathname: '/connexion', state: { from: { pathname } } }]}>
-          <Routes>
-            <Route element={<GuestOnly />}>
-              <Route path="/connexion" element={<p>page connexion</p>} />
-            </Route>
-            <Route path="/" element={<p>page accueil</p>} />
-            <Route path="*" element={<p>page interdite</p>} />
-          </Routes>
-        </MemoryRouter>,
-      );
-      expect(screen.getByText('page accueil')).toBeInTheDocument();
-    },
-  );
+  it.each([
+    '/nouveau-mot-de-passe',
+    '/connexion',
+    '/inscription',
+    '/mot-de-passe-oublie',
+    '/reglages/compte',
+  ])('ignore la page mémorisée %s et retombe sur l’accueil', (pathname) => {
+    state.auth.session = SESSION;
+    state.goals.data = [{}];
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/connexion', state: { from: { pathname } } }]}>
+        <Routes>
+          <Route element={<GuestOnly />}>
+            <Route path="/connexion" element={<p>page connexion</p>} />
+          </Route>
+          <Route path="/" element={<p>page accueil</p>} />
+          <Route path="*" element={<p>page interdite</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('page accueil')).toBeInTheDocument();
+  });
   it('laisse un utilisateur en récupération sur la page du nouveau mot de passe', () => {
     state.auth.session = SESSION;
     state.auth.recovering = true;

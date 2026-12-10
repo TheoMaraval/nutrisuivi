@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_GOAL_INPUT, goalSchema } from './goalSchema';
+import { formatNumber } from '../../ui/format';
+import { MAX_NUTRIENT_VALUE } from '../../domain/limits';
+import { DEFAULT_GOAL_INPUT, goalSchema, goalToInput } from './goalSchema';
 
 function firstMessage(input: Record<string, string>) {
   const result = goalSchema.safeParse({ ...DEFAULT_GOAL_INPUT, ...input });
@@ -13,6 +15,10 @@ describe('goalSchema', () => {
       protein: 100,
       fat: 55,
       carbs: 180,
+      fiber: null,
+      sugars: null,
+      salt: null,
+      sat_fat: null,
     });
   });
   it('accepte la virgule décimale française', () => {
@@ -50,5 +56,59 @@ describe('goalSchema', () => {
   });
   it('refuse une décimale dans les kcal, même nulle', () => {
     expect(firstMessage({ kcal: '1650.0' })).toBe('Nombre entier attendu.');
+  });
+});
+
+describe('goalSchema — suppléments', () => {
+  const base = { kcal: '1650', protein: '100', fat: '55', carbs: '180' };
+
+  it('un supplément vide ou absent vaut null', () => {
+    const parsed = goalSchema.parse({ ...base, fiber: '' });
+    expect(parsed).toEqual({
+      kcal: 1650,
+      protein: 100,
+      fat: 55,
+      carbs: 180,
+      fiber: null,
+      sugars: null,
+      salt: null,
+      sat_fat: null,
+    });
+  });
+  it('accepte un supplément décimal à virgule', () => {
+    expect(goalSchema.parse({ ...base, fiber: '30,5' }).fiber).toBe(30.5);
+  });
+  it.each([
+    ['abc', 'Nombre invalide.'],
+    ['1,25', 'Une décimale maximum.'],
+    ['0', 'Doit être supérieur à 0, ou laisse vide.'],
+    ['10000', `${formatNumber(MAX_NUTRIENT_VALUE)} maximum.`],
+  ])('refuse « %s » pour un supplément', (fiber, message) => {
+    const result = goalSchema.safeParse({ ...base, fiber });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]).toMatchObject({ path: ['fiber'], message });
+  });
+});
+
+describe('goalToInput', () => {
+  it('reprend les valeurs d’un objectif en texte de formulaire', () => {
+    expect(
+      goalToInput({ kcal: 1650, protein: 100, fat: 55.5, carbs: 180, fiber: 30, salt: null }),
+    ).toEqual({
+      kcal: '1650',
+      protein: '100',
+      fat: '55,5',
+      carbs: '180',
+      fiber: '30',
+      sugars: '',
+      salt: '',
+      sat_fat: '',
+    });
+  });
+  it('recopie toujours les quatre suppléments existants', () => {
+    const values = { kcal: 1650, protein: 100, fat: 55, carbs: 180, fiber: 30, salt: 4 };
+    expect(goalToInput(values)).toEqual(
+      expect.objectContaining({ fiber: '30', salt: '4', sugars: '', sat_fat: '' }),
+    );
   });
 });

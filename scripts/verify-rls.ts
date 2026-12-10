@@ -504,6 +504,58 @@ async function main(): Promise<void> {
     'favorite_meals : B ne peut pas modifier son favori pour citer un aliment de A',
   );
 
+  // delete_food : n'agit que sur ses propres aliments ; archive un aliment cité, supprime sinon.
+  const foreignFoodDelete = await b.client.rpc('delete_food', { p_id: food.id });
+  checkCode(
+    foreignFoodDelete.error,
+    'P0002',
+    'delete_food : B ne peut pas supprimer un aliment de A',
+  );
+  const aFoodStill = await a.client.from('foods').select('id, archived').eq('id', food.id).single();
+  check(
+    !aFoodStill.error && aFoodStill.data.archived === false,
+    'delete_food : l’aliment de A est intact',
+  );
+  const citedDelete = await b.client.rpc('delete_food', { p_id: bFood.id });
+  const citedRow = await b.client.from('foods').select('archived').eq('id', bFood.id).single();
+  check(
+    citedDelete.data === 'archived' && citedRow.data?.archived === true,
+    'delete_food : un aliment cité par un favori est archivé',
+  );
+  const spare = must(
+    await b.client
+      .from('foods')
+      .insert({
+        name: 'Aliment jetable',
+        category: 'divers',
+        kcal: 1,
+        protein: 0,
+        fat: 0,
+        carbs: 0,
+      })
+      .select('id')
+      .single(),
+    'aliment jetable',
+  );
+  const spareDelete = await b.client.rpc('delete_food', { p_id: spare.id });
+  const spareGone = await b.client.from('foods').select('id').eq('id', spare.id);
+  check(
+    spareDelete.data === 'deleted' && spareGone.data?.length === 0,
+    'delete_food : un aliment jamais cité est supprimé',
+  );
+  checkCode(
+    (await anon.rpc('delete_food', { p_id: spare.id })).error,
+    '42501',
+    'delete_food : refusé sans connexion',
+  );
+  // L'aliment de A est cité par une ligne de repas (item) : il est archivé, pas supprimé.
+  const mealCitedDelete = await a.client.rpc('delete_food', { p_id: food.id });
+  const mealCitedRow = await a.client.from('foods').select('archived').eq('id', food.id).single();
+  check(
+    mealCitedDelete.data === 'archived' && mealCitedRow.data?.archived === true,
+    'delete_food : un aliment cité par un repas est archivé',
+  );
+
   // food_catalog : lecture seule (aucun GRANT INSERT) : 42501.
   const catalogInsert = await b.client
     .from('food_catalog')

@@ -14,6 +14,7 @@ function setup() {
     signOut: vi.fn().mockResolvedValue({ error: null }),
     resetPasswordForEmail: vi.fn().mockResolvedValue({ data: {}, error: null }),
     updateUser: vi.fn().mockResolvedValue({ data: { user: {} }, error: null }),
+    resend: vi.fn().mockResolvedValue({ data: {}, error: null }),
     onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe } } }),
   };
   const repo = createAuthRepo({ auth } as unknown as AppSupabaseClient);
@@ -169,6 +170,62 @@ describe('authRepo', () => {
       error: { code: 'same_password' },
     });
     await expect(repo.updatePassword('x')).rejects.toThrow(/différent/);
+  });
+  it('changement de mot de passe : vérifie l’actuel puis enregistre le nouveau', async () => {
+    const { auth, repo } = setup();
+    await repo.changePassword(' Theo@Example.com ', 'ancien-mdp', 'nouveau-mdp');
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'theo@example.com',
+      password: 'ancien-mdp',
+    });
+    expect(auth.updateUser).toHaveBeenCalledWith({ password: 'nouveau-mdp' });
+  });
+  it('changement de mot de passe : actuel faux, message dédié et rien n’est modifié', async () => {
+    const { auth, repo } = setup();
+    auth.signInWithPassword.mockResolvedValueOnce({
+      data: { session: null },
+      error: { code: 'invalid_credentials', status: 400 },
+    });
+    await expect(repo.changePassword('t@e.com', 'faux', 'nouveau-mdp')).rejects.toThrow(
+      'Mot de passe actuel incorrect.',
+    );
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+  it('changement de mot de passe : autre erreur de vérification traduite, rien modifié', async () => {
+    const { auth, repo } = setup();
+    auth.signInWithPassword.mockResolvedValueOnce({
+      data: { session: null },
+      error: { code: 'over_request_rate_limit', status: 429 },
+    });
+    await expect(repo.changePassword('t@e.com', 'a', 'b')).rejects.toThrow('Trop de tentatives');
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+  it('changement de mot de passe : nouveau refusé, message traduit', async () => {
+    const { auth, repo } = setup();
+    auth.updateUser.mockResolvedValueOnce({
+      data: { user: null },
+      error: { code: 'same_password' },
+    });
+    await expect(repo.changePassword('t@e.com', 'a', 'a')).rejects.toThrow(
+      'Choisis un mot de passe différent de l’actuel.',
+    );
+  });
+  it('renvoie l’email d’inscription vers l’app', async () => {
+    const { auth, repo } = setup();
+    await repo.resendConfirmation(' T@E.com ', 'https://app.test/');
+    expect(auth.resend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 't@e.com',
+      options: { emailRedirectTo: 'https://app.test/' },
+    });
+  });
+  it('traduit une erreur de renvoi', async () => {
+    const { auth, repo } = setup();
+    auth.resend.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'over_email_send_rate_limit' },
+    });
+    await expect(repo.resendConfirmation('t@e.com', 'x')).rejects.toThrow('Trop de tentatives');
   });
   it('s’abonne aux changements de session et renvoie la désinscription', () => {
     const { auth, repo, unsubscribe } = setup();

@@ -22,7 +22,10 @@ vi.mock('../../data/repos', () => ({
   getRepos: () => ({
     foods: { list: () => Promise.resolve(FOODS) },
     profile: { get: () => Promise.resolve({ extraNutrients: [] }) },
-    favorites: { list: () => Promise.resolve([]), create: repos.createFavorite },
+    favorites: {
+      list: () => Promise.resolve({ favorites: [], unreadable: [] }),
+      create: repos.createFavorite,
+    },
     meals: { save: repos.save, remove: repos.remove },
   }),
 }));

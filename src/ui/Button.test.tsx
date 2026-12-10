@@ -48,4 +48,8 @@ describe('Button', () => {
     render(<Button disabled>Valider</Button>);
     expect(screen.getByRole('button', { name: 'Valider' })).toBeDisabled();
   });
+  it('la variante danger utilise la teinte destructive lisible', () => {
+    render(<Button variant="danger">Supprimer</Button>);
+    expect(screen.getByRole('button', { name: 'Supprimer' })).toHaveClass('bg-status-bad-ink');
+  });
 });

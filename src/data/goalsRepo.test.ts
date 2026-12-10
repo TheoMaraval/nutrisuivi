@@ -34,6 +34,10 @@ describe('toGoal', () => {
       },
     });
   });
+  it('traite un supplément à 0 comme absent', () => {
+    const goal = toGoal({ ...ROW, fiber: 0, sugars: 0, salt: 4 });
+    expect(goal.values).toEqual(expect.objectContaining({ fiber: null, sugars: null, salt: 4 }));
+  });
   it('refuse une date d’effet invalide', () => {
     expect(() => toGoal({ ...ROW, effective_from: '2026-02-30' })).toThrow(DataError);
   });
@@ -99,5 +103,27 @@ describe('goalsRepo.save', () => {
       createGoalsRepo(client).save('08/12/2026', { kcal: 1, protein: 1, fat: 1, carbs: 1 }),
     ).rejects.toBeInstanceOf(RangeError);
     expect(from).not.toHaveBeenCalled();
+  });
+});
+
+describe('goalsRepo.remove', () => {
+  it('supprime l’objectif de cette date d’effet', async () => {
+    const query = fakeQuery({ data: null, error: null });
+    const { client, from } = fakeTableClient(query);
+    await createGoalsRepo(client).remove('2026-12-08');
+    expect(from).toHaveBeenCalledWith('goals');
+    expect(query.calls).toEqual([
+      ['delete', []],
+      ['eq', ['effective_from', '2026-12-08']],
+    ]);
+  });
+  it('refuse une date invalide sans appeler la base', async () => {
+    const { client, from } = fakeTableClient(fakeQuery({ data: null, error: null }));
+    await expect(createGoalsRepo(client).remove('2026-02-30')).rejects.toBeInstanceOf(RangeError);
+    expect(from).not.toHaveBeenCalled();
+  });
+  it('lève une DataError si la suppression échoue', async () => {
+    const { client } = fakeTableClient(fakeQuery({ data: null, error: { message: 'boom' } }));
+    await expect(createGoalsRepo(client).remove('2026-12-08')).rejects.toBeInstanceOf(DataError);
   });
 });

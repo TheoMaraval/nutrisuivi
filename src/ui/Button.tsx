@@ -2,13 +2,14 @@ import { Loader2 } from 'lucide-react';
 import type { ButtonHTMLAttributes, MouseEvent } from 'react';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'ghost';
+  variant?: 'primary' | 'ghost' | 'danger';
   loading?: boolean;
 }
 
 const VARIANTS = {
   primary: 'bg-linear-to-br from-cta-from to-cta-to text-on-cta shadow-card',
   ghost: 'border border-line bg-card text-ink',
+  danger: 'bg-status-bad-ink text-bg shadow-card',
 } as const;
 
 /**

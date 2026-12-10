@@ -1,5 +1,6 @@
 import { Plus, Star } from 'lucide-react';
 import type { Favorite } from '../../data/favoritesRepo';
+import { userMessage } from '../../data/errors';
 import { useFavorites } from '../../data/queries';
 import { itemsTotals } from '../../domain/meals';
 import { Button } from '../../ui/Button';
@@ -14,6 +15,7 @@ export function FavoritePicker({ onPick }: { onPick: (favorite: Favorite) => voi
       return (
         <div role="alert" className="py-6 text-center">
           <p className="font-semibold">Impossible de charger tes favoris.</p>
+          <p className="mt-1 text-sm text-mut">{userMessage(favorites.error)}</p>
           <Button variant="ghost" className="mt-3" onClick={() => void favorites.refetch()}>
             Réessayer
           </Button>
@@ -27,7 +29,14 @@ export function FavoritePicker({ onPick }: { onPick: (favorite: Favorite) => voi
     );
   }
 
-  if (favorites.data.length === 0) {
+  if (favorites.data.favorites.length === 0) {
+    if (favorites.data.unreadable.length > 0) {
+      return (
+        <p className="py-6 text-center text-sm text-mut">
+          Certains favoris sont abîmés : supprime-les dans Réglages, Mes favoris.
+        </p>
+      );
+    }
     return (
       <p className="py-6 text-center text-sm text-mut">
         Aucun favori pour l’instant. Coche « Enregistrer comme favori » en ajoutant un repas.
@@ -37,7 +46,7 @@ export function FavoritePicker({ onPick }: { onPick: (favorite: Favorite) => voi
 
   return (
     <ul className="flex flex-col">
-      {favorites.data.map((favorite) => {
+      {favorites.data.favorites.map((favorite) => {
         const count = favorite.items.length;
         const detail = `${count} ligne${count > 1 ? 's' : ''}, ${formatNumber(itemsTotals(favorite.items).kcal)} kcal`;
         return (

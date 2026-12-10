@@ -45,6 +45,9 @@ describe('PrivacyPage', () => {
     expect(where).toHaveTextContent(/Brevo/);
     const retention = screen.getByRole('heading', { name: 'Combien de temps' }).parentElement!;
     expect(retention).toHaveTextContent(/suppression de ton compte/);
+    expect(retention).toHaveTextContent(
+      'Les journaux techniques de Supabase et de Brevo (connexions, envois d’emails) sont conservés un temps limité par ces services.',
+    );
   });
   it('liste exactement ce qui est stocké et les journaux de connexion', () => {
     renderFrom(['/confidentialite']);
@@ -64,12 +67,15 @@ describe('PrivacyPage', () => {
       expect(stored).toHaveTextContent(item);
     }
   });
-  it('n’annonce pas de fonctionnalité qui n’existe pas encore', () => {
+  it('indique où exporter ses données et supprimer son compte', () => {
     renderFrom(['/confidentialite']);
-    expect(screen.queryByText(/Réglages ›/)).not.toBeInTheDocument();
     const rights = screen.getByRole('heading', { name: 'Tes droits' }).parentElement!;
-    expect(rights).toHaveTextContent(/seront disponibles dans les réglages/);
+    expect(rights).toHaveTextContent(/Réglages › Compte/);
+    expect(rights).toHaveTextContent(/exporter/);
+    expect(rights).toHaveTextContent(/JSON ou CSV/);
+    expect(rights).toHaveTextContent(/supprimer ton compte/);
     expect(rights).toHaveTextContent(/propriétaire de l’app/);
+    expect(rights).not.toHaveTextContent(/seront disponibles/);
   });
   it('« Retour » revient à la page précédente de l’app', async () => {
     renderFrom(['/inscription']);

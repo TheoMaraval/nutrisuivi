@@ -5,7 +5,11 @@ import type { ExtraNutrient } from '../../domain/nutrients';
 import { FOODS, meal, OATS_60G, quickItem, TODAY, YESTERDAY } from '../../test/fixtures';
 import { EntryForm, type EntryRequest } from './EntryForm';
 
-const mocks = vi.hoisted(() => ({ favorites: { data: [] as unknown[] } }));
+const mocks = vi.hoisted(() => ({
+  favorites: {
+    data: { favorites: [], unreadable: [] } as { favorites: unknown[]; unreadable: unknown[] },
+  },
+}));
 vi.mock('../../data/queries', () => ({ useFavorites: () => mocks.favorites }));
 
 const ADD: EntryRequest = { mode: 'add', date: TODAY, slot: 'breakfast' };
@@ -39,7 +43,7 @@ async function replace(name: string, value: string) {
 }
 
 beforeEach(() => {
-  mocks.favorites = { data: [] };
+  mocks.favorites = { data: { favorites: [], unreadable: [] } };
 });
 
 describe('EntryForm', () => {
@@ -131,7 +135,10 @@ describe('EntryForm', () => {
   });
   it('ajoute un favori et reprend son moment sur un repas vide', async () => {
     mocks.favorites = {
-      data: [{ id: 'fav1', name: 'Bol du soir', defaultSlot: 'dinner', items: [OATS_60G] }],
+      data: {
+        favorites: [{ id: 'fav1', name: 'Bol du soir', defaultSlot: 'dinner', items: [OATS_60G] }],
+        unreadable: [],
+      },
     };
     setup({ mode: 'add', date: TODAY, slot: 'lunch' });
     await userEvent.click(screen.getByRole('tab', { name: 'Favoris' }));
@@ -213,9 +220,12 @@ describe('EntryForm', () => {
     });
     it('annonce l’ajout d’un favori sans quitter l’onglet', async () => {
       mocks.favorites = {
-        data: [
-          { id: 'fav1', name: 'Duo', defaultSlot: null, items: [OATS_60G, quickItem('Thé', 5)] },
-        ],
+        data: {
+          favorites: [
+            { id: 'fav1', name: 'Duo', defaultSlot: null, items: [OATS_60G, quickItem('Thé', 5)] },
+          ],
+          unreadable: [],
+        },
       };
       setup(ADD);
       await userEvent.click(screen.getByRole('tab', { name: 'Favoris' }));
@@ -266,9 +276,23 @@ describe('EntryForm', () => {
       expect(onSubmit).toHaveBeenCalledTimes(1);
       expect(onSubmit.mock.calls[0][0].meal.items).toHaveLength(2);
     });
+    it('enregistre le supplément saisi en saisie rapide', async () => {
+      const { onSubmit } = setup(ADD, ['fiber']);
+      await userEvent.click(screen.getByRole('tab', { name: 'Saisie rapide' }));
+      await userEvent.type(textbox('Nom'), 'Restaurant');
+      await userEvent.type(textbox('Énergie (kcal)'), '850');
+      await userEvent.type(textbox('Fibres (g)'), '6');
+      await userEvent.click(screen.getByRole('button', { name: 'Ajouter au repas' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Ajouter au petit-déjeuner' }));
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(onSubmit.mock.calls[0][0].meal.items[0].values.fiber).toBe(6);
+    });
     it('annonce le changement de moment dû à un favori', async () => {
       mocks.favorites = {
-        data: [{ id: 'fav1', name: 'Bol', defaultSlot: 'dinner', items: [OATS_60G] }],
+        data: {
+          favorites: [{ id: 'fav1', name: 'Bol', defaultSlot: 'dinner', items: [OATS_60G] }],
+          unreadable: [],
+        },
       };
       setup({ mode: 'add', date: TODAY, slot: 'lunch' });
       await userEvent.click(screen.getByRole('tab', { name: 'Favoris' }));

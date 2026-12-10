@@ -32,7 +32,7 @@ vi.mock('../data/repos', () => ({
         }),
     },
     foods: { list: () => Promise.resolve(FOODS) },
-    favorites: { list: () => Promise.resolve([]), create: vi.fn() },
+    favorites: { list: () => Promise.resolve({ favorites: [], unreadable: [] }), create: vi.fn() },
     meals: {
       listBetween: (from: string, to: string) =>
         Promise.resolve(mocks.meals.filter((m) => m.eatenOn >= from && m.eatenOn <= to)),
@@ -162,7 +162,11 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Bilan' }));
     expect(await screen.findByRole('heading', { name: 'Bilan' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: 'Réglages' }));
-    expect(await screen.findByRole('button', { name: 'Se déconnecter' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Réglages' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Compte/ })).toHaveAttribute(
+      'href',
+      '#/reglages/compte',
+    );
     await userEvent.click(screen.getByRole('link', { name: 'Jour' }));
     expect(await screen.findByRole('heading', { name: 'Aujourd’hui' })).toBeInTheDocument();
   });

@@ -9,21 +9,34 @@ import {
   queryKeys,
   useCreateFavorite,
   useDaySummaries,
+  useDeleteFavorite,
+  useDeleteFood,
+  useDeleteGoal,
   useDeleteMeal,
   useFavorites,
   useFoods,
   useGoals,
   useMealsBetween,
   useProfile,
+  useRenameFavorite,
+  useSaveFood,
   useSaveGoal,
+  useSetFoodArchived,
   useSaveMeal,
+  useUpdateProfile,
 } from './queries';
 
 const repos = vi.hoisted(() => ({
-  profile: { get: vi.fn() },
-  goals: { list: vi.fn(), save: vi.fn() },
-  foods: { list: vi.fn() },
-  favorites: { list: vi.fn(), create: vi.fn() },
+  profile: { get: vi.fn(), update: vi.fn() },
+  goals: { list: vi.fn(), save: vi.fn(), remove: vi.fn() },
+  foods: {
+    list: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    setArchived: vi.fn(),
+    remove: vi.fn(),
+  },
+  favorites: { list: vi.fn(), create: vi.fn(), rename: vi.fn(), remove: vi.fn() },
   meals: { listBetween: vi.fn(), save: vi.fn(), remove: vi.fn() },
   summaries: { listBetween: vi.fn() },
 }));
@@ -84,6 +97,51 @@ describe('queries', () => {
   });
 });
 
+describe('useDeleteGoal', () => {
+  it('retire l’objectif du cache puis relit les objectifs', async () => {
+    repos.goals.remove.mockResolvedValue(undefined);
+    repos.goals.list.mockResolvedValue([GOAL_A]);
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.goals, [GOAL_A, GOAL_B]);
+    const { result } = renderHook(() => useDeleteGoal(), { wrapper });
+    await act(() => result.current.mutateAsync(GOAL_B.effectiveFrom));
+    expect(repos.goals.remove).toHaveBeenCalledWith(GOAL_B.effectiveFrom);
+    expect(client.getQueryData(queryKeys.goals)).toEqual([GOAL_A]);
+    expect(client.getQueryState(queryKeys.goals)?.isInvalidated).toBe(true);
+  });
+  it('laisse le cache intact si la suppression échoue', async () => {
+    repos.goals.remove.mockRejectedValue(new Error('boom'));
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.goals, [GOAL_A, GOAL_B]);
+    const { result } = renderHook(() => useDeleteGoal(), { wrapper });
+    await act(() => result.current.mutateAsync(GOAL_B.effectiveFrom).catch(() => undefined));
+    expect(client.getQueryData(queryKeys.goals)).toEqual([GOAL_A, GOAL_B]);
+  });
+});
+
+describe('useUpdateProfile', () => {
+  const PROFILE = {
+    userId: 'u1',
+    displayName: 'Théo',
+    tolerances: { kcalPct: 10, macroPct: 15 },
+    extraNutrients: [],
+    consentedAt: '2026-12-08T10:00:00+00:00',
+  };
+  it('remplace le profil en cache par le profil enregistré', async () => {
+    const saved = { ...PROFILE, tolerances: { kcalPct: 12, macroPct: 20 } };
+    repos.profile.update.mockResolvedValue(saved);
+    repos.profile.get.mockResolvedValue(saved);
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.profile, PROFILE);
+    const { result } = renderHook(() => useUpdateProfile(), { wrapper });
+    const patch = { tolerances: { kcalPct: 12, macroPct: 20 } };
+    await act(() => result.current.mutateAsync({ userId: 'u1', patch }));
+    expect(repos.profile.update).toHaveBeenCalledWith('u1', patch);
+    expect(client.getQueryData(queryKeys.profile)).toEqual(saved);
+    expect(client.getQueryState(queryKeys.profile)?.isInvalidated).toBe(true);
+  });
+});
+
 const WEEK = queryKeys.mealsBetween('2026-12-07', '2026-12-13');
 const NEXT_WEEK = queryKeys.mealsBetween('2026-12-14', '2026-12-20');
 const BREAKFAST: Meal = {
@@ -118,14 +176,15 @@ function deferred<T>() {
 describe('lectures', () => {
   it('useFoods, useFavorites et useMealsBetween lisent leurs repositories', async () => {
     repos.foods.list.mockResolvedValue(['aliment']);
-    repos.favorites.list.mockResolvedValue(['favori']);
+    const favoriteList = { favorites: ['favori'], unreadable: [] };
+    repos.favorites.list.mockResolvedValue(favoriteList);
     repos.meals.listBetween.mockResolvedValue([BREAKFAST]);
     const { wrapper } = wrapperFor();
     const foods = renderHook(() => useFoods(), { wrapper });
     const favorites = renderHook(() => useFavorites(), { wrapper });
     const meals = renderHook(() => useMealsBetween('2026-12-07', '2026-12-13'), { wrapper });
     await waitFor(() => expect(foods.result.current.data).toEqual(['aliment']));
-    await waitFor(() => expect(favorites.result.current.data).toEqual(['favori']));
+    await waitFor(() => expect(favorites.result.current.data).toEqual(favoriteList));
     await waitFor(() => expect(meals.result.current.data).toEqual([BREAKFAST]));
     expect(repos.meals.listBetween).toHaveBeenCalledWith('2026-12-07', '2026-12-13');
   });
@@ -223,6 +282,87 @@ describe('useCreateFavorite', () => {
     const { result } = renderHook(() => useCreateFavorite({ onError }), { wrapper });
     act(() => result.current.mutate({ name: 'x', defaultSlot: null, items: [] }));
     await waitFor(() => expect(onError).toHaveBeenCalled());
+  });
+});
+
+describe('renommer et supprimer un favori', () => {
+  it('useRenameFavorite appelle le repository puis relit les favoris', async () => {
+    repos.favorites.rename.mockResolvedValue({ id: 'fav1' });
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.favorites, { favorites: [], unreadable: [] });
+    const { result } = renderHook(() => useRenameFavorite(), { wrapper });
+    await act(() => result.current.mutateAsync({ id: 'fav1', name: 'Nouveau' }));
+    expect(repos.favorites.rename).toHaveBeenCalledWith('fav1', 'Nouveau');
+    expect(client.getQueryState(queryKeys.favorites)?.isInvalidated).toBe(true);
+  });
+  it('useDeleteFavorite appelle le repository puis relit les favoris', async () => {
+    repos.favorites.remove.mockResolvedValue(undefined);
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.favorites, { favorites: [], unreadable: [] });
+    const { result } = renderHook(() => useDeleteFavorite(), { wrapper });
+    await act(() => result.current.mutateAsync('fav1'));
+    expect(repos.favorites.remove).toHaveBeenCalledWith('fav1');
+    expect(client.getQueryState(queryKeys.favorites)?.isInvalidated).toBe(true);
+  });
+});
+
+describe('mutations d’aliments', () => {
+  const INPUT = {
+    name: 'Skyr',
+    category: 'laitiers' as const,
+    per100g: { kcal: 57, protein: 10, fat: 0.2, carbs: 3.6 },
+    defaultPortionG: null,
+  };
+
+  it('useSaveFood crée sans id puis relit les aliments', async () => {
+    repos.foods.create.mockResolvedValue({ id: 'f1' });
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.foods, []);
+    const { result } = renderHook(() => useSaveFood(), { wrapper });
+    await act(() => result.current.mutateAsync({ input: INPUT }));
+    expect(repos.foods.create).toHaveBeenCalledWith(INPUT);
+    expect(repos.foods.update).not.toHaveBeenCalled();
+    expect(client.getQueryState(queryKeys.foods)?.isInvalidated).toBe(true);
+  });
+  it('useSaveFood modifie avec un id', async () => {
+    repos.foods.update.mockResolvedValue({ id: 'f1' });
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.foods, []);
+    const { result } = renderHook(() => useSaveFood(), { wrapper });
+    await act(() => result.current.mutateAsync({ id: 'f1', input: INPUT }));
+    expect(repos.foods.update).toHaveBeenCalledWith('f1', INPUT);
+    expect(repos.foods.create).not.toHaveBeenCalled();
+    expect(client.getQueryState(queryKeys.foods)?.isInvalidated).toBe(true);
+  });
+  it('useSetFoodArchived archive puis relit les aliments', async () => {
+    repos.foods.setArchived.mockResolvedValue({ id: 'f1' });
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.foods, []);
+    const { result } = renderHook(() => useSetFoodArchived(), { wrapper });
+    await act(() => result.current.mutateAsync({ id: 'f1', archived: true }));
+    expect(repos.foods.setArchived).toHaveBeenCalledWith('f1', true);
+    expect(client.getQueryState(queryKeys.foods)?.isInvalidated).toBe(true);
+  });
+  it('useDeleteFood renvoie le résultat du repository puis relit les aliments', async () => {
+    repos.foods.remove.mockResolvedValue('archived');
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.foods, []);
+    const { result } = renderHook(() => useDeleteFood(), { wrapper });
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.mutateAsync('f1');
+    });
+    expect(outcome).toBe('archived');
+    expect(repos.foods.remove).toHaveBeenCalledWith('f1');
+    expect(client.getQueryState(queryKeys.foods)?.isInvalidated).toBe(true);
+  });
+  it('laisse les aliments intacts si l’enregistrement échoue', async () => {
+    repos.foods.create.mockRejectedValue(new Error('refus'));
+    const { client, wrapper } = wrapperFor();
+    client.setQueryData(queryKeys.foods, []);
+    const { result } = renderHook(() => useSaveFood(), { wrapper });
+    await act(() => result.current.mutateAsync({ input: INPUT }).catch(() => undefined));
+    expect(client.getQueryState(queryKeys.foods)?.isInvalidated).toBe(false);
   });
 });
 

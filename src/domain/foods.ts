@@ -69,3 +69,26 @@ export function searchFoods(foods: readonly Food[], query: string): Food[] {
     )
     .map(({ food }) => food);
 }
+
+export interface FoodFilter {
+  query: string;
+  category: FoodCategory | 'all';
+  showArchived: boolean;
+}
+
+/** Liste de Mes aliments : filtres cumulés, ordre alphabétique français. */
+export function filterFoods(
+  foods: readonly Food[],
+  { query, category, showArchived }: FoodFilter,
+): Food[] {
+  const normalized = normalizeSearch(query);
+  const words = normalized === '' ? [] : normalized.split(' ');
+  return foods
+    .filter((food) => showArchived || !food.archived)
+    .filter((food) => category === 'all' || food.category === category)
+    .filter((food) => {
+      const name = normalizeSearch(food.name);
+      return words.every((word) => name.includes(word));
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+}

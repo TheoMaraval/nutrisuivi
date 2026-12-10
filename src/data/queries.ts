@@ -10,6 +10,8 @@ import type { Meal, MealInput } from '../domain/meals';
 import type { Nutrients } from '../domain/nutrients';
 import type { IsoDate } from '../domain/period';
 import type { FavoriteInput } from './favoritesRepo';
+import type { DeleteFoodResult, FoodInput } from './foodsRepo';
+import type { Profile, ProfileUpdate } from './profileRepo';
 import { getRepos } from './repos';
 
 /**
@@ -77,6 +79,39 @@ export function useDaySummaries(from: IsoDate, to: IsoDate) {
   });
 }
 
+export interface SaveFoodInput {
+  /** Absent : création. */
+  id?: string;
+  input: FoodInput;
+}
+
+/** Mutation d'aliment : relit la liste ensuite (repas et favoris gardent leurs valeurs figées). */
+function useFoodsMutation<TVariables, TResult>(
+  mutationFn: (variables: TVariables) => Promise<TResult>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.foods }),
+  });
+}
+
+export function useSaveFood() {
+  return useFoodsMutation(({ id, input }: SaveFoodInput) =>
+    id ? getRepos().foods.update(id, input) : getRepos().foods.create(input),
+  );
+}
+
+export function useSetFoodArchived() {
+  return useFoodsMutation(({ id, archived }: { id: string; archived: boolean }) =>
+    getRepos().foods.setArchived(id, archived),
+  );
+}
+
+export function useDeleteFood() {
+  return useFoodsMutation((id: string): Promise<DeleteFoodResult> => getRepos().foods.remove(id));
+}
+
 export interface SaveGoalInput {
   effectiveFrom: IsoDate;
   values: Nutrients;
@@ -99,6 +134,36 @@ export function useSaveGoal() {
         ),
       );
       return queryClient.invalidateQueries({ queryKey: queryKeys.goals });
+    },
+  });
+}
+
+export function useDeleteGoal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (effectiveFrom: IsoDate) => getRepos().goals.remove(effectiveFrom),
+    onSuccess: (_, effectiveFrom) => {
+      queryClient.setQueryData<Goal[]>(queryKeys.goals, (old = []) =>
+        old.filter((goal) => goal.effectiveFrom !== effectiveFrom),
+      );
+      return queryClient.invalidateQueries({ queryKey: queryKeys.goals });
+    },
+  });
+}
+
+export interface UpdateProfileInput {
+  userId: string;
+  patch: ProfileUpdate;
+}
+
+/** Tolérances et nutriments suivis : calendrier, bandeau et bilan se recolorent aussitôt. */
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, patch }: UpdateProfileInput) => getRepos().profile.update(userId, patch),
+    onSuccess: (saved) => {
+      queryClient.setQueryData<Profile>(queryKeys.profile, saved);
+      return queryClient.invalidateQueries({ queryKey: queryKeys.profile });
     },
   });
 }
@@ -246,4 +311,24 @@ export function useCreateFavorite({ onError }: MutationFeedback = {}) {
     onError: (error) => onError?.(error),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.favorites }),
   });
+}
+
+function useFavoritesMutation<TVariables, TResult>(
+  mutationFn: (variables: TVariables) => Promise<TResult>,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.favorites }),
+  });
+}
+
+export function useRenameFavorite() {
+  return useFavoritesMutation(({ id, name }: { id: string; name: string }) =>
+    getRepos().favorites.rename(id, name),
+  );
+}
+
+export function useDeleteFavorite() {
+  return useFavoritesMutation((id: string) => getRepos().favorites.remove(id));
 }

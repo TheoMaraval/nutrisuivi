@@ -1,9 +1,9 @@
 import type { Goal } from '../domain/goals';
-import type { Nutrients } from '../domain/nutrients';
+import { EXTRA_NUTRIENTS, type Nutrients } from '../domain/nutrients';
 import { isIsoDate, type IsoDate } from '../domain/period';
 import { nutrientsFromColumns, nutrientsToColumns } from './columns';
 import type { Database } from './database.types';
-import { DataError, GENERIC_ERROR, unwrap } from './errors';
+import { DataError, ensureOk, GENERIC_ERROR, unwrap } from './errors';
 import type { AppSupabaseClient } from './supabaseClient';
 
 type GoalRow = Database['public']['Tables']['goals']['Row'];
@@ -16,8 +16,18 @@ export function toGoal(row: GoalRow): Goal {
   }
   return {
     effectiveFrom: row.effective_from,
-    values: nutrientsFromColumns(row),
+    values: withoutZeroExtras(nutrientsFromColumns(row)),
   };
+}
+
+/** Un objectif de supplément à 0 est traité comme absent, partout (comme dans le formulaire). */
+function withoutZeroExtras(values: Nutrients): Nutrients {
+  const result = { ...values };
+  for (const key of EXTRA_NUTRIENTS) {
+    const value = result[key];
+    if (value != null && value <= 0) result[key] = null;
+  }
+  return result;
 }
 
 export function createGoalsRepo(client: AppSupabaseClient) {
@@ -43,6 +53,14 @@ export function createGoalsRepo(client: AppSupabaseClient) {
           .single(),
       );
       return toGoal(row);
+    },
+
+    /** Supprime l'objectif de cette date d'effet (l'écran garde toujours au moins un objectif). */
+    async remove(effectiveFrom: IsoDate): Promise<void> {
+      if (!isIsoDate(effectiveFrom)) {
+        throw new RangeError(`Date d'effet invalide : « ${effectiveFrom} »`);
+      }
+      ensureOk(await client.from('goals').delete().eq('effective_from', effectiveFrom));
     },
   };
 }

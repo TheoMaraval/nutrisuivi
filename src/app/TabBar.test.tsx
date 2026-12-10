@@ -45,6 +45,13 @@ describe('TabBar', () => {
   });
 });
 
+describe('TabBar — sous-pages', () => {
+  it('l’onglet Réglages reste actif dans une sous-page', () => {
+    renderAt('/reglages/objectifs');
+    expect(screen.getByRole('link', { name: 'Réglages' })).toHaveAttribute('aria-current', 'page');
+  });
+});
+
 describe('viewedDay', () => {
   it('ne retient qu’un jour passé valide', () => {
     expect(viewedDay('/', '2026-12-09')).toBe('2026-12-09');

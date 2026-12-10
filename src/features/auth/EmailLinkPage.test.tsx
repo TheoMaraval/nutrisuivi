@@ -8,6 +8,11 @@ import { EmailLinkPage, INCOMPLETE_LINK } from './EmailLinkPage';
 const auth = vi.hoisted(() => ({ verifyEmailLink: vi.fn() }));
 vi.mock('../../data/repos', () => ({ getRepos: () => ({ auth }) }));
 
+const authState = vi.hoisted(() => ({
+  session: null as { user: { email: string } } | null,
+}));
+vi.mock('./AuthProvider', () => ({ useAuth: () => authState }));
+
 function renderAt(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -20,9 +25,23 @@ function renderAt(path: string) {
   );
 }
 
-beforeEach(() => auth.verifyEmailLink.mockReset().mockResolvedValue(undefined));
+beforeEach(() => {
+  auth.verifyEmailLink.mockReset().mockResolvedValue(undefined);
+  authState.session = null;
+});
 
 describe('EmailLinkPage', () => {
+  it('prévient de la bascule de compte quand on est déjà connecté', () => {
+    authState.session = { user: { email: 'moi@exemple.fr' } };
+    renderAt('/lien?token_hash=abc&type=email');
+    expect(screen.getByText(/Tu es connecté avec moi@exemple\.fr/)).toHaveTextContent(
+      'tu basculeras sur celui-ci',
+    );
+  });
+  it('n’avertit pas quand on est déconnecté', () => {
+    renderAt('/lien?token_hash=abc&type=email');
+    expect(screen.queryByText(/Tu es connecté avec/)).not.toBeInTheDocument();
+  });
   it('ne valide rien à l’ouverture : un analyseur de liens ne consomme pas le lien', () => {
     renderAt('/lien?token_hash=abc&type=email');
     expect(screen.getByRole('heading', { name: 'Confirme ton adresse' })).toBeInTheDocument();

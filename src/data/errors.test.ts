@@ -4,6 +4,7 @@ import {
   DataError,
   ensureOk,
   GENERIC_ERROR,
+  isEmailNotConfirmed,
   SIGNUP_FAILED_ERROR,
   unwrap,
   userMessage,
@@ -81,6 +82,20 @@ describe('authErrorMessage', () => {
   it('ne se laisse pas tromper par les propriétés héritées et renvoie le message générique', () => {
     expect(authErrorMessage({ code: 'toString' })).toBe(GENERIC_ERROR);
     expect(authErrorMessage({})).toBe(GENERIC_ERROR);
+  });
+});
+
+describe('isEmailNotConfirmed', () => {
+  it('reconnaît une connexion refusée faute de confirmation', () => {
+    const error = new DataError('x', { cause: { code: 'email_not_confirmed' } });
+    expect(isEmailNotConfirmed(error)).toBe(true);
+  });
+  it('faux pour les autres erreurs', () => {
+    expect(
+      isEmailNotConfirmed(new DataError('x', { cause: { code: 'invalid_credentials' } })),
+    ).toBe(false);
+    expect(isEmailNotConfirmed(new DataError('x'))).toBe(false);
+    expect(isEmailNotConfirmed(new Error('x'))).toBe(false);
   });
 });
 
