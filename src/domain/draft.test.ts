@@ -194,7 +194,7 @@ describe('repas', () => {
     expect(draftError(LINES)).toBeNull();
   });
   it('refuse une quantité hors des limites de la base', () => {
-    const message = 'Chaque quantité doit être comprise entre 0 et 5\u202f000 g.';
+    const message = 'Chaque quantité doit être comprise entre 0 et 5\u202f000\u00a0g.';
     expect(MAX_QUANTITY_G).toBe(5000);
     expect(draftError([foodLine('a', OATS, MAX_QUANTITY_G + 1)])).toBe(message);
     expect(draftError([{ ...foodLine('a', OATS, 60), quantityG: 0 }])).toBe(message);

@@ -78,11 +78,11 @@ describe('QuickEntryForm', () => {
     render(<QuickEntryForm onAdd={vi.fn()} />);
     for (const label of ['Protéines (g)', 'Lipides (g)', 'Glucides (g)']) {
       expect(screen.getByRole('textbox', { name: label })).toHaveAccessibleDescription(
-        'Une macro laissée vide compte 0 g.',
+        'Une macro laissée vide compte 0\u00a0g.',
       );
     }
     expect(screen.getByRole('textbox', { name: 'Énergie (kcal)' })).not.toHaveAccessibleDescription(
-      'Une macro laissée vide compte 0 g.',
+      'Une macro laissée vide compte 0\u00a0g.',
     );
   });
   it('accepte la virgule décimale', async () => {

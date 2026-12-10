@@ -30,20 +30,22 @@ describe('MealList', () => {
     expect(screen.getByText('5 saisies')).toBeInTheDocument();
     const rows = screen.getAllByRole('button', { name: /^Modifier : / });
     expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Modifier : Flocons d’avoine, 220 kcal',
-      'Modifier : Café au lait, 60 kcal',
-      'Modifier : Pomme, 80 kcal',
-      'Modifier : Soupe, Pain, 420 kcal',
+      'Modifier : Flocons d’avoine, 220\u00a0kcal',
+      'Modifier : Café au lait, 60\u00a0kcal',
+      'Modifier : Pomme, 80\u00a0kcal',
+      'Modifier : Soupe, Pain, 420\u00a0kcal',
     ]);
   });
   it('ouvre un repas au toucher', async () => {
     const { onEdit } = renderList();
-    await userEvent.click(screen.getByRole('button', { name: 'Modifier : Pomme, 80 kcal' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Modifier : Pomme, 80\u00a0kcal' }));
     expect(onEdit).toHaveBeenCalledWith(SNACK);
   });
   it('supprime un repas glissé vers la gauche', () => {
     const { onDelete } = renderList();
-    const row = screen.getByRole('button', { name: 'Modifier : Pomme, 80 kcal' }).parentElement!;
+    const row = screen.getByRole('button', {
+      name: 'Modifier : Pomme, 80\u00a0kcal',
+    }).parentElement!;
     fireEvent.pointerDown(row, { clientX: 300, clientY: 10, pointerId: 1 });
     fireEvent.pointerMove(row, { clientX: 120, clientY: 12, pointerId: 1 });
     fireEvent.pointerUp(row, { clientX: 120, clientY: 12, pointerId: 1 });
@@ -67,21 +69,21 @@ describe('MealList', () => {
     it('passe au titre « Repas » quand le repas qui avait le focus disparaît', () => {
       const h = handlers();
       const { rerender } = render(<MealList meals={MEALS} isToday {...h} />);
-      screen.getByRole('button', { name: 'Modifier : Pomme, 80 kcal' }).focus();
+      screen.getByRole('button', { name: 'Modifier : Pomme, 80\u00a0kcal' }).focus();
       rerender(<MealList meals={[DINNER, COFFEE, BREAKFAST]} isToday {...h} />);
       expect(screen.getByRole('heading', { name: 'Repas' })).toHaveFocus();
     });
     it('passe au titre aussi quand le dernier repas du jour disparaît', () => {
       const h = handlers();
       const { rerender } = render(<MealList meals={[SNACK]} isToday {...h} />);
-      screen.getByRole('button', { name: 'Modifier : Pomme, 80 kcal' }).focus();
+      screen.getByRole('button', { name: 'Modifier : Pomme, 80\u00a0kcal' }).focus();
       rerender(<MealList meals={[]} isToday {...h} />);
       expect(screen.getByRole('heading', { name: 'Repas' })).toHaveFocus();
     });
     it('ne déplace pas le focus quand un autre repas disparaît', () => {
       const h = handlers();
       const { rerender } = render(<MealList meals={MEALS} isToday {...h} />);
-      const dinner = screen.getByRole('button', { name: 'Modifier : Soupe, Pain, 420 kcal' });
+      const dinner = screen.getByRole('button', { name: 'Modifier : Soupe, Pain, 420\u00a0kcal' });
       dinner.focus();
       rerender(<MealList meals={[DINNER, COFFEE, BREAKFAST]} isToday {...h} />);
       expect(dinner).toHaveFocus();

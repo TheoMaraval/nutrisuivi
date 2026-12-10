@@ -30,7 +30,7 @@ function foodColumns(input: FoodInput) {
 export function toFood(row: FoodRow): Food {
   if (!isFoodCategory(row.category)) {
     throw new DataError(GENERIC_ERROR, {
-      cause: new RangeError(`Catégorie inconnue : « ${row.category} »`),
+      cause: new RangeError(`Catégorie inconnue : « ${row.category} »`),
     });
   }
   return {
@@ -75,7 +75,7 @@ export function createFoodsRepo(client: AppSupabaseClient) {
       const result = unwrap(await client.rpc('delete_food', { p_id: id }));
       if (result !== 'archived' && result !== 'deleted') {
         throw new DataError(GENERIC_ERROR, {
-          cause: new RangeError(`Réponse inattendue de delete_food : « ${String(result)} »`),
+          cause: new RangeError(`Réponse inattendue de delete_food : « ${String(result)} »`),
         });
       }
       return result;

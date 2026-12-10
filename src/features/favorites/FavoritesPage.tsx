@@ -37,7 +37,7 @@ const ICON_BUTTON_CLASS =
 function favoriteDetail(favorite: Favorite): string {
   const count = favorite.items.length;
   const slot = favorite.defaultSlot ? SLOT_LABELS[favorite.defaultSlot] : 'Tout moment';
-  return `${slot} · ${count} ligne${count > 1 ? 's' : ''} · ${formatNumber(itemsTotals(favorite.items).kcal)} kcal`;
+  return `${slot} · ${count} ligne${count > 1 ? 's' : ''} · ${formatNumber(itemsTotals(favorite.items).kcal)} kcal`;
 }
 
 /** Panneau de renommage ; monté avec `key={favorite.id}` pour repartir du nom courant. */
@@ -156,7 +156,7 @@ export function FavoritesPage() {
     setDeleteError(null);
     try {
       await deleteFavorite.mutateAsync(toDelete.id);
-      toast({ message: `« ${toDelete.name} » supprimé.` });
+      toast({ message: `« ${toDelete.name} » supprimé.` });
       // Le panneau se ferme d'abord (il rend le focus au bouton supprimé, qui n'existe plus), puis
       // le focus va sur le compteur, cible stable de la page.
       flushSync(() => setToDelete(null));
@@ -171,7 +171,7 @@ export function FavoritesPage() {
   return (
     <SettingsSubpage title="Mes favoris">
       <p className="text-sm text-mut">
-        Pour créer un favori, coche « Enregistrer comme favori » en ajoutant un repas.
+        Pour créer un favori, coche « Enregistrer comme favori » en ajoutant un repas.
       </p>
       <p ref={status} role="status" tabIndex={-1} className="text-sm font-semibold outline-none">
         {statusText}
@@ -255,7 +255,7 @@ export function FavoritesPage() {
         onConfirm={() => void confirmDelete()}
         onClose={() => setToDelete(null)}
       >
-        {toDelete ? `« ${toDelete.name} » sera supprimé. ` : ''}Tes repas déjà saisis ne changent
+        {toDelete ? `« ${toDelete.name} » sera supprimé. ` : ''}Tes repas déjà saisis ne changent
         pas.
       </ConfirmDialog>
     </SettingsSubpage>

@@ -213,15 +213,15 @@ export function EntryForm({
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-sm font-semibold text-mut">Total du repas</p>
-        <p className="font-head text-xl font-bold tabular-nums">{formatNumber(totals.kcal)} kcal</p>
+        <p className="font-head text-xl font-bold tabular-nums">{formatNumber(totals.kcal)} kcal</p>
       </div>
       <p className="-mt-2 text-right text-xs font-semibold text-mut tabular-nums">
         <span aria-hidden>P</span>
-        <span className="sr-only">Protéines</span> {formatNutrient('protein', totals.protein)} g ·{' '}
+        <span className="sr-only">Protéines</span> {formatNutrient('protein', totals.protein)} g ·{' '}
         <span aria-hidden>L</span>
-        <span className="sr-only">Lipides</span> {formatNutrient('fat', totals.fat)} g ·{' '}
+        <span className="sr-only">Lipides</span> {formatNutrient('fat', totals.fat)} g ·{' '}
         <span aria-hidden>G</span>
-        <span className="sr-only">Glucides</span> {formatNutrient('carbs', totals.carbs)} g
+        <span className="sr-only">Glucides</span> {formatNutrient('carbs', totals.carbs)} g
       </p>
       {problem && (
         <FormAlert key={attempts} tone="error">

@@ -59,10 +59,10 @@ describe('LineEditor', () => {
       name: 'Protéines : valeur corrigée, rétablir le calcul automatique',
     });
     expect(reset).toHaveTextContent('corrigé');
-    await userEvent.click(screen.getByRole('button', { name: 'Plus 10 g' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Plus 10\u00a0g' }));
     expect(field('Protéines (g)')).toHaveValue('10');
     expect(field('Énergie (kcal)')).toHaveValue('257'); // 70 g : 256,9 kcal
-    await userEvent.click(screen.getByRole('button', { name: 'Moins 10 g' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Moins 10\u00a0g' }));
     await userEvent.click(reset);
     expect(field('Protéines (g)')).toHaveValue('8,1');
     expect(screen.queryByRole('button', { name: /rétablir le calcul automatique/ })).toBeNull();
@@ -104,7 +104,7 @@ describe('LineEditor', () => {
     };
     render(<Harness initial={lost} />);
     expect(screen.getByText('60 g · Aliment introuvable : valeurs figées.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Plus 10 g' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Plus 10\u00a0g' })).toBeNull();
     expect(screen.queryByRole('button', { name: /rétablir le calcul automatique/ })).toBeNull();
     expect(field('Énergie (kcal)')).toHaveValue('220');
   });
@@ -153,7 +153,7 @@ describe('LineEditor : valeurs en erreur', () => {
     render(<Harness initial={foodLine('l1', OATS, 60)} onInvalidChange={onInvalidChange} />);
     await userEvent.clear(field('Protéines (g)'));
     expect(onInvalidChange).toHaveBeenLastCalledWith(true);
-    await userEvent.click(screen.getByRole('button', { name: 'Plus 10 g' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Plus 10\u00a0g' }));
     expect(field('Protéines (g)')).toHaveValue('9,5');
     expect(onInvalidChange.mock.calls).toEqual([[true], [false]]);
   });
@@ -175,7 +175,7 @@ describe('LineSummary', () => {
     const onRemove = vi.fn();
     render(<LineSummary line={foodLine('l1', OATS, 60)} onEdit={onEdit} onRemove={onRemove} />);
     await userEvent.click(
-      screen.getByRole('button', { name: 'Modifier Flocons d’avoine, 60 g, 220 kcal' }),
+      screen.getByRole('button', { name: 'Modifier Flocons d’avoine, 60\u00a0g, 220\u00a0kcal' }),
     );
     await userEvent.click(screen.getByRole('button', { name: 'Retirer Flocons d’avoine' }));
     expect(onEdit).toHaveBeenCalled();

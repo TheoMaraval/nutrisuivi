@@ -65,9 +65,9 @@ function MacroRow({ nutrient, value, goal }: MacroRowProps) {
   const { from, to } = nutrientColor(nutrient);
   const label = NUTRIENT_LABELS[nutrient];
   const spokenGoal =
-    target === null ? 'sans objectif' : `objectif ${formatNutrient(nutrient, target)} g`;
+    target === null ? 'sans objectif' : `objectif ${formatNutrient(nutrient, target)} g`;
   const spokenValue =
-    value === null ? 'pas de moyenne' : `${formatNutrient(nutrient, value)} g en moyenne`;
+    value === null ? 'pas de moyenne' : `${formatNutrient(nutrient, value)} g en moyenne`;
   const after =
     target !== null
       ? ` / ${formatNutrient(nutrient, target)}${NBSP}g`

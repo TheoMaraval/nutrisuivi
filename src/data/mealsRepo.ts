@@ -14,7 +14,7 @@ export function toMeal(row: MealWithItems): Meal {
   const { eaten_on: eatenOn, slot } = row;
   if (!isIsoDate(eatenOn) || !isMealSlot(slot)) {
     throw new DataError(GENERIC_ERROR, {
-      cause: new RangeError(`Repas invalide : « ${eatenOn} » / « ${slot} »`),
+      cause: new RangeError(`Repas invalide : « ${eatenOn} » / « ${slot} »`),
     });
   }
   return {

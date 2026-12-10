@@ -65,10 +65,12 @@ describe('DayPage', () => {
     expect(screen.getByText('Mercredi 9 décembre')).toBeInTheDocument();
     expect(screen.getByText('Semaine du 7 décembre')).toBeInTheDocument();
     expect(mocks.range).toHaveBeenCalledWith('2026-12-07', '2026-12-13');
-    expect(screen.getByRole('img', { name: /^Énergie : 220 sur 1\s650 kcal/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: /^Énergie : 220 sur 1\s650\u00a0kcal/ }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/^1\s430$/)).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Modifier : Flocons d’avoine, 220 kcal' }),
+      screen.getByRole('button', { name: 'Modifier : Flocons d’avoine, 220\u00a0kcal' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Pizza/ })).toBeNull();
     expect(screen.getByRole('link', { name: 'Mardi 8 décembre, Écart' })).toBeInTheDocument();
@@ -79,7 +81,9 @@ describe('DayPage', () => {
     expect(screen.getByText('Mardi 8 décembre')).toBeInTheDocument();
     expect(screen.queryByText('Bonjour Théo')).toBeNull();
     expect(screen.getByRole('link', { name: 'Aujourd’hui' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('button', { name: 'Modifier : Pizza, 900 kcal' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Modifier : Pizza, 900\u00a0kcal' }),
+    ).toBeInTheDocument();
   });
   it('charge la semaine d’un jour plus ancien', () => {
     mocks.meals = { data: [], isError: false };
@@ -146,7 +150,7 @@ describe('DayPage', () => {
   it('ouvre le panneau pour modifier un repas ou en ajouter un au jour affiché', async () => {
     renderAt('/');
     await userEvent.click(
-      screen.getByRole('button', { name: 'Modifier : Flocons d’avoine, 220 kcal' }),
+      screen.getByRole('button', { name: 'Modifier : Flocons d’avoine, 220\u00a0kcal' }),
     );
     expect(mocks.entry.openEdit).toHaveBeenCalledWith(BREAKFAST);
     mocks.meals = { data: [], isError: false };

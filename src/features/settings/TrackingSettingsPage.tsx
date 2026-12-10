@@ -124,7 +124,7 @@ function TrackingForm({ profile }: { profile: Profile }) {
           />
         </div>
         <p className="text-sm text-mut">
-          Vert : écart d’au plus {kcalPct} % sur les kcal et {macroPct} % sur chaque macro. Orange :
+          Vert : écart d’au plus {kcalPct} % sur les kcal et {macroPct} % sur chaque macro. Orange :
           jusqu’au double. Rouge : au-delà.
         </p>
       </SettingsCard>

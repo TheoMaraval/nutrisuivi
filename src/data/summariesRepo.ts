@@ -13,7 +13,7 @@ type SummaryRow = Database['public']['Functions']['daily_summaries']['Returns'][
 export function toDayTotals(row: SummaryRow): DayTotals {
   if (!isIsoDate(row.day)) {
     throw new DataError(GENERIC_ERROR, {
-      cause: new RangeError(`Jour invalide : « ${row.day} »`),
+      cause: new RangeError(`Jour invalide : « ${row.day} »`),
     });
   }
   return {

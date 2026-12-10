@@ -31,7 +31,7 @@ describe('FoodPicker', () => {
     await userEvent.type(search, 'flocons');
     expect(
       screen.getByRole('button', {
-        name: 'Ajouter Flocons d’avoine, Féculents et céréales, 367 kcal pour 100 g',
+        name: 'Ajouter Flocons d’avoine, Féculents et céréales, 367\u00a0kcal pour 100\u00a0g',
       }),
     ).toBeInTheDocument();
   });

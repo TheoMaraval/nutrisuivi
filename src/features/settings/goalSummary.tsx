@@ -8,13 +8,13 @@ const MACRO_LETTERS = [
 ] as const;
 
 function parts(values: Nutrients, extras: readonly ExtraNutrient[], short: boolean): string[] {
-  const list = [`${formatNumber(values.kcal)} kcal`];
+  const list = [`${formatNumber(values.kcal)} kcal`];
   for (const [key, letter] of MACRO_LETTERS) {
-    list.push(`${short ? letter : NUTRIENT_LABELS[key]} ${formatNutrient(key, values[key])} g`);
+    list.push(`${short ? letter : NUTRIENT_LABELS[key]} ${formatNutrient(key, values[key])} g`);
   }
   for (const key of extras) {
     const value = values[key];
-    if (value != null) list.push(`${NUTRIENT_LABELS[key]} ${formatNutrient(key, value)} g`);
+    if (value != null) list.push(`${NUTRIENT_LABELS[key]} ${formatNutrient(key, value)} g`);
   }
   return list;
 }

@@ -70,7 +70,7 @@ export function SettingsPage() {
           to="/reglages/aliments"
           icon={Apple}
           label="Mes aliments"
-          detail="Valeurs pour 100 g, portions"
+          detail="Valeurs pour 100 g, portions"
         />
         <SettingsLink
           to="/reglages/favoris"

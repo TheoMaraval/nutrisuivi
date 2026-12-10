@@ -13,6 +13,11 @@ export default tseslint.config(
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
+      // Espaces insécables littérales voulues dans les textes (typographie française, plan 7).
+      'no-irregular-whitespace': [
+        'error',
+        { skipStrings: true, skipTemplates: true, skipJSXText: true, skipComments: false },
+      ],
     },
   },
   {

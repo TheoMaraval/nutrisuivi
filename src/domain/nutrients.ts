@@ -93,7 +93,7 @@ export function roundTotals(values: Nutrients): Nutrients {
 
 export function withValue(values: Nutrients, key: NutrientKey, value: number | null): Nutrients {
   if (value === null && !isExtraNutrient(key)) {
-    throw new TypeError(`La valeur « ${key} » ne peut pas être inconnue.`);
+    throw new TypeError(`La valeur « ${key} » ne peut pas être inconnue.`);
   }
   return { ...values, [key]: value } as Nutrients;
 }

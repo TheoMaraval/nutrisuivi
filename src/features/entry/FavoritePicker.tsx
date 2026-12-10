@@ -41,7 +41,7 @@ export function FavoritePicker({ onPick }: { onPick: (favorite: Favorite) => voi
     }
     return (
       <p className="py-6 text-center text-sm text-mut">
-        Aucun favori pour l’instant. Coche « Enregistrer comme favori » en ajoutant un repas.
+        Aucun favori pour l’instant. Coche « Enregistrer comme favori » en ajoutant un repas.
       </p>
     );
   }
@@ -50,7 +50,7 @@ export function FavoritePicker({ onPick }: { onPick: (favorite: Favorite) => voi
     <ul role="list" className="flex flex-col">
       {favorites.data.favorites.map((favorite) => {
         const count = favorite.items.length;
-        const detail = `${count} ligne${count > 1 ? 's' : ''}, ${formatNumber(itemsTotals(favorite.items).kcal)} kcal`;
+        const detail = `${count} ligne${count > 1 ? 's' : ''}, ${formatNumber(itemsTotals(favorite.items).kcal)} kcal`;
         return (
           <li key={favorite.id}>
             <button

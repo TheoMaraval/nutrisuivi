@@ -91,7 +91,7 @@ export function QuickEntryForm({ onAdd, onPendingChange, extras = [] }: QuickEnt
             }
             hint={
               name === 'kcal' && suggestion !== null
-                ? `Laissé vide : ${formatNumber(suggestion)} kcal calculées.`
+                ? `Laissé vide : ${formatNumber(suggestion)} kcal calculées.`
                 : undefined
             }
             error={errors[name]?.message}
@@ -101,7 +101,7 @@ export function QuickEntryForm({ onAdd, onPendingChange, extras = [] }: QuickEnt
         ))}
       </div>
       <p id={RULE_ID} className="text-xs text-mut">
-        Une macro laissée vide compte 0 g.
+        Une macro laissée vide compte 0 g.
       </p>
       {extras.length > 0 && (
         <div className="grid grid-cols-2 gap-3">

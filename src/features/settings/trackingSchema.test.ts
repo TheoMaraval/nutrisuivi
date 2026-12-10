@@ -25,8 +25,8 @@ describe('trackingSchema', () => {
     ['', 'Saisis une tolérance.'],
     ['abc', 'Nombre entier attendu.'],
     ['12,5', 'Nombre entier attendu.'],
-    ['0', '1 % minimum.'],
-    ['51', '50 % maximum.'],
+    ['0', '1\u202f% minimum.'],
+    ['51', '50\u202f% maximum.'],
   ])('refuse « %s »', (kcalPct, message) => {
     const result = trackingSchema.safeParse({ kcalPct, macroPct: '15', extraNutrients: [] });
     expect(result.error?.issues[0]).toMatchObject({ path: ['kcalPct'], message });

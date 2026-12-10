@@ -11,7 +11,7 @@ type GoalRow = Database['public']['Tables']['goals']['Row'];
 export function toGoal(row: GoalRow): Goal {
   if (!isIsoDate(row.effective_from)) {
     throw new DataError(GENERIC_ERROR, {
-      cause: new RangeError(`effective_from invalide : « ${row.effective_from} »`),
+      cause: new RangeError(`effective_from invalide : « ${row.effective_from} »`),
     });
   }
   return {
@@ -40,7 +40,7 @@ export function createGoalsRepo(client: AppSupabaseClient) {
     /** Crée l'objectif à cette date d'effet, ou remplace celui qui existe déjà à cette date. */
     async save(effectiveFrom: IsoDate, values: Nutrients): Promise<Goal> {
       if (!isIsoDate(effectiveFrom)) {
-        throw new RangeError(`Date d'effet invalide : « ${effectiveFrom} »`);
+        throw new RangeError(`Date d'effet invalide : « ${effectiveFrom} »`);
       }
       const row = unwrap(
         await client
@@ -58,7 +58,7 @@ export function createGoalsRepo(client: AppSupabaseClient) {
     /** Supprime l'objectif de cette date d'effet (l'écran garde toujours au moins un objectif). */
     async remove(effectiveFrom: IsoDate): Promise<void> {
       if (!isIsoDate(effectiveFrom)) {
-        throw new RangeError(`Date d'effet invalide : « ${effectiveFrom} »`);
+        throw new RangeError(`Date d'effet invalide : « ${effectiveFrom} »`);
       }
       ensureOk(await client.from('goals').delete().eq('effective_from', effectiveFrom));
     },

@@ -9,6 +9,7 @@ import { formatNumber } from '../../ui/format';
 import { nutrientColor } from '../../ui/nutrientColors';
 import { Rings, type RingDatum } from '../../ui/Rings';
 import { STATUS_STYLE } from '../../ui/status';
+import { NBSP } from '../../ui/typography';
 
 interface DaySummaryCardProps {
   totals: Nutrients;
@@ -39,7 +40,7 @@ export function DaySummaryCard({ totals, goal, status, inProgress }: DaySummaryC
         <p className="text-xs font-semibold text-mut">Consommé</p>
         <p className="font-head text-4xl font-bold leading-none tabular-nums">
           {formatNumber(totals.kcal)}
-          <span className="ml-1 font-body text-sm font-semibold text-mut">kcal</span>
+          <span className="font-body text-sm font-semibold text-mut">{NBSP}kcal</span>
         </p>
         <p className="mt-2 text-sm text-mut">Aucun objectif ce jour-là.</p>
       </section>
@@ -60,7 +61,7 @@ export function DaySummaryCard({ totals, goal, status, inProgress }: DaySummaryC
         <p className="font-head text-4xl font-bold leading-none tabular-nums">
           {remaining >= 0 ? formatNumber(remaining) : `+${formatNumber(-remaining)}`}
         </p>
-        <p className="text-xs font-semibold text-mut">sur {formatNumber(goal.kcal)} kcal</p>
+        <p className="text-xs font-semibold text-mut">sur {formatNumber(goal.kcal)} kcal</p>
         <p
           className={`mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-bold ${style.badge}`}
         >

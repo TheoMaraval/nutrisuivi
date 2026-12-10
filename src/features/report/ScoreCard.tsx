@@ -5,7 +5,7 @@ import { formatNumber } from '../../ui/format';
 
 /** « 3 j », ou « 90 j et plus » quand la série remplit toute la fenêtre chargée. */
 function streakText(days: number): string {
-  return days >= STREAK_WINDOW_DAYS ? `${STREAK_WINDOW_DAYS} j et plus` : `${days} j`;
+  return days >= STREAK_WINDOW_DAYS ? `${STREAK_WINDOW_DAYS} j et plus` : `${days} j`;
 }
 
 /** Série en cours : prête, en cours de lecture, ou en échec (le reste du bilan reste affiché). */
@@ -56,7 +56,7 @@ export function ScoreCard({ stats, streak }: ScoreCardProps) {
             <span className="sr-only">{`${onTargetDays} sur ${loggedDays} ${loggedDays > 1 ? 'jours saisis' : 'jour saisi'}`}</span>
           </p>
           <p className="mt-1 text-sm font-semibold">
-            {`${formatNumber(rate * 100)} % des jours terminés saisis`}
+            {`${formatNumber(rate * 100)} % des jours terminés saisis`}
           </p>
         </>
       ) : (
@@ -71,7 +71,7 @@ export function ScoreCard({ stats, streak }: ScoreCardProps) {
           <Flame aria-hidden className="size-4" />
           {streakLine(streak)}
         </span>
-        <span className={PILL}>{`Meilleure série : ${bestStreak} j`}</span>
+        <span className={PILL}>{`Meilleure série : ${bestStreak} j`}</span>
         {streak.status === 'error' && (
           <button
             type="button"

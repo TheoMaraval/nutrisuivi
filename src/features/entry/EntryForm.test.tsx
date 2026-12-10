@@ -71,7 +71,7 @@ describe('EntryForm', () => {
     await replace('Protéines (g)', '10');
     await userEvent.click(screen.getByRole('button', { name: 'Terminé' }));
     expect(
-      screen.getByRole('button', { name: 'Modifier Flocons d’avoine, 40 g, 147 kcal' }),
+      screen.getByRole('button', { name: 'Modifier Flocons d’avoine, 40\u00a0g, 147\u00a0kcal' }),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Saisie rapide' }));
     await userEvent.type(textbox('Nom'), 'Restaurant');
@@ -119,9 +119,9 @@ describe('EntryForm', () => {
     expect(screen.getByText('Pour hier')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Déjeuner' })).toBeChecked();
     await userEvent.click(
-      screen.getByRole('button', { name: 'Modifier Flocons d’avoine, 60 g, 220 kcal' }),
+      screen.getByRole('button', { name: 'Modifier Flocons d’avoine, 60\u00a0g, 220\u00a0kcal' }),
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Plus 10 g' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Plus 10\u00a0g' }));
     expect(screen.getByText('257 kcal')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(onSubmit.mock.calls[0][0].meal).toMatchObject({
@@ -143,11 +143,11 @@ describe('EntryForm', () => {
     setup({ mode: 'add', date: TODAY, slot: 'lunch' });
     await userEvent.click(screen.getByRole('tab', { name: 'Favoris' }));
     await userEvent.click(
-      screen.getByRole('button', { name: 'Ajouter Bol du soir, 1 ligne, 220 kcal' }),
+      screen.getByRole('button', { name: 'Ajouter Bol du soir, 1 ligne, 220\u00a0kcal' }),
     );
     expect(screen.getByRole('radio', { name: 'Dîner' })).toBeChecked();
     expect(
-      screen.getByRole('button', { name: 'Modifier Flocons d’avoine, 60 g, 220 kcal' }),
+      screen.getByRole('button', { name: 'Modifier Flocons d’avoine, 60\u00a0g, 220\u00a0kcal' }),
     ).toBeInTheDocument();
   });
   it('enregistre aussi le repas comme favori, nommé d’après ses aliments ou à la main', async () => {
@@ -180,7 +180,7 @@ describe('EntryForm', () => {
       },
     );
     const editButton = (label: string, detail: string, kcal: number) =>
-      screen.getByRole('button', { name: `Modifier ${label}, ${detail}, ${kcal} kcal` });
+      screen.getByRole('button', { name: `Modifier ${label}, ${detail}, ${kcal}\u00a0kcal` });
 
     it('rend le focus à la ligne refermée avec « Terminé »', async () => {
       setup({ mode: 'edit', meal: THREE });
@@ -202,7 +202,7 @@ describe('EntryForm', () => {
     });
     it('envoie le focus au champ de recherche quand plus aucune ligne ne reste', async () => {
       setup({ mode: 'edit', meal: meal('m1', 'lunch', [OATS_60G], { eatenOn: YESTERDAY }) });
-      await userEvent.click(editButton('Flocons d’avoine', '60 g', 220));
+      await userEvent.click(editButton('Flocons d’avoine', '60\u00a0g', 220));
       await userEvent.click(screen.getByRole('button', { name: 'Retirer Flocons d’avoine' }));
       expect(screen.getByRole('searchbox', { name: 'Rechercher un aliment' })).toHaveFocus();
     });
@@ -312,18 +312,18 @@ describe('EntryForm', () => {
     it('envoie le focus à la ligne fermée la plus proche quand on retire une ligne fermée', async () => {
       setup({ mode: 'edit', meal: THREE });
       await userEvent.click(
-        screen.getByRole('button', { name: 'Modifier Café au lait, Saisie rapide, 180 kcal' }),
+        screen.getByRole('button', { name: 'Modifier Café au lait, Saisie rapide, 180\u00a0kcal' }),
       );
       // La voisine suivante (Thé) est fermée : retrait de la première ligne, ouverte ailleurs.
       await userEvent.click(screen.getByRole('button', { name: 'Retirer Flocons d’avoine' }));
       expect(
-        screen.getByRole('button', { name: 'Modifier Thé, Saisie rapide, 5 kcal' }),
+        screen.getByRole('button', { name: 'Modifier Thé, Saisie rapide, 5\u00a0kcal' }),
       ).toHaveFocus();
     });
     it('ne laisse pas le focus sur <body> si la seule voisine est la ligne ouverte', async () => {
       setup({ mode: 'edit', meal: meal('m2', 'lunch', [OATS_60G, quickItem('Thé', 5)]) });
       await userEvent.click(
-        screen.getByRole('button', { name: 'Modifier Thé, Saisie rapide, 5 kcal' }),
+        screen.getByRole('button', { name: 'Modifier Thé, Saisie rapide, 5\u00a0kcal' }),
       );
       await userEvent.click(screen.getByRole('button', { name: 'Retirer Flocons d’avoine' }));
       expect(document.body).not.toHaveFocus();
@@ -334,7 +334,9 @@ describe('EntryForm', () => {
       const macros = screen.getByText(
         (_, element) =>
           element?.tagName === 'P' &&
-          /Protéines.*8,1 g.*Lipides.*4,2 g.*Glucides.*35,4 g/.test(element.textContent ?? ''),
+          /Protéines.*8,1\u00a0g.*Lipides.*4,2\u00a0g.*Glucides.*35,4\u00a0g/.test(
+            element.textContent ?? '',
+          ),
       );
       // Les lettres abrégées sont masquées aux lecteurs d’écran.
       expect(macros.querySelectorAll('[aria-hidden]')).toHaveLength(3);
@@ -382,7 +384,7 @@ describe('EntryForm', () => {
       await userEvent.clear(textbox('Protéines (g)'));
       await userEvent.click(screen.getByRole('button', { name: 'Terminé' }));
       expect(
-        screen.getByRole('button', { name: 'Modifier Flocons d’avoine, 40 g, 147 kcal' }),
+        screen.getByRole('button', { name: 'Modifier Flocons d’avoine, 40\u00a0g, 147\u00a0kcal' }),
       ).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', SUBMIT));
       expect(onSubmit).toHaveBeenCalledTimes(1);

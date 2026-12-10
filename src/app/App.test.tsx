@@ -132,10 +132,10 @@ describe('App', () => {
       }),
     );
     expect(
-      await screen.findByRole('img', { name: /^Énergie : 220 sur 1\s650 kcal/ }),
+      await screen.findByRole('img', { name: /^Énergie : 220 sur 1\s650\u00a0kcal/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Modifier : Flocons d’avoine, 220 kcal' }),
+      screen.getByRole('button', { name: 'Modifier : Flocons d’avoine, 220\u00a0kcal' }),
     ).toBeInTheDocument();
   });
   it('« Supprimer ce repas » rend le focus au titre « Repas », pas à <body>', async () => {
@@ -143,7 +143,7 @@ describe('App', () => {
     mocks.meals = [meal('m1', 'breakfast', [OATS_60G])];
     render(<App />);
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Modifier : Flocons d’avoine, 220 kcal' }),
+      await screen.findByRole('button', { name: 'Modifier : Flocons d’avoine, 220\u00a0kcal' }),
     );
     const sheet = await screen.findByRole('dialog', { name: 'Modifier le repas' });
     await userEvent.click(within(sheet).getByRole('button', { name: 'Supprimer ce repas' }));

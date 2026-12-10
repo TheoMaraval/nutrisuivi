@@ -31,7 +31,7 @@ function countLabel(count: number): string {
 
 function foodDetail(food: Food): string {
   const { kcal, protein, fat, carbs } = food.per100g;
-  return `${formatNumber(kcal)} kcal · P ${formatNutrient('protein', protein)} g · L ${formatNutrient('fat', fat)} g · G ${formatNutrient('carbs', carbs)} g pour 100 g`;
+  return `${formatNumber(kcal)} kcal · P ${formatNutrient('protein', protein)} g · L ${formatNutrient('fat', fat)} g · G ${formatNutrient('carbs', carbs)} g pour 100 g`;
 }
 
 interface SheetState {

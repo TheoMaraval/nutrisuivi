@@ -52,7 +52,7 @@ export function SignupPage() {
       {awaitingConfirmation ? (
         <FormAlert tone="success">
           Compte créé. Ouvre le lien de confirmation reçu par email (sur cet appareil ou un autre),
-          puis touche « Confirmer mon adresse ».
+          puis touche « Confirmer mon adresse ».
         </FormAlert>
       ) : (
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">

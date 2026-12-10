@@ -1,6 +1,7 @@
 import { useId, type CSSProperties } from 'react';
 import type { NutrientKey } from '../domain/nutrients';
 import { formatNutrient } from './format';
+import { NBSP } from './typography';
 
 export interface RingDatum {
   key: NutrientKey;
@@ -31,7 +32,7 @@ export function ringsLabel(data: readonly RingDatum[]): string {
   return data
     .map(
       (d) =>
-        `${d.label} : ${formatNutrient(d.key, d.value)} sur ${formatNutrient(d.key, d.target)} ${d.unit}`,
+        `${d.label} : ${formatNutrient(d.key, d.value)} sur ${formatNutrient(d.key, d.target)}${NBSP}${d.unit}`,
     )
     .join(', ');
 }

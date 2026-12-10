@@ -34,7 +34,7 @@ export function QuantityStepper({
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
-          aria-label={`Moins ${step} g`}
+          aria-label={`Moins ${step} g`}
           disabled={value <= step}
           onClick={() => onChange(roundTenth(value - step))}
           className={STEP_BUTTON}
@@ -59,7 +59,7 @@ export function QuantityStepper({
         />
         <button
           type="button"
-          aria-label={`Plus ${step} g`}
+          aria-label={`Plus ${step} g`}
           disabled={value + step > MAX_QUANTITY_G}
           onClick={() => onChange(roundTenth(value + step))}
           className={STEP_BUTTON}
@@ -70,7 +70,7 @@ export function QuantityStepper({
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         {shortcuts.map((grams) => (
           <Chip key={grams} selected={value === grams} onClick={() => onChange(grams)}>
-            {formatNumber(grams, 1)} g{grams === portionG ? ' · portion' : ''}
+            {formatNumber(grams, 1)} g{grams === portionG ? ' · portion' : ''}
           </Chip>
         ))}
       </div>

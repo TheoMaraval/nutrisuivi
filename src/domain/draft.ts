@@ -88,7 +88,7 @@ function portionOf(line: DraftLine): PortionLine {
 
 function per100gOf(line: DraftLine): Nutrients {
   if (line.per100g === null) {
-    throw new TypeError(`Valeurs pour 100 g inconnues pour « ${line.label} ».`);
+    throw new TypeError(`Valeurs pour 100 g inconnues pour « ${line.label} ».`);
   }
   return line.per100g;
 }
@@ -152,7 +152,7 @@ export function draftError(lines: readonly DraftLine[]): string | null {
     (line) => line.quantityG !== null && (line.quantityG <= 0 || line.quantityG > MAX_QUANTITY_G),
   );
   if (badQuantity) {
-    return `Chaque quantité doit être comprise entre 0 et ${formatNumber(MAX_QUANTITY_G)} g.`;
+    return `Chaque quantité doit être comprise entre 0 et ${formatNumber(MAX_QUANTITY_G)} g.`;
   }
   const tooBig = lines.some((line) =>
     ALL_NUTRIENTS.some((key) => (line.values[key] ?? 0) > MAX_NUTRIENT_VALUE),
