@@ -4,7 +4,7 @@ Spec de référence : [`docs/superpowers/specs/2026-12-08-nutrisuivi-design.md`]
 
 **État au 2026-12-10 : plans 1 à 4 et 6 terminés, testés par le propriétaire, fusionnés dans `main` et tagués** (`plan-1-fondations`, `plan-2-supabase-comptes`, `plan-3-saisie-jour`, `plan-4-historique-bilan`, `plan-6-pwa-mise-en-ligne`). **Décision du propriétaire (2026-12-09) : le plan 6 est passé avant le plan 5**, pour mettre l'app en ligne et en donner le lien à des amis. L'app est publiée sur https://theomaraval.github.io/nutrisuivi/. **Le 2026-12-10, le plan 5 a été exécuté sur `feat/plan-5-reglages-rgpd`, tagué (`plan-5-reglages-rgpd`), fusionné dans `main` et publié. Écart au cycle : décision du propriétaire, il est parti en ligne sans test réel complet (voir « Points reportés lors du plan 5 »). Prochaine étape : ce test réel, sur le site en ligne, puis la passe de finition et le CAPTCHA avant toute diffusion publique.**
 
-La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fonctionne et se teste. Un plan n'est rédigé en détail qu'une fois le précédent terminé, à partir du code réel, pour que chemins, types et signatures restent exacts.
+La spec est découpée en 6 plans successifs, suivis d'une passe de finition (plan 7). Chacun produit un logiciel qui fonctionne et se teste. Un plan n'est rédigé en détail qu'une fois le précédent terminé, à partir du code réel, pour que chemins, types et signatures restent exacts.
 
 | # | Plan | Livrable vérifiable | Sections de la spec | État |
 |---|---|---|---|---|
@@ -14,6 +14,7 @@ La spec est découpée en 6 plans successifs. Chacun produit un logiciel qui fon
 | 4 | **Historique et bilan** — [plan détaillé](2026-12-09-plan-4-historique-bilan.md) | Calendrier mensuel par statut, Bilan semaine / mois (score, série, barres kcal, moyennes, répartition P/L/G) | 5.6–5.9, 6 (Historique, Bilan), 13.4–13.5 | ✅ fait |
 | 5 | **Réglages et RGPD** — [plan détaillé](2026-12-09-plan-5-reglages-rgpd.md) | Objectifs historisés, tolérances, nutriments supplémentaires, Mes aliments, Mes favoris, compte (mot de passe, export JSON/CSV, suppression) | 6 (Réglages), 8, 13.8 | ✅ publié, test réel à faire en ligne |
 | 6 | **PWA, CI/CD et mise en ligne** — [plan détaillé](2026-12-09-plan-6-pwa-mise-en-ligne.md) | `vite-plugin-pwa` (manifest, icônes, cache, bandeau hors ligne), workflow CI + déploiement GitHub Pages, workflow anti-pause, README pas à pas (Supabase, Brevo, variables GitHub) | 6 (hors ligne), 11, 13.7, 13.9 | ✅ fait |
+| 7 | **Passe de finition** — [plan détaillé](2026-12-10-plan-7-finition.md) | Retour arrière sans étapes de période, Semaine → Mois au mois d'origine, Bilan sans série en échec, contraste des anneaux, accessibilité (listes, tuiles, calendrier, annonces), finitions des Réglages, de Mes aliments, des favoris et de l'export, espaces insécables | points reportés des plans 4 à 6 | 📝 plan écrit, à exécuter |
 
 ## Prérequis à fournir par le propriétaire
 
@@ -220,6 +221,9 @@ Plan 5 / UX — ✅ traité au plan 5 (sauf les tests manquants, reportés) :
 ## Points reportés lors du plan 5
 
 Issus de l'exécution et des revues du plan 5 (tag `plan-5-reglages-rgpd`).
+
+Corrigé après publication :
+- ✅ 2026-12-10 : s'inscrire avec une adresse déjà confirmée affichait « Compte créé » (Supabase répond 200 sans erreur, `user_repeated_signup`, aucun email). Un utilisateur renvoyé sans identité affiche maintenant « Un compte existe déjà avec cet email. Connecte-toi. » (`authRepo.signUp`). Contrepartie assumée : la page d'inscription révèle qu'une adresse a un compte.
 
 **Écart au cycle (décision du propriétaire, 2026-12-10)** : le plan 5 a été tagué, fusionné dans `main` et publié **sans le test réel par le propriétaire**. Ce qui a été vérifié avant la publication : 968 tests, lint, typecheck, Prettier, build et `check:secrets` au vert ; `verify:rls` prouve sur le vrai projet que `delete_my_account` supprime toutes les lignes du compte et seulement elles ; correctif du défilement entre écrans vérifié dans le navigateur. Ce qui ne l'a pas été : aucun écran connecté du plan 5 n'a été essayé sur un vrai compte, en particulier l'export, le changement de mot de passe, la suppression d'un compte et le renvoi de l'email de confirmation. Les migrations `delete_food` (`…07`, `…08`) étaient déjà appliquées avant la publication.
 
