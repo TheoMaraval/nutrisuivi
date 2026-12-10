@@ -1,13 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { userMessage } from '../../data/errors';
+import { DataError, userMessage } from '../../data/errors';
 import type { Profile } from '../../data/profileRepo';
 import { useProfile, useUpdateProfile } from '../../data/queries';
 import { EXTRA_NUTRIENTS, NUTRIENT_LABELS } from '../../domain/nutrients';
 import { Button } from '../../ui/Button';
 import { FormAlert } from '../../ui/FormAlert';
 import { LoadError } from '../../ui/LoadError';
+import { logError } from '../../ui/logError';
 import { TextField } from '../../ui/TextField';
 import { SettingsCard, SettingsSubpage } from './SettingsSubpage';
 import { trackingSchema, type TrackingInput, type TrackingOutput } from './trackingSchema';
@@ -75,12 +76,18 @@ function TrackingForm({ profile }: { profile: Profile }) {
       await updateProfile.mutateAsync({ userId: profile.userId, patch: values });
       setSaved(true);
     } catch (error) {
+      if (!(error instanceof DataError)) logError(error, 'Enregistrement du suivi');
       setFormError(userMessage(error));
     }
   });
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form
+      noValidate
+      onChange={() => setSaved(false)}
+      onSubmit={onSubmit}
+      className="flex flex-col gap-4"
+    >
       {saved && <FormAlert tone="success">Réglages enregistrés.</FormAlert>}
       {formError && <FormAlert tone="error">{formError}</FormAlert>}
 

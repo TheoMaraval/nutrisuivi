@@ -7,11 +7,13 @@ import { TrackingSettingsPage } from './TrackingSettingsPage';
 const mocks = vi.hoisted(() => ({
   profile: {} as { data?: unknown; isError?: boolean; error?: unknown; refetch?: () => void },
   update: vi.fn(),
+  logError: vi.fn(),
 }));
 vi.mock('../../data/queries', () => ({
   useProfile: () => mocks.profile,
   useUpdateProfile: () => ({ mutateAsync: mocks.update }),
 }));
+vi.mock('../../ui/logError', () => ({ logError: mocks.logError }));
 
 const PROFILE = {
   userId: 'u1',
@@ -32,6 +34,7 @@ function renderPage() {
 beforeEach(() => {
   mocks.profile = { data: PROFILE, isError: false, refetch: vi.fn() };
   mocks.update.mockReset().mockResolvedValue(PROFILE);
+  mocks.logError.mockReset();
 });
 
 describe('TrackingSettingsPage', () => {
@@ -92,6 +95,21 @@ describe('TrackingSettingsPage', () => {
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Une erreur est survenue');
+  });
+  it('efface « Réglages enregistrés. » à la modification suivante', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Réglages enregistrés.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Sel' }));
+    expect(screen.queryByText('Réglages enregistrés.')).not.toBeInTheDocument();
+  });
+  it('journalise une erreur inattendue d’enregistrement', async () => {
+    const boom = new Error('boom');
+    mocks.update.mockRejectedValueOnce(boom);
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await screen.findByRole('alert');
+    expect(mocks.logError).toHaveBeenCalledWith(boom, 'Enregistrement du suivi');
   });
   it('propose de réessayer si le profil ne se charge pas', async () => {
     mocks.profile = { isError: true, error: new Error('x'), refetch: vi.fn() };
