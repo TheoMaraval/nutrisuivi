@@ -55,12 +55,12 @@ interface MacroRowProps {
 }
 
 function MacroRow({ nutrient, value, goal }: MacroRowProps) {
+  const target = goal !== null && goal > 0 ? goal : null;
   const { from, to } = nutrientColor(nutrient);
   const label = NUTRIENT_LABELS[nutrient];
   const spokenGoal =
-    goal === null ? 'sans objectif' : `objectif ${formatNutrient(nutrient, goal)} g`;
-  const width =
-    goal !== null && goal > 0 && value !== null ? Math.min((value / goal) * GOAL_AT, 1) : 0;
+    target === null ? 'sans objectif' : `objectif ${formatNutrient(nutrient, target)} g`;
+  const width = target !== null && value !== null ? Math.min((value / target) * GOAL_AT, 1) : 0;
   return (
     <li className="mt-3">
       <p className="sr-only">{`${label} : ${formatNutrient(nutrient, value)} g en moyenne, ${spokenGoal}`}</p>
@@ -71,11 +71,11 @@ function MacroRow({ nutrient, value, goal }: MacroRowProps) {
             {formatNutrient(nutrient, value)}
           </span>
           <span className="text-mut">
-            {goal === null ? ' g · sans objectif' : ` / ${formatNutrient(nutrient, goal)} g`}
+            {target === null ? ' g · sans objectif' : ` / ${formatNutrient(nutrient, target)} g`}
           </span>
         </span>
       </div>
-      {goal !== null && (
+      {target !== null && (
         <div aria-hidden className="relative mt-1.5 h-2.5 rounded-full bg-track">
           <div
             data-fill

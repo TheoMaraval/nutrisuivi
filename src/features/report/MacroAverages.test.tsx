@@ -41,6 +41,14 @@ describe('MacroAverages', () => {
     expect(screen.queryByText(/\/ 0 g/)).toBeNull();
     expect(fillWidths(container)).toHaveLength(3);
   });
+  it('traite un objectif de supplément à 0 comme absent', () => {
+    const { container } = render(
+      <MacroAverages averages={AVERAGES} goal={{ ...GOAL, fiber: 0 }} extras={['fiber']} />,
+    );
+    expect(screen.queryByText(/\/ 0 g/)).not.toBeInTheDocument();
+    expect(screen.getByText('Fibres : 22,4 g en moyenne, sans objectif')).toBeInTheDocument();
+    expect(fillWidths(container)).toHaveLength(3);
+  });
   it('invite à saisir sans moyenne', () => {
     render(<MacroAverages averages={null} goal={null} extras={[]} />);
     expect(
